@@ -14,6 +14,10 @@ const SLIDES="slides"
 const LIVE="live"
 const BLANK="blank"
 const DEFAULT_LEVEL=1.106
+var stand:Node3D
+var travel:=1.
+var _datum:=0.
+var _key:SpotLight3D
 var source=SLIDES
 var index=0
 var title=TITLES[0]
@@ -50,6 +54,13 @@ func attach(house):
 	game=house
 	room=game.site.parts.cinema
 	screen=room.get_meta("cinema_screen")
+	stand=room.get_meta("lift_lectern")
+	_datum=stand.position.y
+	_key=room.get_meta("speaker_lamp")
+	# Keep a published lectern feed attached to the moving tablet.
+	for anchor in room.get_children():
+		if anchor is Marker3D and anchor.get_meta("category","")=="tablet" and anchor.position.z< -4.:
+			anchor.reparent(stand,true)
 	light=game.site.power.get("cinema",1.)
 	_dim_restore=maxf(light,.75)
 	# Allocate a drawing surface only when the cinema is actually visible.
@@ -189,8 +200,25 @@ func _sync(draw:bool):
 	else:_show(null)
 
 
+func _lift(dt:float):
+	var teaching=(_return_to if source==BLANK else source)==SLIDES
+	var target:=1. if teaching else 0.
+	if travel==target:return
+	if teaching and game is Node and game.get("player")!=null:
+		# Never rise into the player. If someone steps onto a partly raised
+		# platform, reverse the motor and retry once the recess is clear.
+		var feet:Vector3=stand.to_local(game.player.global_position)
+		if absf(feet.x)<1.172 and absf(feet.z)<.907 and absf(feet.y)<4.:target=.0
+	if travel==target:return
+	travel=move_toward(travel,target,dt*.741)
+	var stage=smoothstep(.0,1.,travel)
+	stand.position.y=_datum-1.697*(1.-stage)
+	stand.visible=travel>.0
+	_key.light_color=Color.BLACK.lerp(Color("ffebcf"),smoothstep(.137,.912,stage))
+
 func tick(dt:float):
 	if room==null or not is_instance_valid(room):return
+	_lift(dt)
 	var visible:bool=room.is_visible_in_tree()
 	var hear:bool=game.where=="cinema"
 	if visible!=_active or source in [LIVE,FILM] or (visible and source==SLIDES and index!=_lesson and DisplayServer.get_name()!="headless"):

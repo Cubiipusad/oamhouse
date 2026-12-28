@@ -98,7 +98,7 @@ func _house_bar(b,q):
 		var theta=j*.151
 		var u=v(sin(theta),0,cos(theta))
 		var at=center+u*(r-.115)+U*4.528
-		_pendant(q,at,1.675+.157*cos(theta*7.))
+		_pendant(q,at,1.525-.232*cos(theta*7.))
 	q.light(v(0,3.12,1.616),AMBER,1.511,7.354)
 	b.set_meta("bar",v(0,0,1.261))
 
@@ -109,16 +109,21 @@ func _public_house(b):
 	for s in SIDES:
 		var w=g.group(v(11.955*s,0,11.3),-s*HALF)
 		gate(v(11.954*s,6.52,11.30),-s*HALF,2.15,2.881,"hidden","Private study",true)
+		# Shelves project 348 mm beyond the sliding leaves. Leave a real
+		# pocket inside each return, including clearance for the brass lip.
 		for i in SIDES:
-			w.box(v(1.72*i,1.459,.121),v(1.239,2.93,.217),"veneer")
-			w.box(v(1.782*i,1.44,.282),v(.829,2.156,.184),GRASS,0,false,.039)
-			for a in SIDES:w.box(v(1.783*i+a*.443,1.441,.366),v(.026,2.198,.041),"brass")
-			w.box(v(1.786*i,1.4,.404),v(.147,.414,.105),"bronze",0,false,.024)
-			w.cyl(v(1.786*i,1.68,.475),.065,.655,HONEY,false,18,.052)
-			w.cyl(v(1.786*i,2.021,.475),.065,.074,"brass",false,20)
-		w.box(v(0,3.262,.121),v(4.827,.749,.383),"ivory",0,true,.067)
-		w.box(v(0,2.923,.322),v(4.612,.041,.041),"brass")
-		w.box(v(0,2.917,.199),v(2.169,.021,.115),HONEY)
+			w.box(v(1.722*i,1.445,.438),v(1.312,2.89,.124),"veneer",0,true)
+			w.box(v(2.302*i,1.445,.167),v(.152,2.89,.43),"veneer",0,true)
+			w.box(v(1.713*i,1.444,.527),v(.963,2.194,.07),GRASS,0,false,.027)
+			for a in SIDES:w.box(v(1.713*i+a*.493,1.444,.559),v(.022,2.228,.029),"brass")
+			w.box(v(1.713*i,1.4,.586),v(.147,.414,.105),"bronze",0,false,.024)
+			w.cyl(v(1.713*i,1.68,.666),.065,.655,HONEY,false,18,.052)
+			w.cyl(v(1.713*i,2.021,.666),.065,.074,"brass",false,20)
+			w.box(v(1.713*i,.095,.508),v(1.294,.189,.038),"bronze")
+			w.box(v(1.713*i,.205,.508),v(1.294,.017,.038),"brass")
+		w.box(v(0,3.264,.226),v(4.873,.749,.65),"ivory",0,true,.047)
+		w.box(v(0,2.919,.559),v(4.649,.032,.034),"brass")
+		w.box(v(0,2.888,.442),v(2.139,.021,.066),HONEY)
 		w.spot(v(0,3.744,1.19),v(0,1.135,.33),AMBER,2.381,4.58,34.)
 		# Deep leather settles along the entrance wall and the back corners.
 		for i in 2:
@@ -181,8 +186,10 @@ func _special_affairs(b):
 	for s in SIDES:
 		var x=14.25*s
 		var margin=6.5 if s<0 else 4.5
-		face(g,"W" if s>0 else "E",12*s,8,17.5,[[11.30,2.15,2.88,"hidden"]])
-		face(g,"N",17.5,-12 if s<0 else 7.31,-7.31 if s<0 else 12,[],[],INKBLUE)
+		face(g,"W" if s>0 else "E",12.146*s,8,17.64,[[11.30,2.15,2.88,"hidden"]])
+		# Give the common wall its real depth. Its north face stays in
+		# The Lantern while the darker lining only shows in the offices.
+		face(g,"N",17.64,-12.146 if s<0 else 7.17,-7.17 if s<0 else 12.146,[],[],INKBLUE)
 		_cove(g,-15.25 if s<0 else x,10.828,margin,5.66,.136,.301)
 		_cove(g,-14.75 if s<0 else x,15.636,5.5 if s<0 else 4.47,3.734,.173,.309)
 		# The hidden passage turns through a series of satin metal rings.
@@ -196,11 +203,18 @@ func _special_affairs(b):
 		_lining(recess,0,.01,margin-.458,.019,4.053,INKBLUE)
 		_screen(recess,v(0,2.238,.131),margin*.612,margin*.344,3 if s<0 else 2)
 		_cred(recess,v(0,0,.429),margin-.62,0,"ivory","oak")
-		recess.letters(v(0,3.596,.128),"OIO    /    WEST" if s<0 else "OIO    /    EAST",.101,3.269,"ivory")
+		recess.box(v(0,3.596,.101),v(2.226,.253,.039),INKBLUE)
+		recess.letters(v(0,3.596,.121),"OIO    /    WEST" if s<0 else "OIO    /    EAST",.101,3.269,"ivory")
 		recess.light(v(0,3.059,2.789),COOL,1.521,6.221)
 		g.light(v(x,2.839,15.574),WARM,1.591,5.193)
-		var study=g.group(v(12.157*s,0,11.302),HALF*s)
-		study.letters(v(0,3.271,.013),"The Lantern",.112,2.247)
+		var study=g.group(v(12.146*s,0,11.30),HALF*s)
+		for side in SIDES:
+			study.box(v(1.064*side,1.447,.063),v(.079,2.894,.054),"bronze")
+			study.box(v(1.104*side,1.447,.092),v(.022,2.894,.017),"brass")
+		study.box(v(0,2.902,.069),v(2.235,.082,.061),"bronze")
+		study.box(v(0,2.883,.105),v(2.071,.019,.019),HONEY)
+		study.box(v(0,.004,.041),v(2.11,.009,.095),"bronze")
+		study.letters(v(0,3.202,.006),"The Lantern",.119,2.247)
 		study.box(v(1.326,1.464,.039),v(.129,.284,.077),"chrome",0,false,.018)
 		study.box(v(1.327,1.502,.09),v(.082,.023,.031),"glow")
 		var casework=g.group(v(16.452*s,0,22.613),-s*HALF)
@@ -238,19 +252,10 @@ func _special_affairs(b):
 			office.monitor(v(j*.93,.767,-.161),0,1 if s<0 else 3)
 		_lamp(office,v(0,.772,-.051),.707)
 		g.light(v(11.909*s,3.064,19.779),WARM,1.422,6.394)
-		# Approach the raised floor over the entrance via a gentle ramp.
-		var centre=s*8.97
-		var slant=atan2(.54,3.94)
-		var length=Vector2(3.94,.54).length()
-		g.block(v(centre,.186,22.94),v(length,.162,2.41),"tile",v(0,0,-s*slant),true)
-		for j in SIDES:
-			g.block(v(centre,.28,22.94+1.178*j),v(length,.027,.049),"brass",v(0,0,-s*slant))
-			g.block(v(centre,.62,22.94+1.218*j),v(length,.689,.098),"ivory",v(0,0,-s*slant),true)
-			g.block(v(centre,.983,22.94+1.215*j),v(length,.044,.108),"brass",v(0,0,-s*slant))
-			g.block(v(centre,.915,22.94+1.155*j),v(length,.031,.044),ICEBLUE,v(0,0,-s*slant))
+		_ramp_to_map(g,s)
 		var a=7.*s
 		var wing=g.group(v(a,0,0))
-		for p in [[17.5,21.705],[24.175,28.75]]:
+		for p in [[17.627,21.705],[24.175,28.75]]:
 			wing.box(v(0,2.30,(p[1]+p[0])*.5),v(.34,4.60,p[1]-p[0]),INKBLUE,0,true)
 			wing.box(v(s*.181,2.332,(p[1]+p[0])*.5),v(.056,4.11,.053),ICEBLUE)
 		wing.box(v(0,4.154,22.94),v(.34,.893,2.475),INKBLUE,0,true)
@@ -270,11 +275,15 @@ func _special_affairs(b):
 	face(raised,"S",28.52,-7,7,[],[],INKBLUE)
 	_cove(raised,0,23.419,13.746,10.21,.169,.301,"plaster",4.055)
 	var north=raised.group(v(0,0,18.388))
-	north.letters(v(0,3.232,.052),"OIO",.226,3.433,"brass",0,.485)
-	north.letters(v(0,2.838,.049),"External special affairs",.083,3.693,"ivory")
+	north.box(v(0,3.119,-.028),v(3.759,.59,.122),INKBLUE)
+	north.letters(v(0,3.248,.034),"OIO",.221,3.433,"brass",0,.485)
+	north.letters(v(0,2.948,.034),"External special affairs",.112,3.693,"ivory")
 	_cred(north,v(0,0,.438),9.747,0,LAKE,"ivory")
+	var brief=preload("res://rooms/coherence_brief.gd").new()
+	brief.name="City links"
+	b.add_child(brief)
 	for j in [-1,0,1]:
-		_screen(north,v(j*3.236,1.888,.056),3.138,1.759,1+j)
+		brief.panel(north,v(j*3.236,1.888,.056),3.138,1.759,1+j)
 		if j:pier(north,j*4.953,.087,4.06)
 		north.light(v(4.263*j,2.913,2.131),COOL,1.113,5.761)
 	var table=raised.group(v(0,0,25.792),PI)
@@ -292,3 +301,23 @@ func _special_affairs(b):
 		raised.light(v(s*4.223,2.759,26.511),MILK,1.721,5.017)
 		raised.art(v(s*3.137,2.01,28.439),4.699,1.981,PI,1 if s<0 else 3)
 	b.set_meta("briefing",local(0,22.91,.54))
+
+func _ramp_to_map(g,s):
+	# Locate the walking surface on the floor junction, then offset the
+	# *centre* of each part along its own normal. A centred slab leaves
+	# a narrow slot at its raised end when it is tilted about its centre.
+	var axis=v(8.97*s,.27,22.94)
+	var angle=v(0,0,-s*atan2(.54,3.94))
+	var normal=Basis.from_euler(angle).y
+	var length=Vector2(3.94,.54).length()
+	g.block(axis-normal*.081,v(length,.162,2.41),"tile",angle)
+	g.collider(axis-normal*.081,v(length+.016,.162,2.41),angle)
+	for j in SIDES:
+		# Both rail bases meet the carpet all the way to the frame.
+		var base=axis+v(0,0,1.218*j)
+		g.box(v(8.97*s,.264,base.z),v(3.924,.528,.097),"ivory",0,true)
+		g.box(v(8.97*s,.047,base.z),v(3.928,.094,.119),"bronze")
+		g.block(base+normal*.265,v(length,.867,.098),"ivory",angle,true)
+		g.block(base+normal*.713,v(length,.044,.109),"brass",angle)
+		g.block(base+normal*.645-v(0,0,.062*j),v(length,.031,.044),ICEBLUE,angle)
+		g.block(base+normal*.006-v(0,0,.067*j),v(length,.012,.04),"brass",angle)

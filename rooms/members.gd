@@ -2,6 +2,10 @@ extends "res://rooms/halls_common.gd"
 ## The four public rooms have uninterrupted walks to the surrounding portals.
 ## Points for the player and presentation system are in metres, local to b.
 const SIDES:=[-1.,1.]
+const COURSE_OPENING:=1.124
+const BOOTH_OPENING:=1.197
+const BOOTH_HEIGHT:=2.417
+const BOOTH_CENTER:=Vector3(4.262,.008,6.438)
 const WET=preload("res://rooms/members_water.gdshader")
 const ACOUSTIC=preload("res://rooms/members_acoustic.gdshader")
 var alabaster:StandardMaterial3D
@@ -82,12 +86,12 @@ func _cinema(b):
 	b.add_child(driver)
 	_slab(b,12.,15.76,4.60,carpet,lid)
 	_end(b,12.,7.88,4.60,.0,3.60,3.35,wall,bronze)
-	_end(b,12.,-7.88,4.60,-4.60,1.49,2.70,wall,bronze)
-	b.box(Vector3(-4.6,-.067,-7.98),Vector3(1.49,.15,.2),carpet,0,true)
-	b.box(Vector3(-4.6,3.61,-7.98),Vector3(1.49,1.82,.2),wall,0,true)
-	b.letters(Vector3(-4.6,3.104,-7.719),"Theory room",.112,1.317,linen_light,.0,.137)
+	_end(b,12.,-7.88,4.60,-4.60,COURSE_OPENING,2.70,wall,bronze)
+	b.box(Vector3(-4.6,-.067,-7.98),Vector3(COURSE_OPENING,.15,.2),carpet,0,true)
+	b.box(Vector3(-4.6,3.61,-7.98),Vector3(COURSE_OPENING,1.82,.2),wall,0,true)
+	b.letters(Vector3(-4.6,3.104,-7.719),"Course library",.104,1.678,linen_light,.0,.137)
 	for s:float in SIDES:
-		b.box(Vector3(-4.60+s*.799,1.356,-7.98),Vector3(.108,2.712,.2),bronze,0,true)
+		b.box(Vector3(-4.60+s*(COURSE_OPENING*.5+.054),1.356,-7.98),Vector3(.108,2.712,.2),bronze,0,true)
 		var side=b.group(Vector3(s*6.,0,0),-s*HALF)
 		side.box(Vector3(0,2.3,.051),Vector3(15.76,4.60,.102),housing,0,true)
 		side.box(Vector3(0,.118,.144),Vector3(15.452,.22,.086),bronze)
@@ -128,7 +132,8 @@ func _cinema(b):
 	var cover=b.textile("aea49a")
 	var rear=b.textile("968e87")
 	for row in 6:
-		var z:=4.194-row*1.218
+		# Cross-aisle at the back connects the foyer with both side aisles.
+		var z:=3.492-row*1.243
 		for s:float in SIDES:
 			for i in 4:
 				var x:float=s*(.928+i*.777)
@@ -138,7 +143,7 @@ func _cinema(b):
 	for x:float in [-2.491,2.491]:
 		for z:float in [-4.71,-.023,4.201]:
 			_wash(b,Vector3(x,3.717,z),1.271,5.917,"ffe6cc")
-	b.spot(Vector3(2.472,4.174,-2.588),Vector3(2.445,1.165,-5.349),Color("ffebcf"),3.955,6.114,26.33)
+	b.set_meta("speaker_lamp",b.spot(Vector3(2.472,4.174,-2.588),Vector3(2.445,1.165,-5.349),Color("ffebcf"),3.955,6.114,26.33))
 	_wash(b,Vector3(-4.659,2.527,-7.147),1.029,3.451)
 
 
@@ -154,25 +159,25 @@ class PanelDriver extends Node:
 		panel.set_shader_parameter("level",power)
 
 func _screen(b):
-	# Cinema datum. 6.04 m wide, hung on a blackout surround behind the
-	# lecturer. The playback surface and registered terminal share one shader.
+	# The lowest pixel clears the back of the first row, even at the
+	# outer seats. Keep the active aperture at 16:9 on the blackout surround.
 	var m:=ShaderMaterial.new()
 	m.shader=PRESENT
 	m.set_shader_parameter("display_aspect",16./9.)
 	m.set_shader_parameter("output_level",1.124)
 	b.set_meta("cinema_screen",m)
-	var centre:=Vector3(0,2.433,-7.31)
-	var size:=Vector2(6.04,3.3975)
+	var centre:=Vector3(0,2.64,-7.31)
+	var size:=Vector2(5.68,3.195)
 	b.terminals.append([Transform3D(Basis.IDENTITY,centre),3,"cinema",size,m])
-	b.box(centre-Vector3.BACK*.118,Vector3(6.877,3.922,.191),housing)
+	b.box(Vector3(0,2.372,-7.428),Vector3(6.877,3.901,.191),housing)
 	b.quad(centre,size.x,size.y,m)
 	for s:float in SIDES:
 		for i in 11:
 			var x:=s*(3.219+i*.044)
 			b.cyl(Vector3(x,2.307,-7.011+.053*cos(i*.96)),.041,4.018,suede,false,14)
 		b.box(Vector3(s*3.161,2.341,-7.181),Vector3(.052,4.001,.059),bronze)
-		b.box(Vector3(s*3.048,2.43,-7.319),Vector3(.051,3.482,.063),housing)
-		b.box(centre+Vector3(0,1.724*s,-.022),Vector3(6.094,.052,.085),housing)
+		b.box(Vector3(s*2.868,2.64,-7.319),Vector3(.051,3.299,.063),housing)
+		b.box(centre+Vector3(0,1.625*s,-.022),Vector3(5.736,.052,.085),housing)
 	b.box(Vector3(0,.181,-5.959),Vector3(7.239,.358,3.448),housing,0,true)
 	b.box(Vector3(0,.363,-5.951),Vector3(7.249,.077,3.467),mink,0,false,.038)
 	b.box(Vector3(0,.287,-4.212),Vector3(7.137,.064,.037),bronze)
@@ -180,7 +185,25 @@ func _screen(b):
 	b.box(Vector3(0,.513,-7.211),Vector3(6.581,.234,.272),housing)
 	b.box(Vector3(0,.537,-7.057),Vector3(5.813,.027,.026),bronze)
 	_ramp(b,Vector3(0,.008,-3.31),1.951,.393,.916,3,mink,PI)
-	_lectern(b,Vector3(2.387,.403,-5.318),-.236)
+	# The platform remains solid when the lectern travels below the stage.
+	# A slim surround outlines the stowed lift without leaving a hole.
+	var place:=Vector3(2.387,.408,-5.318)
+	b.box(place,Vector3(1.832,.011,1.149),bronze,-.236,false,.005)
+	b.box(place+Vector3.UP*.006,Vector3(1.786,.012,1.107),mink,-.236,false,.005)
+	var stand=preload("res://build.gd").new()
+	b.add_child(stand)
+	stand.name="Lift lectern"
+	stand.init(1.78,1.106,1.456)
+	stand.position=place+Vector3.UP*.013
+	stand.rotation.y=-.236
+	_lectern(stand,Vector3.ZERO)
+	stand.finish()
+	stand.anchor_materials()
+	for endpoint in stand.terminals:
+		var original=endpoint.duplicate()
+		original[0]=stand.transform*endpoint[0]
+		b.terminals.append(original)
+	b.set_meta("lift_lectern",stand)
 
 
 func _projection(b):
@@ -222,6 +245,26 @@ func _projection(b):
 		g.box(Vector3(.021,.564+i*.395,2.256),Vector3(1.812,.304,.038),housing)
 		for j in 13:
 			g.box(Vector3((j-6)*.124,.575+i*.395,2.229),Vector3(.086,.016,.014),pearl_light if j%3==1 else bronze)
+	# Full-height acoustic return. The pocket opens directly into the
+	# right aisle without taking any space from the projection desk.
+	var side=b.group(BOOTH_CENTER,HALF)
+	for s:float in SIDES:
+		var w:=1.313-BOOTH_OPENING*.5
+		var edge:=s*BOOTH_OPENING*.5
+		side.box(Vector3(edge+s*w*.5,2.135,0),Vector3(w,4.27,.202),suede,.0,true)
+		side.box(Vector3(edge+s*w*.5,.098,.11),Vector3(w,.177,.042),bronze)
+		side.box(Vector3(edge+s*.057,BOOTH_HEIGHT*.5,.0),Vector3(.113,BOOTH_HEIGHT,.276),bronze)
+		side.box(Vector3(edge+s*.064,BOOTH_HEIGHT*.5,.141),Vector3(.013,BOOTH_HEIGHT-.021,.019),champagne)
+		side.box(Vector3(1.268*s,2.116,.108),Vector3(.054,4.232,.043),bronze)
+	side.box(Vector3(0,(4.27+BOOTH_HEIGHT)*.5,0),Vector3(BOOTH_OPENING,4.27-BOOTH_HEIGHT,.202),suede,.0,true)
+	side.box(Vector3(0,BOOTH_HEIGHT+.036,0),Vector3(BOOTH_OPENING+.226,.073,.274),bronze)
+	side.box(Vector3(0,BOOTH_HEIGHT+.034,.14),Vector3(BOOTH_OPENING+.17,.018,.017),linen_light)
+	side.letters(Vector3(0,2.753,.112),"Projection booth",.084,1.855,linen_light,.0,.164)
+	side.box(Vector3(0,3.047,.116),Vector3(.774,.012,.022),champagne)
+	g.box(Vector3(.065,4.113,1.331),Vector3(2.411,.227,2.629),suede,.0,true)
+	g.box(Vector3(.061,3.983,1.341),Vector3(2.126,.053,2.343),bronze)
+	g.box(Vector3(.061,3.951,1.341),Vector3(2.037,.017,2.261),housing)
+	g.box(Vector3(.061,3.935,1.341),Vector3(1.607,.017,.051),linen_light)
 	_wash(g,Vector3(.374,2.047,1.166),.998,3.265)
 	b.box(Vector3(0,4.066,5.942),Vector3(1.181,.57,1.539),housing,0,false,.081)
 	_disc(b,Vector3(0,4.014,5.164),.192,.118,bronze)
@@ -256,7 +299,7 @@ func _cinema_seat(b,p:Vector3,cover,rear,outer:bool,s:float):
 
 func _theory(b):
 	_slab(b,11.5,4.22,4.6,tint(b,"tile","eae2d6",.33),alabaster)
-	_end(b,11.5,2.11,4.6,-4.85,1.49,2.7,stone,nickel)
+	_end(b,11.5,2.11,4.6,-4.85,COURSE_OPENING,2.7,stone,nickel)
 	_end(b,11.5,-2.11,4.6,3.021,2.08,3.35,stone,nickel)
 	b.set_meta("course_pickup",Vector3(-2.17,.014,.166))
 	b.letters(Vector3(3.021,3.72,-1.967),"Bookshop",.143,1.776,shadow,0,.174)
@@ -358,6 +401,7 @@ func _purification(b):
 		g.box(Vector3(0,3.412,.776),Vector3(4.143,.062,.044),honey)
 		_race(g,Vector3(0,.459,.877),3.189,.541,.127,cashmere,true)
 		for q:float in SIDES:
+			g.seat(Vector3(q*.394,0,.907))
 			g.box(Vector3(q*1.074,.217,.827),Vector3(.166,.436,.378),bronze,0,true,.031)
 			for k in 3:
 				g.cushion(Vector3(q*1.173,.565+k*.081,.863),Vector3(.517,.093,.379),cashmere)

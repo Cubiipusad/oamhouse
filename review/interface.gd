@@ -40,6 +40,7 @@ func shot(id,kind=""):
 			u._find()
 		elif id.begins_with("map"):
 			u.plane=int(id.right(1))
+			u.view_index=0
 			u.tab_pos=u.plane
 	if kind=="department":u.department="keynote" if id=="wings" else "relations"
 	if kind=="phone":
@@ -100,6 +101,12 @@ func run():
 	await shot("start")
 	u.welcome_time=0
 	for i in 4:await shot("map"+str(i),"map")
+	if want(["grounds"]):
+		await pose("court",Vector3(5.46,1.67,49.09),Vector3(0.,5.44,28.31))
+		h.route.set_destination("court/2")
+		h.route.refresh(1.,p.position)
+		await shot("grounds","map")
+		h.route.set_destination("")
 	await shot("find","map")
 	u.department="relations"
 	await shot("suites","department")

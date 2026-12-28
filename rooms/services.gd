@@ -9,6 +9,7 @@ const TEAS=["Sencha","Darjeeling","White peony","Jasmine"]
 const TINT=["#637b58","#b58b5c","#e8dac3","#8e7161"]
 static func v(x,y,z):return Vector3(x,y,z)
 static func windows(id):
+	if id=="guard":return [["right",-1.405,2.251,2.382,2.447]]
 	if id=="tea":return [["left",2.151,2.28,5.57,2.77]]
 	return []
 func build(b,id):
@@ -24,6 +25,7 @@ func _suspended(b,p,w):
 	g.box(-Y*.027,v(w-.053,.036,.122),"glow",0,false,.017)
 
 func _watchroom(b):
+	preload("res://rooms/collection_windows.gd").fit(b,windows("guard"))
 	var pale=b.textile("c8bfb4")
 	for s in [-1,1]:
 		for z in [-2.074,-.011,2.052]:

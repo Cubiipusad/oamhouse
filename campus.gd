@@ -88,7 +88,7 @@ func _public_spaces():
 	rot.entry(entry)
 	_scanner(entry)
 	entry.finish()
-	var south=_space("court",54.18,30.22,17.21)
+	var south=_space("court",231.,181.,22.21)
 	preload("res://rooms/court.gd").new().build(south)
 	south.finish()
 	_sun_surfaces(south)
@@ -96,7 +96,11 @@ func _public_spaces():
 	rot.atrium(atrium)
 	atrium.finish()
 	_sunlight(atrium)
-	var grounds=_space("grounds",205,132,30.)
+	var walls=_space("perimeter",230.,180.,35.622)
+	preload("res://rooms/perimeter.gd").new().build(walls)
+	walls.finish()
+	_sun_surfaces(walls)
+	var grounds=_space("grounds",231.,180.,30.)
 	preload("res://rooms/grounds.gd").new().build(grounds)
 	grounds.finish()
 	_sun_surfaces(grounds)
@@ -386,7 +390,8 @@ func update_environment(dt,p):
 	zone_id=plan.location(p)
 	var local=effective(zone_id)
 	var factor=global_power*power.get(local,1.0)
-	var outside_factor=smoothstep(14.0,23.0,-p.z) if zone_id=="gardens" else (smoothstep(25.4,33.0,p.z) if absf(p.x)<29 and p.y<4.71 else 0.0)
+	var outside_factor=smoothstep(14.0,23.0,-p.z) if zone_id=="gardens" else (smoothstep(25.4,33.0,p.z) if absf(p.x)<7.1 and p.y<4.71 else 0.0)
+	if zone_id=="court" and (absf(p.x)>=7.1 or p.z<0.):outside_factor=1.
 	# Hold the pale stone below clipping at midday and preserve shadow detail outdoors after dusk.
 	var lift_shadows=outside_factor*(1.0-daylight)
 	environment.tonemap_exposure=lerpf(.848,1.079,lift_shadows)
@@ -409,7 +414,7 @@ func update_environment(dt,p):
 		var logical="promenade" if key.begins_with("walk") else key
 		var energy=global_power*power.get(logical,1.0)
 		if automatic: energy*=1.0+(1.0-daylight)*.29
-		if logical in ["gardens","court","grounds"]:energy*=1.0-daylight*.77
+		if logical in ["gardens","court","grounds","perimeter"]:energy*=1.0-daylight*.77
 		b.set_meta("lights",energy)
 		for v in b.fixtures:
 			v[0].light_energy=v[1]*energy
@@ -423,9 +428,11 @@ func cull(p):
 	var near_level=P.near_level(p.y)
 	var current=plan.location(p)
 	parts.stairs.visible=p.x< -44 or absf(p.z)<3.1 and p.x< -15
+	var courtyard=current=="court"
 	var suite=current in ["office","atlas","apartment"]
 	var atr=p.x<29 and p.x> -29 and p.z<8.5 and p.y<P.LEVELS[3]-.36 and p.y> -1.5
 	parts.atrium.visible=atr or current=="guard" or (p.z<40 and absf(p.x)<10 and p.y>=-.5 and p.y<6.0)
+	if courtyard and P.Estate.outside_views("atrium",p):parts.atrium.visible=true
 	parts.entrance.visible=absf(p.x)<34 and p.z> -16 and p.y> -1.4 and p.y<6.0
 	parts.reception.visible=(near_level==1 and (absf(p.x)<43.5 or absf(p.z)<4.3)) or atr
 	for stats in walk_stats:
@@ -448,14 +455,16 @@ func cull(p):
 		if key in ["office","atlas","apartment"] and suite:active=true
 		if key=="keynote":
 			active=relay_live or active and (current==key or p.y<5.1 and p.z<3.6)
-		if current=="court":
-			if key=="lounge":active=true
-			if p.x>1.65 and key in ["relations","waiting2"]:active=true
-			if p.x< -1.65 and key=="waiting1":active=true
+		if courtyard and P.Estate.outside_views(key,p):
+			var extra=Vector2(maxf(0.,absf(q.x)-r.size.x*.5),maxf(0.,absf(q.z)-r.size.z*.5))
+			active=extra.length()<41.9
 		if current==key or key in linked:active=true
 		parts[key].visible=active
-	parts.grounds.visible=parts.atrium.visible or (near_level>0 and p.z<=4.71 and p.x<72.)
-	parts.court.visible=(p.z> -9.78 and absf(p.x)<36 and near_level==1) or current in ["foundation","relations","lounge","waiting1","waiting2","winter","music","retiring","visiting","chapel","information"]
+	var grounds=courtyard or (current in P.Estate.TERRACE_ROOMS or current in P.Estate.NORTH_ROOMS)
+	if near_level>0 and current in ["west","east","reception","security","operations"]:grounds=true
+	parts.grounds.visible=grounds
+	parts.perimeter.visible=grounds
+	parts.court.visible=courtyard or current in P.Estate.TERRACE_ROOMS or current in ["reception","security","oio","west","east","operations"]
 	# Keep the visible side of the entrance and the two promenades in the
 	# camera frusta while Security Control is occupied.
 	if current=="operations":
@@ -467,9 +476,9 @@ func cull(p):
 		var present=parts.has(door.area) and parts[door.area].visible
 		door.visible=current=="operations" or present or (absf(p.y-door.position.y)<5.21 and door.position.distance_to(p)<72.0)
 	for lift in lifts:lift.visible=absf(lift.position.x-p.x)<39.0
-	train.visible=p.y< -3.5 or (p.x>118 and p.z<14.97 and p.z>-28.441)
+	train.visible=p.y< -3.5 or (p.x>127 and p.z<14.97 and p.z>-28.441)
 	parts.station.visible=train.visible or current=="gardens"
 	parts.museum_stair.visible=train.visible or current=="goetheanum"
-	garden.visible=p.x>118 and p.x<199 and p.z<13
+	garden.visible=p.x>127 and p.x<199 and p.z<13
 	parts.goetheanum.visible=p.x>199 and p.z<11.3
 	sun.visible=garden.visible or parts.court.visible or parts.grounds.visible

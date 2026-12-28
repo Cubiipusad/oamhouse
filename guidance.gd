@@ -103,23 +103,38 @@ func tick(_dt,p):
 func _grid_exit(id,from:Vector3,to:Vector3):
 	# Static plan projection lets the trail turn around desks and seating islands on the way out.
 	var b=campus.parts[id]
-	var unit=.32
+	var unit=.42 if id=="court" else .32
 	if not cache.has(id):
 		var grid=AStarGrid2D.new()
 		var half=Vector2i(ceili(b.w/(2*unit)),ceili(b.d/(2*unit)))
 		var origin=-half
 		if id=="gardens":origin.y=-2*half.y
-		elif id=="court":origin.y=floori(27.819/unit)
+		elif id=="court":origin=Vector2i(floori(P.Estate.WEST/unit),floori(P.Estate.NORTH/unit))
 		elif id=="atrium":origin.y=floori(-36.5/unit)
 		grid.region=Rect2i(origin,half*2+Vector2i.ONE)
 		grid.cell_size=Vector2.ONE*unit
 		grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		grid.update()
-		for c in b.shell.get_children():
+		var obstacles=b.shell.get_children()
+		if id=="court":
+			obstacles.append_array(campus.parts.grounds.shell.get_children())
+			obstacles.append_array(campus.parts.perimeter.shell.get_children())
+			# Glazed interiors and the theatre cannot be used as a garden shortcut.
+			for bounds in P.Estate.FOOTPRINT:
+				var lo=Vector2i(ceili((bounds[0]-.326)/unit),ceili((bounds[1]-.326)/unit))
+				var hi=Vector2i(floori((bounds[2]+.326)/unit),floori((bounds[3]+.326)/unit))
+				grid.fill_solid_region(Rect2i(lo,hi-lo+Vector2i.ONE),true)
+		for c in obstacles:
 			var o:Vector3=c.position
 			var ext:Vector3=c.shape.get_debug_mesh().get_aabb().size*.5
 			if o.y+ext.y<.14 or o.y-ext.y>1.6:continue
 			var box=ext+Vector3(.335,0,.335)
+			if absf(c.basis.y.y)>.9999 and (absf(c.basis.x.x)>.9999 or absf(c.basis.x.z)>.9999):
+				var e=box if absf(c.basis.x.x)>.9999 else Vector3(box.z,box.y,box.x)
+				var lo=Vector2i(ceili((o.x-e.x)/unit),ceili((o.z-e.z)/unit))
+				var hi=Vector2i(floori((o.x+e.x)/unit),floori((o.z+e.z)/unit))
+				grid.fill_solid_region(Rect2i(lo,hi-lo+Vector2i.ONE),true)
+				continue
 			var bound=Vector2((absf(c.basis.x.x)*box.x+absf(c.basis.z.x)*box.z),(absf(c.basis.x.z)*box.x+absf(c.basis.z.z)*box.z))
 			for x in range(floori((o.x-bound.x)/unit),ceili((o.x+bound.x)/unit)+1):
 				for z in range(floori((o.z-bound.y)/unit),ceili((o.z+bound.y)/unit)+1):

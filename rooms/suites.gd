@@ -3391,7 +3391,7 @@ func _training(b):
 		for j in 6:
 			var z = (j - 2.5) * 2.25
 			if s==-1 and j==1:
-				b.letters(v(-7.889,3.488,z),"Speaker’s lounge",.09,1.819,"sign",HALF)
+				# Door and lettering share the lower lintel below this vault.
 				continue
 			var bay = b.group(v(s * 7.725, 0, z), -s * HALF)
 			bay.box(v(0, 3.025, 0.083), v(2.173, 0.435, 0.327), "stone", 0, false, 0.097)

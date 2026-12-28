@@ -25,7 +25,10 @@ func build(b):
 	_collection(b)
 	_salon(b)
 	_council(b)
-	_console(b.group(Vector3(-8.25,0,3.941),HALF))
+	# Leave space to use the reader beside the store, and to open both
+	# leaves without masking the switch with the tea service.
+	_console(b.group(Vector3(-8.25,0,4.185),HALF))
+	b.letters(Vector3(-8.164,3.18,.15),"House store",.105,1.924,bronze_dark,HALF)
 	_lighting(b)
 	finish(b)
 

@@ -1,11 +1,16 @@
 extends "res://rooms/wing.gd"
+const MemberRooms=preload("res://rooms/members.gd")
+const Acoustic=preload("res://rooms/coherence_acoustic.gd")
 ## The public promenade faces the same building joints at each storey.
 ## Large rooms are independent groups so that exhibits can be culled as a unit.
 func fit(campus,b,id):
 	begin(campus,b,id)
 	match id:
 		"cinema","coursepacks","chapel","well":
-			preload("res://rooms/members.gd").new().build(b,id)
+			MemberRooms.new().build(b,id)
+			if id=="cinema":
+				Acoustic.new().fit(site,b,v(-4.6,.008,-7.98),0.,MemberRooms.COURSE_OPENING,2.692,false)
+				Acoustic.new().fit(site,b,MemberRooms.BOOTH_CENTER,HALF,MemberRooms.BOOTH_OPENING,MemberRooms.BOOTH_HEIGHT,true)
 			if id=="coursepacks":bridge(world(b),-17.229,-23.56,2.08,.28)
 		"watchhall","regalia":
 			preload("res://rooms/watch_ritual.gd").new().build(b,id)
@@ -63,7 +68,7 @@ func _passage(b):
 	gate(v(-59.10,11.92,36.55),HALF,2.219,2.816,"manual","House store")
 
 func _store(b):
-	shell(b,"carpet",{"E":[[0,2.24,2.83]]})
+	shell(b,"carpet",{"E":[[0,2.24,2.83,"Inner retreat"]]})
 	for s in SIDES:
 		var q=b.group(v(s*3.822,0,0),-s*HALF)
 		if s>0:

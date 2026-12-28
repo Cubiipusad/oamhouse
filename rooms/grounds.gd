@@ -1,7 +1,8 @@
 extends RefCounted
-## Actual common ground beyond the north-facing glass. A raised terrace sits
-## over the double height room, with two lower roof gardens over the wings.
+## The sculpture walk, reflecting court and planted walks occupy one continuous
+## surface across the whole house. Every threshold to the gardens is step free.
 const G=preload("res://rooms/garden.gd")
+const Plan=preload("res://rooms/estate_plan.gd")
 const Y=Vector3.UP
 const X=Vector3.RIGHT
 const Z=Vector3.BACK
@@ -9,95 +10,319 @@ const WARM=Color(1.,.869,.649)
 var nursery=G.new()
 var lawn:ShaderMaterial
 var water:ShaderMaterial
+var pavers
+var gravel
+var limestone
+
+static func v(x,y,z):return Vector3(x,y,z)
 
 func build(b):
 	lawn=nursery._material("lawn")
 	water=nursery._material("water")
-	b.box(Vector3(0,-.216,-77.7),Vector3(205,.399,132),lawn)
-	# Wrap the boundaries well behind the closer trees.
+	pavers=b.mat("tile").duplicate()
+	pavers.albedo_color=Color("ece4db")
+	pavers.roughness=.586
+	pavers.normal_scale=.189
+	pavers.uv1_scale=Vector3.ONE*.229
+	gravel=b.mat("stone").duplicate()
+	gravel.albedo_color=Color("cfc7be")
+	gravel.uv1_scale=Vector3.ONE*.71
+	limestone=b.mat("stone").duplicate()
+	limestone.uv1_scale=Vector3.ONE*.203
+	# One ground surface, with a void below the stair and all passenger lifts.
+	# Neither the lawn nor its collision plane may bridge the lower flights.
+	for span in [[-156.5,-131.5,128.5,-15.],[-156.5,16.,128.5,183.5],
+			[-156.5,-15.,-87.98,16.],[-87.98,-15.,-71.503,-3.314],
+			[-87.98,3.314,-71.503,16.],[71.513,-15.,128.5,16.]]:
+		var centre=v((span[0]+span[2])*.5,-.236,(span[1]+span[3])*.5)
+		b.box(centre,v(span[2]-span[0],.358,span[3]-span[1]),lawn,0,true)
 	preload("res://rooms/range.gd").plant(b,-67.,-1.)
-	for j in range(-11,12):
-		var p=Vector3(8.654*j,-.18,-65.-4.38*cos(j*3.284))
-		var h=14.7+3.622*sin(j*2.468)
-		nursery._foliage(b,"thicket",p,Vector3(14.12,h,12.102),j*2.071)
-	for x in [-82.,82.]:
-		for i in 6:
-			nursery._foliage(b,"thicket",Vector3(x,-.11,-21.941-i*8.24),Vector3(15.,12.4+sin(i*1.51)*2.74,13.61),i*2.3)
-	# The north water garden extends the centreline of the fountain.
-	b.box(Vector3(0,.023,-38.746),Vector3(146,.079,2.94),"stone")
-	b.box(Vector3(0,.079,-40.092),Vector3(145.7,.072,.331),"ivory")
-	b.box(Vector3(0,.034,-47.005),Vector3(4.496,.157,14.563),"stone")
-	b.box(Vector3(0,.128,-47.005),Vector3(4.121,.043,14.236),water)
-	for s in [-1,1]:
-		b.box(Vector3(s*3.767,.021,-47.12),Vector3(2.954,.088,14.243),"stone")
-		b.box(Vector3(s*2.247,.14,-47.09),Vector3(.145,.123,14.335),"ivory")
-		for i in 6:
-			var pt=Vector3(s*2.311,.169,-40.685-2.55*i)
-			b.cyl(pt+Y*.267,.054,.539,"bronze",false,14)
-			b.cyl(pt+Y*.566,.061,.138,"glow",false,14)
-		for k in range(8):
-			var p=Vector3(s*(6.566+8.232*k),-.021,-44.298-1.3*cos(k*2.99))
-			nursery.tree(b,p,8.94+sin(k*1.7)*1.82,2 if k%2==0 else 0)
-			nursery.tree(b,Vector3(p.x+s*3.47,-.01,-54.-sin(k)*2.),10.+cos(k*2.1)*3.62,1 if k%3==0 else 0)
-			nursery._foliage(b,"hedge",p+Z*2.24,Vector3(6.881,.854,1.03),0)
-			if k<3:
-				var q=Vector3(6.7*s,.102,-40.999-4.622*k)
-				_bollard(b,q-X*.646*s)
-				nursery._foliage(b,"cypress",q,Vector3(4.363,4.762,4.249),.14*k)
-			for i in 4:
-				var q=Vector3(s*(4.764+2.016*i+8.232*k),0.,-40.915)
-				nursery._foliage(b, "azalea" if k%2==0 else "snowbell",q,Vector3(1.274,.749,1.113),k*1.73+i)
-		# Open parterres seen through reading room, classroom and tea windows.
-		for k in range(6):
-			var p=Vector3(s*(19.308+7.794*k),-.02,-31.148+cos(k*2.478)*1.913)
-			if s<0 and k<2:continue
-			nursery.tree(b,p,7.144+cos(k*2.12)*1.452,2 if k%3==0 else 1)
-			var a=Vector3(p.x,0.,-27.638)
-			nursery._foliage(b,"hedge",a,Vector3(6.291,.948,1.073),0.)
-			for j in 6:
-				nursery._foliage(b,"snowbell" if j%2==0 else "azalea",a+Vector3((j-2.5)*1.02,0,.768),Vector3(1.17,.634,1.24),j*1.612)
-			if k in [0,2,4]:_bollard(b,a+Vector3(-3.145,0.,1.368))
-			if k>0:
-				nursery._foliage(b,"cypress",Vector3(p.x+3.55,0,-24.34),Vector3(5.86,4.55+.361*k,5.941),k*2.11)
-		b.box(Vector3(45.72 if s>0 else -51.67,.011,-25.294),Vector3(62.164 if s>0 else 50.264,.06,1.561),"stone")
-		# Under the upper-storey projections, the underside, parapet, and
-		# neighbouring side elevations meet along the actual room boundaries.
-		b.box(Vector3(s*14.164,8.04,-29.865),Vector3(.093,6.78,14.406),"stone")
-		b.box(Vector3(s*14.32,11.124,-29.84),Vector3(.246,.381,14.328),"ivory")
-		for k in 6:
-			var p=Vector3(s*14.307,8.034,-23.426-2.632*k)
-			b.box(p,Vector3(.238,6.741,.156),"bronze")
-			b.box(p+X*.122*s,Vector3(.044,6.597,.051),"goldlight")
-	# The roof of the atrium is visible from the WEARD suite. The gallery
-	# below is fully enclosed, so planting can line the actual roof edge.
-	_roof(b,Vector3(0.,11.629,-31.796),28.504,11.187)
-	_roof(b,Vector3(-20.312,4.949,-29.914),11.995,12.541)
-	_roof(b,Vector3(35.,4.982,-16.237),16.033,6.336)
-	# Soffit details on overhanging levels facing the planted courts.
-	for row in [[-43.,-25.342,30.,11.572,11.931],[18.741,-21.895,16.041,11.631,5.331],[-18.741,-21.895,16.041,11.631,5.331]]:
-		var p=Vector3(row[0],row[3],row[1])
-		b.box(p,Vector3(row[2],.196,row[4]),"stone")
-		b.box(p-Z*(row[4]*.5),Vector3(row[2],.137,.132),"chrome")
-		b.box(p-Z*(row[4]*.5-.179)-Y*.107,Vector3(row[2]-.15,.031,.083),"goldlight")
+	_circuit(b)
+	_north(b)
+	_grove(b)
+	_colonnade(b)
+	_tree_walk(b)
+	_boundary(b)
+	_registers(b)
+	_roof(b,v(0.,11.629,-31.796),28.504,11.187)
+	_roof(b,v(-20.312,5.061,-29.914),11.995,12.541)
+	_roof(b,v(32.661,4.982,-16.237),13.424,6.336)
 
-	# Where upper floors cantilever over a lower window, close the
-	# adjoining gables as well as the underside of the floor.
+func _pave(b,x0,z0,x1,z1,material=null,y=-.021):
+	b.box(v((x0+x1)*.5,y-.087,(z0+z1)*.5),v(x1-x0,.174,z1-z0),material if material else pavers)
+
+func _strip(b,a,c,w,y,t,m):
+	var centre=(a+c)*.5
+	var size=v(a.distance_to(c),t,w) if a.y==c.y else v(w,t,a.distance_to(c))
+	b.box(v(centre.x,y-t*.5,centre.y),size,m)
+
+func _walk(b,i):
+	var a=Plan.WALK[i]
+	var c=Plan.WALK[i+1]
+	var d=(c-a).normalized()
+	var normal=Vector2(-d.y,d.x)
+	var w=Plan.WIDTHS[i]
+	var first=i>0
+	var last=i+1<Plan.WIDTHS.size()
+	var r=Plan.WIDTHS[i-1]*.5 if first else 0.
+	var t=Plan.WIDTHS[i+1]*.5 if last else 0.
+	# One slab owns each corner. The two arrises turn with the walking line.
+	var signum=1. if d.x!=0. else -1.
+	_strip(b,a-d*r*signum,c+d*t*signum,w,-.020,.166,pavers)
+	var u=normal.dot((Plan.WALK[i-1]-a).normalized()) if first else 0.
+	var j=normal.dot((Plan.WALK[i+2]-c).normalized()) if last else 0.
 	for s in [-1.,1.]:
-		b.box(Vector3(s*26.842,14.195,-21.942),Vector3(.162,5.212,5.421),"stone")
-		b.box(Vector3(s*26.909,14.193,-24.536),Vector3(.137,5.152,.166),"bronze")
-		var x=-43.+s*15.061
-		b.box(Vector3(x,14.13,-25.347),Vector3(.179,5.329,12.042),"stone")
-		b.box(Vector3(x,14.141,-31.391),Vector3(.144,5.342,.118),"bronze")
-		var wall=Vector3(-43.+s*8.496,14.168,-31.475)
-		b.box(wall,Vector3(12.893,5.42,.178),"stone")
-	for row in [[12.192,1.765],[16.126,1.593]]:
-		b.box(Vector3(-43.,row[0],-31.478),Vector3(4.114,row[1],.179),"stone")
-	# Folded supports follow the division between the classrooms.
-	for x in [-57.18,-42.913,-34.732,-28.991,26.347]:
-		var z=-28.537 if x<0 else -23.821
-		if x<0 and x> -36:continue
-		b.box(Vector3(x,5.771,z),Vector3(.54,11.582,.861),"stone",0,false,.059)
-		b.box(Vector3(x,5.769,z-.417),Vector3(.071,11.533,.093),"brass")
+		for trim in [[.09,.172,-.005,.118,limestone],[.235,.047,-.0055,.033,"bronze"]]:
+			var margin=trim[0]
+			var side=normal*s*(w*.5-margin)
+			var st=side+a+d*(s*u*(r-margin)-signum*.5*trim[1] if first else 0.)
+			var en=side+c-d*(s*j*(t-margin)-signum*.5*trim[1] if last else 0.)
+			_strip(b,st,en,trim[1],trim[2],trim[3],trim[4])
+	var start=v(a.x,0,a.y)
+	var end=v(c.x,0,c.y)
+	var datum=-.012 if d.x!=0. else -.009
+	preload("res://inlay_stock.gd").run(b,start,end,"bronze","ivory",datum)
+	if first:
+		b.cyl(start-Y*.022,.133,.024,"bronze",false,24)
+		b.cyl(start-Y*.014,.101,.012,"ivory",false,24)
+
+func _circuit(b):
+	for i in Plan.WIDTHS.size():_walk(b,i)
+	_pave(b,-91.961,-37.753,-26.54,-35.491,gravel)
+	_pave(b,13.948,-37.753,93.24,-35.458,gravel)
+	_pave(b,-75.233,-24.241,-26.532,-20.704)
+	_pave(b,26.294,-24.24,78.136,-20.704)
+	_pave(b,-79.925,4.683,-75.231,46.659)
+	_pave(b,-79.928,-35.491,-75.233,-4.601)
+	_pave(b,-75.12,4.637,-72.181,29.652,gravel)
+	_pave(b,-91.871,4.674,-79.981,8.195)
+	_pave(b,-91.815,-8.151,-79.971,-4.567)
+	_pave(b,-91.929,-4.567,-88.641,4.664,gravel)
+	_pave(b,-75.231,29.652,-42.409,46.603)
+	_pave(b,-42.409,39.611,-16.879,46.629)
+	_pave(b,16.839,39.618,43.479,46.62)
+	_pave(b,39.119,46.657,43.292,103.981,gravel)
+	_pave(b,-42.378,51.561,35.016,55.332,gravel,-.04)
+	_pave(b,43.495,103.775,112.701,108.22,gravel)
+	_pave(b,112.701,3.06,115.879,108.175,gravel)
+	_pave(b,-42.994,22.371,-42.632,29.652)
+	_pave(b,71.974,-20.704,75.967,-10.993)
+	_pave(b,75.967,-14.772,93.279,-11.018)
+	_pave(b,84.178,-10.912,93.269,-4.029)
+	_pave(b,85.613,-4.005,93.261,2.761)
+	_pave(b,93.276,-.041,115.879,2.764)
+	# Air between buildings is a usable path, with lanterns every three bays.
+	for s in [-1,1]:
+		for k in range(6):_bollard(b,v(s*(21.117+2.362*k),0,52.322))
+	for i in range(8):
+		_bollard(b,v(-97.862,0,-33.681+10.793*i))
+		_bollard(b,v(120.926,0,8.558+13.719*i))
+	for i in 6:
+		_bollard(b,v(43.554+12.47*i,0,113.151))
+		_bollard(b,v(-86.432+10.973*i,0,52.779))
+	for i in 3:_bollard(b,v(92.86,0,-29.998+8.927*i))
+	for i in range(-9,10):
+		if i==0:continue
+		_bollard(b,v(i*9.296,0,-42.053))
+
+func _north(b):
+	# Water, side paths and low banks extend the axis of the atrium fountain.
+	b.box(v(0.,.087,-48.216),v(4.877,.255,12.166),limestone,0,true,.089)
+	b.box(v(0.,.227,-48.216),v(4.481,.04,11.789),water)
+	for s in [-1,1]:
+		_pave(b,s*3.789-1.25,-54.699,s*3.789+1.25,-41.298)
+		b.box(v(s*2.295,.264,-48.234),v(.129,.106,12.014),"ivory")
+		for i in 6:
+			var pt=v(s*2.216,.262,-42.576-2.273*i)
+			b.cyl(pt+Y*.226,.047,.454,"bronze",false,14)
+			b.cyl(pt+Y*.489,.061,.12,"glow",false,14)
+		for k in range(10):
+			var p=v(s*(8.213+9.072*k),-.031,-45.016-1.28*cos(k*2.99))
+			nursery.tree(b,p,8.94+sin(k*1.7)*1.82,2 if k%2==0 else 0)
+			nursery.tree(b,v(p.x+s*3.47,-.033,-54.-sin(k)*2.),10.+cos(k*2.1)*3.62,1 if k%3==0 else 0)
+			nursery._foliage(b,"hedge",p+Z*1.793,v(6.811,.854,1.03),0)
+			for i in 5:
+				var pt=v(s*(4.787+1.816*i+9.07*k),-.034,-42.414)
+				nursery._foliage(b,"azalea" if k%2==0 else "snowbell",pt,v(1.274,.751,1.113),k*1.73+i)
+		# Rows of raised planters below the chamber cantilevers. All trunks
+		# stay clear of the slab undersides and of the ceremonial glazing.
+		for k in 8:
+			var pos=v(s*(20.443+8.66*k),0,-32.921+.537*sin(k*4.))
+			if s<0 and k==1:pos.x-=1.13
+			if s<0 and k==0:continue
+			if s<0 and k==7:continue
+			_bed(b,pos,5.966,2.687,k+2,6.218+1.944*absf(cos(k*2.195)))
+			if k>0 and k<6:
+				nursery._bench(b,pos+Z*2.617+X*(.815*s),0.)
+				_bed(b,pos+Z*6.855,5.886,1.263,k,.0)
+		for i in 5:
+			var x=s*(28.395+i*9.732)
+			_bollard(b,v(x,0,-24.858))
+		for i in range(3):
+			var p=v(s*(21.324+i*7.372),0,-36.321)
+			if s>0 or i>0:nursery._bench(b,p,PI)
+		for i in range(2):
+			var g=b.group(v(s*(8.327+i*2.734),-.01,-49.756))
+			g.cyl(Y*.332,.942,.718,limestone,true,48,.976)
+			nursery._foliage(g,"cypress",Y*.603,v(4.923,5.593,4.809),i*3.646)
+	_bed(b,v(20.829,0.,-25.576),7.297,2.585,2,5.423)
+	_bed(b,v(-30.382,0.,-26.741),2.134,2.514,0,4.531)
+
+func _bed(b,p,width,depth,i,tree=0.,spread=1.):
+	var g=b.group(p)
+	var edge=.148
+	g.box(Y*.225,v(width,.54,depth),limestone,0,true,.092)
+	g.box(Y*.173,v(width+.018,.036,depth+.017),"bronze",0,false,.017)
+	g.box(Y*.491,v(width+.071,.092,depth+.059),"ivory",0,false,.045)
+	g.box(Y*.54,v(width-edge,.036,depth-edge),"#615635",0,false,.016)
+	var n=maxi(1,roundi(width/1.076))
+	for j in range(n):
+		var dx=width*((j+.5)/n-.5)
+		var q=v(dx,.543,.06*sin(j*2.368))
+		var shrub="jasmine" if (i+j)%4==1 else ("azalea" if (i+j)%5<2 else "snowbell")
+		nursery._foliage(g,shrub,q,v(width/n*1.134,.791+.129*cos(i*.416+j*.664),minf(1.637,depth*1.077)),j*.326)
+		if depth>1.913:
+			for s in [-1.,1.]:nursery._foliage(g,"grass",q+Z*s*depth*.321,v(width/n,.617,depth*.37),i*.271)
+	if tree>1.:
+		nursery.tree(g,Y*.55,tree,i,spread)
+		if i%2==0:g.spot(v(.261,.735,.888),Y*3.761,WARM,3.977,6.639,32.)
+
+func _colonnade(b):
+	# A shared water court outside the east seats of the ceremonial hall.
+	for s in [-1.,1.]:
+		var g=b.group(v(-55.328+s*7.429,0,34.598))
+		g.box(Y*.271,v(12.419,.621,3.79),limestone,0,true,.182)
+		g.box(Y*.571,v(12.535,.119,3.828),"ivory",0,false,.049)
+		g.box(Y*.652,v(12.143,.056,3.467),water)
+		for k in range(-2,3):
+			var pt=X*(2.416*k)
+			if k%2!=0:
+				g.cyl(pt+Y*.812,.747,.364,"stone",false,36,.782)
+				g.cyl(pt+Y*1.017,.829,.068,"ivory",false,36)
+				nursery.tree(g,pt+Y*1.031,4.421+.735*k,1 if s<0 else 2)
+				g.spot(pt+v(0,.889,.907),pt+Y*3.647,WARM,5.449,7.693,37.)
+			else:
+				g.ring(pt+Y*.693,.478,.033,"glow")
+				g.ring(pt+Y*.711,.567,.018,"brass")
+				g.cyl(pt+Y*.812,.128,.366,"bronze")
+				g.cyl(pt+Y*1.019,.123,.047,"glow")
+			for j in [-1.,1.]:nursery._foliage(g,"jasmine",pt+v(0,.719,j*1.475),v(1.435,.43,.791),k*.689)
+		_bed(b,v(-55.15+s*7.13,0,44.716),8.331,1.923,2 if s<0 else 0,6.713)
+		nursery._bench(b,v(-55.39+s*4.323,0,37.591),0.)
+		for i in range(4):
+			var point=v(-55.+s*(2.448+i*2.672),0,31.539)
+			_bollard(b,point)
+		_bed(b,v(s*30.479,0,38.244),12.786,1.954,1,5.442)
+		nursery._bench(b,v(s*30.477,0.,39.949),0.)
+		for j in 3:
+			var p=v(s*(19.888+j*9.641),0.,44.231)
+			_bed(b,p,3.791,2.694,j+1,5.614+j*.518)
+	for j in 3:_bed(b,v(-80.821+7.663*j,0.,44.318),5.272,1.981,j,5.713)
+
+func _grove(b):
+	# Eyes in the Sun gallery see this long water rill and the avenue beyond.
+	var pond=b.group(v(-82.284,0,18.921))
+	pond.box(Y*.158,v(3.351,.434,18.618),"stone",0,true,.078)
+	pond.box(Y*.393,v(3.067,.057,18.316),water)
+	for k in range(6):
+		var a=Z*(-7.71+k*3.075)
+		pond.cyl(a+Y*.481,.302,.146,"bronze")
+		pond.cyl(a+Y*.579,.266,.073,"glow")
+		pond.ring(a+Y*.43,.722,.029,"ivory")
+	for i in range(5):
+		var z=8.661+5.014*i
+		_bed(b,v(-86.697,0,z),3.662,3.186,i+2,7.382+1.468*cos(2.426*i))
+		if i%2==1:nursery._bench(b,v(-79.996,0,z),PI*.5)
+		_bollard(b,v(-74.334,0,z))
+	for i in range(4):
+		var z=-10.21-i*6.529
+		_bed(b,v(-85.582,0,z),5.171,3.656,i,6.468+1.823*sin(i*1.73))
+		_bed(b,v(83.321,0,-17.717-i*5.643),5.131,3.257,i,7.591+sin(i))
+	for j in range(3):
+		var t=b.group(v(83.576+.516*sin(j),0,-22.812-j*5.53))
+		nursery._foliage(t,"cypress",Vector3.ZERO,v(7.981,8.432,7.94),3.96*j)
+	for j in 3:
+		var x=-82.091+4.946*j
+		nursery._bench(b,v(x,0,33.76),PI)
+
+func _tree_walk(b):
+	# Repeated paired blocks give the exceptionally long fly-tower walls
+	# a nearer, human scale. The paths continue around all four corners.
+	for i in range(13):
+		var z=7.541+7.523*i
+		var q=b.group(v(114.286,0,z),PI*.5)
+		_bed(q,Vector3.ZERO,5.217,1.848,i+2,5.781+1.271*sin(i*1.43),.531)
+		if i%3==1:nursery._bench(b,v(114.819,0,z-3.689),PI*.5)
+	for i in range(9):
+		var x=47.977+i*7.554
+		_bed(b,v(x,0,106.448),4.91,2.25,i,6.179+2.104*sin(3.695*i),.592)
+		if i%2==1:nursery._bench(b,v(x+3.662,0,106.189),0.)
+	for i in range(8):
+		var z=51.989+i*7.08
+		var t=b.group(v(41.044,0,z),-PI*.5)
+		_bed(t,Vector3.ZERO,4.116,2.572,i+1,6.618+.398*i,.462)
+		if i>0:nursery._bench(t,v(3.49,0,.004),0.)
+		nursery.tree(b,v(31.843,0,z+4.911),9.471+sin(i*1.73)*1.621,i%3)
+		nursery._foliage(b,"hedge",v(32.994,0,z+3.826),v(2.443,1.065,6.65),0.)
+	for i in 16:
+		var p=v(-75.431+6.733*i,0,61.728+cos(i*2.727)*2.99)
+		nursery.tree(b,p,9.011+.771*sin(i),i+2)
+		nursery._foliage(b,"thicket",p+v(1.68,0,12.),v(12.34,9.256+sin(i)*2.661,11.164),1.637*i)
+	for k in range(-3,4):
+		var x=k*5.789
+		_bed(b,v(x,0,56.291),5.219,1.771,k+7,6.222+1.267*cos(k*.937))
+	# The estate remains continuous as the entrance lawn opens onto the meadows.
+	for i in 8:
+		for j in 3:
+			var p=v(-84.772+i*14.808+5.*sin(2.138*j),0.,82.76+j*13.66+cos(i*2.11)*4.91)
+			nursery.tree(b,p,8.513+2.124*sin(i*.8+j),j+i*3)
+			nursery._foliage(b,"grass",p,v(4.02,1.067,3.166),.469*j)
+
+func _registers(b):
+	var labels=["Main entrance"]
+	for row in Plan.STATIONS:labels.append(row[0])
+	for i in Plan.MARKERS.size():
+		var spec=Plan.MARKERS[i]
+		var g=b.group(v(spec[0],0.,spec[1]),spec[2])
+		# A low honed pedestal with a backlit bronze cap. The two cast
+		# pointers name actual neighbouring stops on the measured circuit.
+		g.box(Y*.069,v(1.476,.191,.374),"bronze",0,true,.058)
+		g.box(Y*.601,v(1.392,.946,.285),limestone,0,true,.047)
+		g.box(Y*1.139,v(1.431,.18,.308),"bronze",0,true,.042)
+		g.box(Y*1.221,v(1.496,.069,.321),"ivory",0,false,.033)
+		g.box(v(0,1.047,.139),v(1.313,.033,.033),"goldlight")
+		g.letters(v(-.454,1.141,.155),"0%d"%(i+1),.082,.179,"ivory",0.,.119)
+		g.letters(v(.136,1.14,.155),"OAM House",.054,.788,"ivory",0.,.242)
+		g.letters(v(0,.843,.144),labels[i],.105,1.182,"sign",0.,.142)
+		g.box(v(0,.703,.143),v(1.196,.012,.007),"brass")
+		for s in [-1,1]:
+			var k=posmod(i+spec[3]*s,labels.size())
+			var h=.47-.086*s
+			g.letters(v(0,h,.145),labels[k],.058,.863,"sign",0.,.104)
+			var tip=v(.572*s,h,.151)
+			g.beam(tip-X*.101*s,tip,.006,"bronze")
+			for hand in [-1.,1.]:g.beam(tip+v(-.037*s,.035*hand,0),tip,.006,"bronze")
+		g.light(v(0,1.212,.647),WARM,.919,1.726)
+
+func _boundary(b):
+	for spec in [[v(10.25,0,Plan.NORTH),230.79,0.],[v(10.25,0,Plan.SOUTH),230.79,PI],
+			[v(Plan.WEST,0,31),180.6,PI*.5],[v(Plan.EAST,0,31),180.6,-PI*.5]]:
+		var g=b.group(spec[0],spec[2])
+		var length=spec[1]
+		g.box(Y*1.117,v(length,2.389,.362),"stone",0,true)
+		g.box(Y*2.347,v(length,.159,.614),"ivory")
+		g.box(v(0,1.97,.156),v(length,.053,.163),"bronze")
+		var n=ceili(length/4.486)
+		for j in n:
+			var x=length*((j+.5)/n-.5)
+			nursery._foliage(g,"hedge",v(x,.012,1.0),v(length/n+.131,1.667,1.769),0.)
+			if j%2==0:
+				nursery._foliage(g,"thicket",v(x,0.,-3.819),v(13.933,11.75+sin(j*3.16)*2.691,10.067),j*.726)
+				nursery._foliage(g,"cypress",v(x+.637,-.021,.851),v(6.61,7.974+sin(j),5.338),2.18*j)
+			if j%5==1:
+				g.box(v(x,1.233,.026),v(.54,2.622,.579),"ivory",0,false,.077)
+				g.box(v(x,2.558,.095),v(.331,.166,.391),"glow")
+		g.collider(v(0,1.492,.813),v(length,3.1,1.594))
 
 func _bollard(b,p):
 	b.cyl(p+Y*.371,.068,.752,"bronze",false,16)

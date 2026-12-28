@@ -12,7 +12,25 @@ const AMBER=Color(1,.889,.722)
 
 func build(site,b):
 	b.box(V(-79.994,16.755,0),V(16.3,.217,6.874),"plaster",0,true)
-	b.box(V(-87.979,2.91,0),V(.232,27.62,6.844),"stone",0,true)
+	# Daylit intermediate platforms. The two tall slots flank the level
+	# plates, below the header and behind the moving glass gates.
+	var back=b.group(V(-87.979,0,0),PI*.5)
+	back.box(V(0,2.91,0),V(4.987,27.62,.232),"stone",0,true)
+	for s in [-1.,1.]:
+		back.box(V(s*3.295,2.91,0),V(.26,27.62,.232),"stone",0,true)
+		var q=back.group(V(s*2.83,0,0))
+		var bottom=-10.90
+		for limits in [[.588,5.721],[6.267,11.24],[11.88,15.923]]:
+			var a=limits[0]
+			var top=limits[1]
+			q.box(V(0,(bottom+a)*.5,0),V(.681,a-bottom,.232),"stone",0,true)
+			q.quad(V(0,(a+top)*.5,0),.673,top-a,"glass")
+			q.collider(V(0,(a+top)*.5,0),V(.673,top-a,.133))
+			for side in [-1.,1.]:
+				q.box(V(.335*side,(a+top)*.5,0),V(.04,top-a,.324),"bronze")
+				q.box(V(0,a if side<0 else top,.041),V(.729,.073,.322),"chrome")
+			bottom=top
+		q.box(V(0,16.306,.0),V(.693,.783,.232),"stone",0,true)
 	b.box(V(-79.94,-10.923,0),V(16.18,.236,6.794),"tile",0,true)
 	# Above the four headers the stairwell is taller than the corridor.
 	for k in 3:
@@ -70,7 +88,7 @@ func build(site,b):
 
 func _entrance(site,b,level,h):
 	var face=b.group(V(-72.317,h,0),-PI/2)
-	
+
 	face.box(V(0,3.948,-.02),V(6.679,1.381,.339),"stone",0,true)
 	face.letters(V(0,3.765,.153),"Level "+P.CODES[level]+"   /   "+P.NAMES[level],.176,5.09)
 	for s in [-1,1]:

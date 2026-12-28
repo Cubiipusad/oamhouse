@@ -160,12 +160,14 @@ func pier(b,x,z,ht=4.6):
 	b.box(v(x,ht*.497,z+.19),v(.073,ht-.841,.021),"bronze")
 	b.box(v(x,ht*.497,z+.21),v(.022,ht-.872,.019),HONEY)
 
-func seat_set(b,x,z,angle,width=2.86,tone="ivory"):
+func seat_set(b,x,z,angle,width=2.86,tone="ivory",table_z=1.236):
 	var g=b.group(v(x,0,z),angle)
 	g.sofa(Vector3.ZERO,width,0,tone)
-	_low_table(g,v(0,0,1.236),.449,"tile")
-	_folio(g,v(-.061,.448,1.217),1)
-	_cup(g,v(.27,.452,1.253))
+	# On a sofa with a middle cushion leave enough space to sit down
+	# between the seat and coffee table without standing on the table.
+	_low_table(g,v(0,0,table_z),.449,"tile")
+	_folio(g,v(-.061,.448,table_z-.019),1)
+	_cup(g,v(.27,.452,table_z+.017))
 
 func exhibition(b,x,z,width,caption,sub,style=0):
 	var q=b.group(v(x,0,z))

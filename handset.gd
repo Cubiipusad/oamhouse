@@ -60,6 +60,7 @@ func open(kind,lift=null):
 	if page=="map":
 		reset_search()
 		plane=house_level()
+		if plane==1 and (game.where=="court" or game.route.target.begins_with("court/")):view_index=4
 		tab_pos=plane
 	elif page=="rail" and game.route.active_stop>=0:
 		if game.site.train.can_select(game.route.active_stop):nav="ride:"+str(game.route.active_stop)

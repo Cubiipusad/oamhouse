@@ -1,275 +1,319 @@
-extends RefCounted
-## The south entrance stands in a planted motor court. The canopy shelters a
-## clear path through two sets of doors into the circular check-in chamber.
+extends "res://rooms/elevation.gd"
+## The arrival court continues directly under the west and east galleries.
+## The round ceiling, fluted medallion and pairs of inset reveals repeat the
+## architectural details found on the other side of the security vestibule.
 const D=preload("res://detail.gd")
-const Garden=preload("res://rooms/garden.gd")
-const Y=Vector3.UP
-const Z=Vector3.BACK
-const HALF=PI*.5
-const WARM=Color(1,.844,.642)
-const H=16.82
-const WALL=30.73
-const FAR=58.33
-const SIDE=27.09
 
 func build(b):
-	var garden=Garden.new()
-	# Align the structural break with the middle of the automatic sliding doors.
-	b.box(Vector3(0,-.167,43.384),Vector3(54.78,.32,30.264),"tile",0,true)
-	b.box(Vector3(0,-.062,28.217),Vector3(14.45,.12,.455),"bronze",0,true)
-	b.box(Vector3(0,-.059,28.235),Vector3(4.49,.127,.244),"chrome")
-	for s in [-1,1]:
-		var g=b.group(Vector3(s*7.44,0,29.541))
-		g.box(Y*5.256,Vector3(.801,10.512,2.744),"stone",0,true,.093)
-		g.box(Vector3(-.365*s,5.271,.897),Vector3(.144,10.473,.14),"bronze")
-		g.box(Vector3(-.459*s,4.671,.897),Vector3(.043,9.335,.045),"glow")
-		for i in 5:
-			g.box(Vector3(-.421*s,3.187,-1.045+i*.442),Vector3(.071,6.291,.034),"brass")
-		D.run(b,Vector3(D.ARRIVAL*s,0,28.334),Vector3(D.ARRIVAL*s,0,47.926),"brass")
-		b.box(Vector3(2.931*s,-.001,39.173),Vector3(.116,.018,21.63),"bronze")
-		b.box(Vector3(3.041*s,-.001,39.173),Vector3(.039,.018,21.63),"ivory")
-	b.box(Vector3(0,5.318,28.349),Vector3(14.144,2.328,.156),"stone",0,false,.034)
-	b.letters(Vector3(0,5.161,28.428),"OAM House",.362,6.136,"sign",0,.24)
-	b.letters(Vector3(0,4.557,28.428),"Visitor entrance",.123,5.761,"sign",0,.206)
-	for j in range(-3,4):b.downlight(Vector3(j*1.78,6.587,29.35),.109)
-	b.box(Vector3(0,6.69,29.632),Vector3(14.211,.213,2.827),"ivory")
-	b.box(Vector3(0,8.763,29.426),Vector3(15.428,3.927,2.44),"stone")
+	start(b)
+	_entry(b)
+	_upper(b)
 	_canopy(b)
-	# Raised blank spandrels identify the lift and service volume. The only
-	# glass on this elevation is fitted to an opening in an occupied room.
-	for s in [-1,1]:
-		_wing(b,garden,s)
-	_gallery(b,garden)
-	_landscape(b,garden)
+	for side in [-1.,1.]:_garden_walk(b,side)
+	_foundation(b)
+	_council(b)
+	_forecourt(b)
 	preload("res://rooms/range.gd").plant(b,125.,1.)
 
-func _cut(g,width,bottom,top,z,axis,y,w,h):
-	# Cladding around an actual clear opening in the room behind this wall.
-	var a=y-h*.5
-	var b=y+h*.5
-	var left=axis-w*.5
-	var right=axis+w*.5
-	g.box(Vector3(0,(a+bottom)*.5,z),Vector3(width,a-bottom,.236),"stone")
-	g.box(Vector3(0,(b+top)*.5,z),Vector3(width,top-b,.236),"stone")
-	g.box(Vector3((left-width*.5)*.5,y,z),Vector3(width*.5+left,h,.236),"stone")
-	g.box(Vector3((right+width*.5)*.5,y,z),Vector3(width*.5-right,h,.236),"stone")
-	for s in [-1,1]:
-		g.box(Vector3(axis+s*(w*.5+.038),y,z),Vector3(.138,h+.196,.511),"bronze")
-		g.box(Vector3(axis,y+s*(h*.5+.038),z+.12),Vector3(w+.275,.141,.632),"ivory",0,false,.039)
-	g.box(Vector3(axis,b+.106,z+.417),Vector3(w+.321,.034,.077),"brass")
+func _entry(b):
+	b.box(v(0,-.063,28.232),v(14.1,.118,.412),"bronze",0,true)
+	b.box(v(0,-.059,28.249),v(4.491,.127,.239),"chrome")
+	var entry=face("S",28.318)
+	entry.box(v(0,5.312,.132),v(14.144,2.307,.249),stone)
+	entry.box(v(0,5.058,.267),v(12.991,1.621,.153),pearl,0,false,.091)
+	entry.box(v(0,4.257,.368),v(13.199,.089,.241),graphite)
+	entry.box(v(0,4.293,.472),v(13.18,.035,.052),brass)
+	entry.letters(v(0,5.096,.357),"OAM House",.411,6.236,"sign",0,.245)
+	entry.letters(v(0,4.636,.357),"Visitor entrance",.127,4.951,"sign",0,.216)
+	for s in [-1.,1.]:
+		for k in range(-2,3):
+			entry.box(v(s*4.843,5.041+k*.167,.374),v(2.693,.055,.102),stone,0,false,.019)
+		for x in [2.321,4.619,6.921]:
+			entry.box(v(s*x,2.011,.013),v(.096,4.066,.154),graphite)
+			entry.box(v(s*x,2.021,.092),v(.042,4.057,.024),brass)
+		for k in range(2):
+			entry.quad(v(s*(3.47+2.31*k),2.016,.013),2.189,3.986,film)
+		for x in [1.938,4.188]:entry.spot(v(s*x,5.964,1.124),v(1.526*s,4.462,.241),WARM,2.261,3.209,34.)
+		entry.box(v(7.08*s,3.268,.144),v(.641,6.623,.748),stone,0,true,.085)
+		entry.box(v(6.965*s,3.311,.543),v(.231,6.388,.078),graphite)
+		entry.box(v(6.964*s,3.314,.582),v(.046,6.366,.021),EDGE)
+		for j in [-1,1]:
+			entry.box(v((6.966+.094*j)*s,3.287,.591),v(.026,6.537,.034),brass)
+		var side=face("S",28.132,11.875*s)
+		if s<0:
+			wall("S",28.132,-16.821,-7.026,0.,6.814,[[-11.84,2.32,6.32,2.698]],2.493)
+		else:
+			wall("S",28.132,7.026,16.821,0.,6.814,[[12.245,2.251,2.382,2.447]],2.496,.639)
+			blades(side,-2.351,2.433,2.481,3.51,8,.927,stone)
+		band("S",28.132,minf(7.026*s,16.88*s),maxf(7.026*s,16.88*s),4.178,false,.918)
+		var nameplate="Visitor information" if s<0 else "Security office"
+		side.letters(v(0,4.967,.428),nameplate,.181,6.551,"sign",0,.218)
+		wall("W" if s<0 else "E",s*16.688,21.134,28.353,-.06,6.506,[],2.236)
+		column(16.221*s,30.881,6.121,.419)
+		entry.box(v(s*7.616,5.771,.401),v(.574,1.151,.976),stone)
+	# Weatherproof returns to the inward-pointing sidewalls of the foyer.
+	for sx in [-7.308,7.09]:b.box(v(sx,3.152,28.261),v(.491,6.31,.327),stone,0,true)
 
-func _gallery(b,garden):
-	# The two upper stories step back behind planted terraces. The dining
-	# gallery is glazed. A vertical sun screen conceals the service elevation.
-	var deck=b.group(Vector3(0,0,31.24))
-	_cut(deck,25.198,11.615,16.862,.265,-6.396,14.157,7.521,2.367)
-	for s in [-1,1]:
-		deck.box(Vector3(s*14.871,14.107,-.34),Vector3(4.584,5.469,1.401),"stone")
-		deck.box(Vector3(s*12.672,13.976,.572),Vector3(.518,5.847,.563),"ivory",0,false,.084)
-		deck.box(Vector3(s*12.683,14.031,.883),Vector3(.061,5.829,.081),"bronze")
-		deck.box(Vector3(s*8.894,12.202,1.222),Vector3(8.11,.416,1.545),"stone",0,false,.143)
-		for j in 11:
-			garden._foliage(deck,"jasmine" if j%2==0 else "grass",Vector3(s*(5.508+j*.662),12.379,1.337),Vector3(1.028,.671,1.265),j*1.052)
-		for j in 5:
-			deck.box(Vector3(s*(13.417+j*.824),14.229,.588),Vector3(.267,4.947,.831),"stone",0,false,.092)
-	# A single sunshade folds across the centreline, open at the dining view.
-	for j in range(-17,18):
-		var x=.691*j
-		if x< -1.863 and j%3!=0:continue
-		var depth=.182+.353*pow(cos(x*.251),2.0)
-		deck.box(Vector3(x,14.305,1.231),Vector3(.113,4.268,depth),"bronze",-.229,false,.042)
-		deck.box(Vector3(x-.018,14.305,1.21+depth*.5),Vector3(.056,4.259,.073),"brass",-.229)
-	for y in [11.789,16.627]:
-		deck.box(Vector3(0,y,.698),Vector3(35.366,.514,3.911),"stone",0,false,.202)
-		deck.box(Vector3(0,y-.251,2.383),Vector3(34.978,.061,.335),"bronze",0,false,.019)
-		deck.box(Vector3(0,y-.284,2.29),Vector3(34.309,.037,.067),"glow")
-	deck.box(Vector3(0,17.011,.163),Vector3(35.731,.273,4.982),"ivory",0,false,.119)
-	# Deep recess for the OAM casting. The canopy is carried below the lettering.
-	deck.box(Vector3(0,9.109,.879),Vector3(16.936,4.774,3.981),"stone",0,false,.114)
-	deck.box(Vector3(0,11.577,2.738),Vector3(17.089,.344,1.033),"ivory",0,false,.13)
-	deck.box(Vector3(0,11.394,3.125),Vector3(16.998,.032,.158),"goldlight")
-	for k in range(-4,5):
-		for s in [-1,1]:
-			deck.box(Vector3(s*4.979,9.721+k*.203,2.895),Vector3(6.126,.071,.221),"ivory",0,false,.033)
-	D.face(deck,Vector3(0,10.027,2.962)).cyl(Vector3.ZERO,1.29,.35,"ivory",false,92)
-	deck.ring(Vector3(0,10.027,3.14),1.199,.027,"brass",Vector3(HALF,0,0))
-	deck.logo(Vector3(0,10.027,3.141),1.909)
-	deck.spot(Vector3(0,11.239,4.661),Vector3(0,10.012,3.149),WARM,5.258,4.61,33)
+func _upper(b):
+	# The projection of the gallery turns in two curved corners beneath
+	# the dining terrace. All masonry stays clear of the hidden briefing room.
+	var g=face("S",28.93)
+	g.box(v(0,8.899,1.322),v(33.186,5.773,2.719),stone)
+	for side in [-1.,1.]:
+		wall("W" if side<0 else "E",side*16.749,21.325,30.783,6.041,11.889,[],3.211)
+		var q=g.group(X*side*14.33)
+		q.arc(U*9.051+Z*1.923,.018,2.373,5.319,0.,side*HALF,stone)
+		for j in 8:
+			var a=(j+.5)*side*HALF/8.
+			var vdir=v(sin(a),0,cos(a))
+			q.box(U*8.991+Z*1.923+2.39*vdir,v(.09,5.076,.142),pearl,a,false,.034)
+	# The bronze casting sits in front of a reeded curved stone wall.
+	var faceplate=g.group(Z*(5.246-21.666))
+	var angle=.677
+	faceplate.arc(U*8.991,21.192,21.666,5.466,-angle,angle,stone)
+	for row in [[6.414,.33,21.874,graphite],[6.682,.238,22.06,pearl],[6.83,.061,22.06,brass],
+			[11.283,.052,21.96,EDGE],[11.53,.374,22.133,pearl],[11.795,.147,22.086,brass]]:
+		faceplate.arc(U*row[0],21.347,row[2],row[1],-angle,angle,row[3])
+	for signum in [-1.,1.]:
+		for j in range(-5,6):
+			var position=9.622+j*.208
+			faceplate.arc(U*position,21.632,21.781,.076,.069*signum,.533*signum,pearl)
+		for j in range(6):
+			var a=signum*(.556+j*.026)
+			var p=v(sin(a),0,cos(a))
+			faceplate.box(p*21.723+U*9.118,v(.143,4.233,.294),pearl,a,false,.041)
+			faceplate.box(p*21.874+U*9.118,v(.048,4.199,.033),brass,a)
+	var medallion=faceplate.group(v(0,9.676,21.81))
+	for f in [[1.467,.0,.354,graphite],[1.414,.175,.132,brass],[1.343,.251,.087,EDGE],[1.302,.316,.116,pearl]]:
+		D.face(medallion,Z*f[1]).cyl(Vector3.ZERO,f[0],f[2],f[3],false,112)
+	medallion.ring(Z*.373,1.222,.021,brass,v(HALF,0,0))
+	medallion.logo(Z*.382,1.932)
+	medallion.spot(v(-1.63,2.122,1.474),Z*.19,WARM,2.436,5.763,36.)
+	medallion.spot(v(1.63,2.122,1.474),U*(-.564),WARM,2.436,5.763,36.)
+	# A sheltered garden at the crown of the reception. The full glass of
+	# the dining room is left clear across the front and in both returns.
+	var dining=wall("S",31.339,-12.235,12.242,11.578,17.104,
+		[[-6.396,14.157,7.521,2.367]],2.462,.124)
+	band("S",31.339,-12.83,12.857,16.881,true,1.449)
+	band("S",31.339,-12.736,12.75,11.847,false,1.214)
+	for pair in [[-17.586,-12.176,-15.,4.10],[12.135,18.569,14.55,3.35]]:
+		wall("S",29.343,pair[0],pair[1],11.36,17.108,[[pair[2],14.215,pair[3],3.15]])
+		band("S",29.343,pair[0]-.217,pair[1]+.343,16.88,true)
+	for s in [-1.,1.]:
+		wall("W" if s<0 else "E",s*12.106,29.561,31.59,11.426,17.12)
+		for x in [1.111,11.609]:pier(dining,x*s,12.042,16.645,.333,.429,false)
+		for j in 13:
+			var x=(.144+j)*.837*s
+			garden._foliage(g,"jasmine" if j%3 else "grass",v(x,12.289,3.827-.0029*x*x),v(1.127,.695,1.076),j*2.041)
+		var gardenwall=g.group(v(5.761*s,11.94,3.741))
+		gardenwall.box(Vector3.ZERO,v(11.739,.431,1.664),stone,0,false,.06)
+		gardenwall.box(v(0,-.177,.8),v(11.741,.061,.113),brass)
+	blades(dining,6.349,14.348,8.676,3.999,25,-1.)
+	cap(-12.186,3.192,12.192,31.584,16.906)
+	cap(-17.652,3.15,-12.169,29.648,16.906)
+	cap(12.147,3.151,18.717,29.648,16.906)
 
 func _canopy(b):
-	# Broad, racetrack-profile porte-cochère with integrated lobby lighting.
-	var deck=b.group(Vector3(0,0,33.163))
-	for f in [[6.329,.174,4.073,"bronze"],[6.509,.209,4.137,"stone"],[6.664,.102,4.21,"ivory"],[6.756,.079,4.15,"bronze"]]:
-		var r=f[2]
-		deck.box(Y*f[0],Vector3(10.84,f[1],2*r),f[3])
-		for s in [-1,1]:deck.arc(Vector3(5.42*s,f[0],0),.002,r,f[1],0,s*PI,f[3])
-	deck.box(Y*6.222,Vector3(10.847,.044,7.191),"ivory")
-	for s in [-1,1]:
-		deck.arc(Vector3(5.42*s,6.222,0),.002,3.594,.044,0,s*PI,"ivory")
-		deck.arc(Vector3(5.42*s,6.194,0),3.545,3.631,.056,0,s*PI,"glow")
-		deck.box(Vector3(0,6.194,3.587*s),Vector3(10.841,.056,.086),"glow")
-		deck.box(Vector3(0,6.162,3.731*s),Vector3(10.841,.059,.072),"brass")
-		var col=deck.group(Vector3(s*6.498,0,1.426))
-		col.cyl(Y*3.097,.481,6.194,"stone",true,48,.546)
-		for f in [[.119,.549,.228,"bronze"],[.276,.538,.091,"brass"],[5.822,.555,.067,"chrome"],[5.949,.628,.164,"stone"],[6.05,.677,.038,"glow"],[6.131,.759,.136,"bronze"]]:
-			col.cyl(Y*f[0],f[1],f[2],f[3],false,48)
-		for j in 8:
-			var p=Vector3(sin(TAU*j/8),0,cos(TAU*j/8))
-			col.beam(p*.482+Y*.299,p*.552+Y*5.822,.014,"brass")
-		deck.spot(Vector3(s*6.341,5.571,2.696),Vector3(s*6.468,2.478,1.897),WARM,3.8,7.17,29)
+	# A thin racetrack roof. Concentric perimeter reveals return through
+	# the round end caps at precisely the same radius as the fascia.
+	var g=face("S",32.969)
+	var span=6.486
+	for row in [[6.112,.181,4.585,pearl],[6.242,.091,4.741,graphite],[6.343,.134,4.784,brass],
+			[6.514,.233,4.863,stone],[6.66,.078,4.868,EDGE],[6.776,.166,4.929,pearl]]:
+		g.box(U*row[0],v(2.*span,row[1],row[2]*2.),row[3])
+		for s in [-1.,1.]:
+			g.arc(v(span*s,row[0],0),.001,row[2],row[1],0.,s*PI,row[3])
+	for s in [-1.,1.]:
+		for line in [[4.456,.107,5.997,graphite],[4.324,.076,6.007,EDGE],[4.081,.033,6.011,brass]]:
+			g.arc(v(span*s,line[2],0),line[0]-line[1],line[0],.048,0.,s*PI,line[3])
+			g.box(v(0,line[2],s*(line[0]-.5*line[1])),v(2.*span,.048,line[1]),line[3])
+		for j in 7:
+			var a=PI*s*(j+.5)/7.
+			g.downlight(v(s*span+sin(a)*3.512,6.019,cos(a)*3.512),.086)
+		var post=column(s*7.64,33.891,6.023,.511)
+		post.cyl(U*5.201,.584,.729,pearl,false,48,.818)
+		post.cyl(U*5.63,.823,.083,graphite,false,48)
+		post.cyl(U*5.698,.82,.061,EDGE,false,48)
+		post.cyl(U*5.884,.866,.311,pearl,false,48,.941)
+		for j in range(3):
+			g.downlight(v(s*(3.599+j*1.222),6.011,2.916),.085)
+			g.downlight(v(s*(3.599+j*1.222),6.011,-2.791),.085)
+		g.spot(v(7.348*s,5.827,3.416),v(7.554*s,2.43,.85),WARM,3.626,7.741,31.)
+		g.light(v(4.171*s,4.986,.616),WARM,4.018,7.796)
+	# The round ceiling at reception is echoed in the shelter.
+	g.cyl(U*5.997,2.797,.104,stone,false,112)
+	for row in [[2.591,2.721,5.924,.044,graphite],[2.53,2.589,5.909,.053,brass],
+			[2.331,2.477,5.903,.033,"glow"],[2.232,2.317,5.876,.094,pearl],[1.549,1.579,5.896,.058,brass]]:
+		g.arc(U*row[2],row[0],row[1],row[3],0.,TAU,row[4])
+	g.cyl(U*5.93,1.492,.039,pearl,false,88)
+	for j in 18:g.downlight(v(1.91*sin(j*TAU/18.),5.941,1.91*cos(j*TAU/18.)),.077)
+	g.light(U*5.022,WARM,3.124,8.292)
+
+func _garden_walk(b,s):
+	var left=s<0
+	var centre=s*26.
+	var x0=-42.619 if left else 16.848
+	var x1=-16.823 if left else 43.406
+	var outer=-38.375 if left else 38.375
+	var shade=6.005
+	var line=wall("S",21.315,centre-8.229,centre+8.228,-.063,6.036,
+		[[centre+3.956,2.291,4.167,2.329]],2.715,.087)
+	var back=wall("S",20.846,outer-4.316,outer+4.311,-.072,6.032,
+		[[outer,2.24,5.15,2.76]] if left else [],2.276,.135)
+	if not left:
+		blades(back,0,2.79,5.853,3.966,19,-.96,stone)
+	# End cheeks seal the returns at the real waiting room wall.
+	for x in [34.17,42.53]:
+		b.box(v(x*s,2.969,21.132),v(.416,6.073,1.274),stone,0,true)
+	b.box(v(17.21*s,2.998,21.473),v(1.624,6.073,.559),stone,0,true)
+	band("S",21.315,x0,x1,5.463,false,1.136)
+	var pierline=face("S",21.315)
+	for x in [17.791,23.186,27.042,33.859,42.317]:
+		if absf(s*x-centre-3.956)<2.675:continue
+		pier(pierline,s*x,0.,5.351,.492,.512)
+	var deck=soffit(x0,20.784,x1,34.617,shade)
+	for j in 5:
+		var x=s*(17.906+j*5.965)
+		column(x,33.435,shade,.433)
+		b.spot(v(x,.123,34.622),v(x,4.51,33.445),WARM,4.431,7.461,24.)
+		b.light(v(x,4.575,29.973),WARM,1.364,6.614)
+	# A reflecting garden stays visible to both the outside walk and salon.
+	var water=garden._material("water")
+	var q=b.group(v(s*30.075,0,26.96))
+	q.box(U*.208,v(21.745,.456,4.663),stone,0,true,.163)
+	q.box(U*.462,v(21.861,.112,4.794),pearl,0,false,.055)
+	q.box(U*.527,v(21.372,.055,4.243),water)
 	for j in range(-2,3):
-		for k in [-1,1]:
-			deck.downlight(Vector3(j*2.119,6.203,2.581*k),.108)
-	for r in [1.798,1.916,2.106]:
-		deck.ring(Y*6.168,r,.039,"glow" if r==1.916 else "brass")
-	for x in [-4.521,0,4.521]:
-		deck.light(Vector3(x,5.01,0),WARM,3.227,8.2)
-		deck.spot(Vector3(x*.206,6.079,-1.673),Vector3(x*.457,4.772,-4.847),WARM,2.209,5.233,37)
+		var u=q.group(X*(4.211*j))
+		u.cyl(U*.586,.804,.215,graphite,false,44)
+		u.cyl(U*.703,.861,.084,pearl,false,44)
+		u.cyl(U*.731,.751,.087,"#555644",false,44)
+		garden.tree(u,U*.749,3.946 if j%2 else 4.315,j+3)
+		u.spot(v(-.915,.774,.841),v(0,2.848,0),WARM,3.747,5.972,27.)
+		q.ring(v(4.211*j,.569,0),.923,.021,EDGE)
+	for x in [2.16,-2.16,6.311,-6.311]:
+		for i in range(3):
+			var xx=x+.782*(i-1)
+			q.cyl(v(xx,.536,0),.082,.087,brass,false,16)
+			q.cyl(v(xx,.591,0),.058,.061,"glow",false,16)
+	# A continuous paved connection beneath the two colonnades.
+	b.box(v((x0+x1)*.5,-.151,30.184),v(x1-x0,.254,18.79),"tile")
+	for z in [22.169,29.981,34.695]:b.box(v((x0+x1)*.5,-.017,z),v(x1-x0,.021,.053),brass)
 
-func _wing(b,garden,s):
-	# At grade a deep loggia runs between the salons and the outer court.
-	# It remains open through two planted colonnades under the cantilever.
-	var wall=b.group(Vector3(s*26.,0,21.24))
-	_cut(wall,16.153,0.,5.895,.272,3.956,2.291,4.167,2.329)
-	b.box(Vector3(s*38.61,2.774,21.496),Vector3(9.266,5.794,.314),"stone")
-	b.box(Vector3(s*17.469,2.774,21.496),Vector3(1.13,5.794,.314),"stone")
-	b.box(Vector3(12.417*s,5.66,29.966),Vector3(9.422,11.32,1.455),"stone",0,true,.103)
-	b.box(Vector3(16.928*s,2.894,25.86),Vector3(.345,5.789,9.472),"stone")
-	b.box(Vector3(12.386*s,5.594,30.622),Vector3(9.318,11.219,.394),"ivory",0,false,.079)
-	for j in 10:
-		var x=(8.077+j*.945)*s
-		b.box(Vector3(x,5.749,30.921),Vector3(.154,11.153,.621),"stone",s*.297,false,.066)
-		b.box(Vector3(x+.074*s,5.761,31.192),Vector3(.077,11.157,.181),"bronze",s*.297)
-	for y in [1.233,6.287,11.241]:
-		b.box(Vector3(12.348*s,y,31.134),Vector3(9.563,.277,1.244),"stone",0,false,.081)
-		b.box(Vector3(12.348*s,y-.146,31.614),Vector3(9.505,.053,.151),"goldlight")
-	b.box(Vector3(30.022*s,5.994,28.18),Vector3(26.122,.694,13.742),"stone")
-	b.box(Vector3(30.122*s,5.655,28.252),Vector3(26.204,.114,13.724),"ivory")
-	b.box(Vector3(30.118*s,5.571,33.82),Vector3(26.2,.065,.158),"glow")
-	# The garden is in view from the visitor-facing window and from the court.
-	b.box(Vector3(30.046*s,-.109,29.293),Vector3(26.414,.199,15.93),"stone")
-	var water=ShaderMaterial.new()
-	water.shader=preload("res://rooms/collection_water.gdshader")
-	b.box(Vector3(30.266*s,.168,26.643),Vector3(22.162,.351,4.588),"ivory",0,false,.139)
-	b.box(Vector3(30.266*s,.351,26.643),Vector3(21.731,.039,4.151),water)
-	for i in range(5):
-		var x=s*(17.356+i*6.27)
-		var p=Vector3(x,0,32.386)
-		b.box(p+Y*2.852,Vector3(.583,5.73,1.209),"stone",0,true,.115)
-		for k in [-1,1]:
-			b.box(p+Vector3(.178*k,2.836,.621),Vector3(.063,5.612,.101),"bronze")
-		b.downlight(p+Vector3(1.351*s,5.592,-2.315),.113)
-		var offset=2.763 if s>0 and i==2 else 0.
-		b.box(Vector3(x,11.713+offset,34.931),Vector3(.647,11.907-offset*2.,1.073),"stone",0,false,.112)
-		b.box(Vector3(x,11.731+offset,35.471),Vector3(.316,11.744-offset*2.,.119),"bronze",0,false,.049)
-		b.box(Vector3(x,11.71+offset,35.541),Vector3(.047,11.732-offset*2.,.036),"goldlight")
-		if i<4:
-			var q=Vector3(x+3.107*s,0,26.503)
-			b.cyl(q+Y*.413,.904,.257,"stone",false,36)
-			garden.tree(b,q+Y*.557,3.846 if i%2 else 3.513,2 if i%2 else 1)
-			b.spot(q+Vector3(-1.11,.492,.738),q+Y*2.579,WARM,3.164,4.14,36)
-	# Continuous planter encloses the public path without an invisible wall.
-	b.box(Vector3(s*22.033,.346,31.58),Vector3(10.267,.721,1.957),"stone",0,true,.094)
-	b.box(Vector3(s*22.033,.704,31.58),Vector3(10.303,.118,2.018),"ivory",0,false,.056)
-	b.collider(Vector3(s*22.033,1.106,31.53),Vector3(10.068,.943,1.743))
-	for i in 4:garden._foliage(b,"hedge",Vector3(s*(18.254+i*2.476),.733,31.478),Vector3(2.56,.803,1.77),0)
-	for i in range(12):
-		garden._foliage(b,"azalea" if i%3 else "grass",Vector3(s*(17.511+i*.816),1.29,31.59),Vector3(1.094,.629,1.37),i)
-	var upper=b.group(Vector3(s*30.,0.,34.24))
-	if s<0:
-		for k in [-1.,1.]:
-			_cut(upper.group(Vector3(6.533*k,0,0)),13.066,6.209,17.362,.281,3.357*k+.125,11.215,3.051,6.99)
-		upper.box(Vector3(0,17.611,.15),Vector3(26.15,.347,2.414),"stone",0,false,.124)
-		return
-	_cut(upper,26.147,6.209,11.387,.299,0.,8.813,4.091,2.264)
-	upper.box(Vector3(0,14.256,.046),Vector3(26.174,6.129,.661),"stone")
-	for k in range(4):
-		var x=(k-1.5)*6.27
-		for y in [6.361,11.413,17.321]:
-			upper.box(Vector3(x,y,.766),Vector3(6.431,.343,1.016),"ivory",0,false,.117)
-			upper.box(Vector3(x,y-.165,.779),Vector3(6.342,.072,.541),"bronze")
-		for n in range(10):
-			var x0=x+(n-4.5)*.529
-			var short=s>0 and absf(x0)<2.354
-			upper.box(Vector3(x0,14.361 if short else 11.828,.76),Vector3(.121,5.453 if short else 10.522,.747),"ivory",.443*s,false,.054)
-		for i in range(6):garden._foliage(upper,"jasmine",Vector3(x+(i-2.5)*.959,11.593,1.052),Vector3(1.097,.814,.74),i*1.127)
-	upper.box(Vector3(0,17.611,.15),Vector3(26.15,.347,2.414),"stone",0,false,.124)
-	# Conceal the side return behind the end pier and tie it into the crown.
-	upper.box(Vector3(-12.857*s,11.917,-1.718),Vector3(.284,11.436,4.563),"stone")
-	# The east edge abuts the actual auditorium and the west edge the lodge.
-	if s<0:return
-	var side=b.group(Vector3(43.5,0,54.9),-s*HALF)
-	var height=35.3 if s>0 else 10.493
-	side.box(Y*height*.5,Vector3(100.,height,.424),"stone")
-	for i in 14:
-		var x=(i-6.5)*7.137
-		side.box(Vector3(x,height*.5,.376),Vector3(.546,height,.654),"ivory",0,false,.119)
-		side.box(Vector3(x,height*.5,.716),Vector3(.115,height,.105),"bronze")
-	side.box(Y*height,Vector3(101.17,.528,1.68),"ivory",0,false,.132)
-	for i in range(7):
-		var p=Vector3(35.594*s,0,44.196+4.43*i)
-		garden._foliage(b,"thicket",p,Vector3(11.491,9.512+3.3*sin(i*.924),10.784),i*1.94)
+func _foundation(b):
+	var front=wall("S",33.808,-42.398,-17.366,6.163,17.121,
+		[[-39.765,11.215,3.06,6.99,"single"],[-19.985,11.215,3.06,6.99,"single"]],2.571)
+	wall("E",-17.381,28.183,33.938,6.098,11.586,[],2.147)
+	wall("E",-17.381,29.348,33.938,11.586,17.161,[],2.147)
+	wall("W",-42.405,28.994,34.109,6.094,11.971,[],2.295)
+	for y in [6.194,16.913]:
+		band("S",33.808,-42.771,-16.972,y,y>16.,1.517)
+		band("E",-17.381,28.093,34.495,y,y>16.)
+	for s in [-1.,1.]:
+		pier(front,7.883*s,6.408,16.627,.537,.732)
+		pier(front,12.158*s,6.381,16.627,.513,.731)
+		for i in 3:
+			var x=s*(2.192+1.831*i)
+			pier(front,x,6.456,16.693,.447,.515,false)
+			blades(front,x+s*.883,11.664,1.041,8.991,4,s,stone)
+	for j in range(8):
+		front.box(v(0,7.642+j*.174,.45),v(3.569,.061,.107),pearl)
+	front.letters(v(0,12.073,.45),"Foundation",.209,3.242,"sign",0,.211)
+	front.letters(v(0,11.563,.45),"Hall",.124,2.386,"sign",0,.299)
+	for s in [-1.,1.]:
+		front.box(v(1.544*s,11.821,.494),v(.067,3.361,.129),brass)
+	front.spot(v(0,14.967,1.014),v(0,11.821,.517),WARM,3.387,4.249,39.)
+	cap(-42.411,3.33,-17.364,34.013,16.902)
 
-func _landscape(b,garden):
-	# A step-free paved loop with tree courts and two shallow reflecting basins.
-	var water=ShaderMaterial.new()
-	water.shader=preload("res://rooms/collection_water.gdshader")
-	for s in [-1,1]:
-		var terrace=b.group(Vector3(10.777*s,0,40.953))
-		terrace.box(Y*.214,Vector3(11.285,.453,7.617),"stone",0,true,.217)
-		terrace.box(Y*.463,Vector3(11.307,.099,7.645),"ivory",0,false,.049)
-		terrace.box(Y*.515,Vector3(10.767,.027,7.099),water)
+func _council(b):
+	var g=wall("S",34.348,16.874,43.235,6.124,11.847,
+		[[30.,8.813,4.091,2.264]],2.475,.158)
+	var upper=wall("S",33.874,18.397,43.237,11.599,17.088,
+		[[23.117,14.192,4.447,2.692],[28.374,14.192,4.484,2.692],
+		[33.497,14.192,4.421,2.692],[38.641,14.192,4.338,2.692]],0.,.186)
+	wall("W",18.411,29.586,33.933,11.645,17.197,[],2.128)
+	wall("W",16.958,28.14,34.527,6.229,11.799,[],2.318)
+	wall("E",43.23,20.839,34.351,6.129,17.075,[],2.88)
+	for h in [6.18,11.636]:band("S",34.348,16.554,43.656,h,false,1.357)
+	band("S",33.874,18.105,43.731,16.86,true,1.666)
+	band("W",16.958,28.125,34.914,11.636)
+	for j in [-1.,1.]:
+		pier(g,j*12.573,6.443,11.415)
+		pier(g,j*3.588,6.422,11.415)
+		blades(g,j*8.088,8.89,7.272,3.731,18,j)
+	for x in [19.776,25.74,30.923,36.088,41.813]:
+		pier(upper,x-30.817,11.926,16.653,.358,.47,false)
+	cap(18.507,29.219,43.264,34.043,16.943)
+	var crown=wall("S",29.331,18.797,43.277,17.041,22.059,[],2.817)
+	wall("W",18.795,3.217,29.437,17.082,22.058,[],2.657)
+	wall("E",43.199,3.035,29.448,17.069,22.058,[],2.651)
+	wall("N",3.146,18.879,43.232,17.064,22.063,[],2.748)
+	for i in range(-2,3):
+		blades(crown,i*4.451,19.339,3.472,3.761,10,1.,stone)
+	for dir in [["S",29.331,18.424,43.57],["W",18.795,2.78,29.626],["E",43.199,2.78,29.626],["N",3.146,18.612,43.536]]:
+		band(dir[0],dir[1],dir[2],dir[3],21.953,true)
+	cap(18.807,3.167,43.251,29.41,21.919)
+
+func _forecourt(b):
+	var paved=b.mat("tile").duplicate()
+	paved.roughness=.338
+	paved.metallic=.059
+	paved.albedo_color=Color(1.196,1.206,1.24)
+	b.box(v(0,-.166,41.714),v(33.669,.322,26.918),paved)
+	b.box(v(0,-.131,28.429),v(14.426,.247,.468),stone)
+	for s in [-1.,1.]:
+		D.run(b,v(D.ARRIVAL*s,0,28.334),v(D.ARRIVAL*s,0,47.898),"brass")
+		D.run(b,v(D.ARRIVAL*s,0,47.898),v(D.ARRIVAL*s,0,49.09),"brass","ivory",.019)
+		b.box(v(2.922*s,-.001,38.09),v(.112,.018,19.52),graphite)
+		b.box(v(3.028*s,-.001,38.09),v(.042,.018,19.52),brass)
+		b.box(v(s*16.022,-.013,41.644),v(1.592,.026,26.613),"stone")
+		for i in 4:
+			var j=s*(9.183+i*1.827)
+			var p=v(j,.0,30.53)
+			b.box(p+U*.227,v(1.927,.477,1.486),stone,0,true,.085)
+			b.box(p+U*.489,v(1.95,.089,1.509),pearl,0,false,.026)
+			garden._foliage(b,"hedge",p+U*.522,v(1.847,.51,1.365),.0)
+			for k in [-1.,1.]:garden._foliage(b,"snowbell" if i%2 else "jasmine",p+v(k*.416,.846,.059),v(1.015,.55,1.346),i+k)
+		for x in [8.791,15.051]:
+			b.spot(v(x*s,.662,31.211),v(x*s,3.584,28.67),WARM,2.837,4.43,32.)
+	# Broad arrival pools, each fed by a laminar rill beneath the planting.
+	var water=garden._material("water")
+	for s in [-1.,1.]:
+		var terrace=b.group(v(10.624*s,0,41.535))
+		terrace.box(U*.214,v(11.285,.453,7.617),"stone",0,true,.217)
+		terrace.box(U*.463,v(11.307,.099,7.645),"ivory",0,false,.049)
+		terrace.box(U*.515,v(10.767,.027,7.099),water)
 		for k in [-1,0,1]:
-			var island=terrace.group(Vector3(3.712*k,0,0))
-			island.cyl(Y*.714,.976,.466,"stone",true,44,.89)
-			island.cyl(Y*.917,.849,.098,"#657346",false,48)
-			island.ring(Y*.718,.943,.029,"glow")
-			garden.tree(island,Y*.931,5.782 if k==0 else 3.697,1 if k!=0 else 0)
-			terrace.spot(Vector3(3.624*k,.597,.878),Vector3(3.712*k,4.148,0),WARM,5.774,6.494,38)
-		for i in 2:
-			var x=s*(10.247+4.116*i)
-			b.box(Vector3(x,.264,32.551),Vector3(4.071,.541,1.798),"stone",0,true,.129)
-			garden._foliage(b,"hedge",Vector3(x,.519,32.551),Vector3(3.859,.332,1.607),0.)
-			for j in 5:garden._foliage(b,"snowbell" if i else "grass",Vector3(x+(j-2)*.721,.758,33.036),Vector3(.945,.48,.81),j*1.312)
-			garden.tree(b,Vector3(x,.677,32.551),4.637+i*.632,3 if i%3 else 1)
-		for z in [34.549,38.083,43.186,47.928]:
-			var p=Vector3(s*3.649,0,z)
-			b.cyl(p+Y*.336,.117,.684,"bronze",true,24)
-			b.cyl(p+Y*.642,.122,.056,"brass",false,24)
-			b.cyl(p+Y*.718,.113,.119,"glow",false,24)
-			b.cyl(p+Y*.804,.121,.047,"bronze",false,24)
-			b.light(p+Y*.945,WARM,1.407,3.664)
+			var island=terrace.group(v(3.712*k,0,0))
+			island.cyl(U*.714,.976,.466,"stone",true,44,.89)
+			island.cyl(U*.917,.849,.098,"#657346",false,48)
+			island.ring(U*.718,.943,.029,"glow")
+			garden.tree(island,U*.931,5.886 if k==0 else 3.927,1 if k!=0 else 0)
+			terrace.spot(v(3.624*k,.597,.878),v(3.712*k,4.148,0),WARM,5.774,6.494,38)
+		for z in [34.549,38.283,43.0,46.337]:
+			var p=v(s*3.649,0,z)
+			b.cyl(p+U*.336,.117,.684,"bronze",true,24)
+			b.cyl(p+U*.642,.122,.056,"brass",false,24)
+			b.cyl(p+U*.718,.113,.119,"glow",false,24)
+			b.cyl(p+U*.804,.121,.047,"bronze",false,24)
+			b.light(p+U*.945,WARM,1.407,3.664)
 		for x in [8.091,13.677]:
-			var bench=b.group(Vector3(x*s,0,45.691))
-			bench.box(Y*.443,Vector3(4.029,.152,.617),"stone",0,true,.071)
+			var bench=b.group(v(x*s,0,46.073))
+			bench.box(U*.443,v(4.029,.152,.617),"stone",0,true,.071)
 			for k in [-1,1]:
-				bench.box(Vector3(1.622*k,.179,0),Vector3(.194,.371,.531),"bronze",0,true,.053)
-			bench.box(Y*.359+Z*.226,Vector3(3.197,.033,.076),"glow")
-			for j in 5:bench.seat(Vector3((j-2)*.729,0,0))
-		# Planting behind the terraces hides the return of the east and west wings.
-		b.box(Vector3(s*SIDE,1.187,44.112),Vector3(.697,2.418,30.651),"stone",0,true)
-		b.box(Vector3(s*SIDE,2.422,44.112),Vector3(.839,.126,30.651),"ivory")
-		for j in range(8):
-			var p=Vector3(s*24.89,0,40.45+j*2.844)
-			garden.tree(b,p,6.382+absf(sin(j*19.471))*4.62,j+3)
-			garden._foliage(b,"hedge",p+Y*.339,Vector3(3.331,.622,3.283),0)
-			for k in 3:garden._foliage(b,"snowbell" if k==1 else "grass",p+Vector3(-1.11*s,.721,k-1),Vector3(1.,.613,.999),k)
-			b.box(p+Y*.165,Vector3(3.819,.368,3.196),"stone",0,true,.061)
-			b.spot(p+Vector3(-1.756*s,.197,0),p+Y*5.511,WARM,5.269,7.692,26)
-		b.collider(Vector3(s*SIDE,2.147,43.321),Vector3(.427,4.575,31.84))
-	b.box(Vector3(0,-.319,73.331),Vector3(178.,.431,72.528),garden._material("lawn"))
-	# Stop the grove at the auditorium wall, including the crowns.
-	for j in range(-8,5):
-		garden._foliage(b,"thicket",Vector3(j*8.771,-.23,64.5+2.24*cos(j)),Vector3(14.15,12.283+sin(j*1.555)*3.344,14.11),j*2.161)
-	b.box(Vector3(0,1.035,FAR),Vector3(55.726,2.097,.326),"stone",0,true)
-	b.box(Vector3(0,2.164,FAR),Vector3(55.726,.133,.519),"ivory")
-	b.collider(Vector3(0,.606,56.572),Vector3(54.77,1.211,2.897))
-	for j in range(-6,7):garden._foliage(b,"hedge",Vector3(j*4.207,-.09,56.641),Vector3(4.291,1.4,2.95),0.)
-	for j in range(-6,7):
-		garden.tree(b,Vector3(j*4.207,.93,56.479),6.782+2.176*sin(j*2.471),j+4)
-	# Arrival marker and the transverse inlay at the end of the drop-off walk.
-	b.box(Vector3(0,.008,47.953),Vector3(46.391,.013,.102),"bronze")
-	b.box(Vector3(0,.009,48.039),Vector3(46.391,.013,.038),"brass")
-	b.box(Vector3(0,.009,51.124),Vector3(46.38,.013,5.493),"#b2a89a")
-	for j in range(-13,14):
-		b.box(Vector3(j*1.739,.018,51.124),Vector3(.012,.008,5.461),"bronze")
+				bench.box(v(1.622*k,.179,0),v(.194,.371,.531),"bronze",0,true,.053)
+			bench.box(U*.359+Z*.226,v(3.197,.033,.076),"glow")
+			for j in 5:bench.seat(v((j-2)*.729,0,0))
+
+		for signum in [-1.,1.]:
+			terrace.box(v(.0,.365,3.82*signum),v(10.951,.044,.057),brass)
+			terrace.box(v(.0,.299,3.814*signum),v(10.846,.026,.051),EDGE)
+		# A view back to the entrance, just off the circuit.
+		garden._bench(b,v(7.461*s,.0,53.293),PI)
+	D.run(b,v(-16.8345,0,49.09),v(16.8345,0,49.09),"brass","ivory",.022)
+	b.box(v(0,.004,47.953),v(33.649,.013,.102),graphite)
+	b.box(v(0,.006,48.039),v(33.648,.013,.038),brass)
+	b.box(v(0,.001,51.002),v(33.652,.013,5.217),"#b8b0a4")
+	for j in range(-9,10):b.box(v(j*1.756,.009,51.002),v(.013,.008,5.217),graphite)
+	for j in [-1,1]:
+		b.box(v(0,.011,51.002+2.584*j),v(33.68,.009,.067),brass)

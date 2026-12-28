@@ -40,6 +40,18 @@ func run():
 		nav.set_destination(dest)
 		nav.refresh(1,Vector3(0,0,45.82))
 		verify(nav.points.size()>1,"guide to "+dest)
+	for dest in site.plan.Sites.ROOMS:
+		var r=site.plan.rooms[dest]
+		var label=site.plan.title(dest)
+		var level=r.level
+		var published=dest in site.plan.level_ids[level]
+		verify(published==(r.get("access","")!="hidden"),label+" directory visibility")
+		nav.set_destination(dest)
+		nav.refresh(1.,Vector3(0,0,45.82))
+		verify(nav.points.size()>1 and (nav.active_lift>=0 or nav.points[-1].distance_to(site.plan.goal(dest))<1.57),"up to "+label)
+		nav.set_destination("reception")
+		nav.refresh(1.,site.plan.goal(dest))
+		verify(nav.points.size()>1 and (nav.active_lift>=0 or nav.points[-1].distance_to(site.plan.goal("reception"))<1.74),"out of "+label)
 	for id in site.plan.SUITES:
 		for j in site.plan.SUITES[id].size():
 			var key=id+"/"+str(j)

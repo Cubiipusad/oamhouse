@@ -62,6 +62,9 @@ const FLIGHT_STEPS := 32
 const THRUST := -24.95
 const LIP := 94.0
 const EDGE := 28.32
+# Clear the inside face of the crossover reveal (22.22) by more than a
+# shoulder and a turning step, even when the player arrives diagonally.
+const CROSS_X := 21.473
 const RISER := 17.92
 const TREAD := 2.603
 const STAIR_WIDTH:=4.97
@@ -672,14 +675,14 @@ static func auditorium(p:Vector3,destination:String="exit") -> Array:
 		if p.z< -44.96:
 			_point(a,Vector3(p.x,STAGE,-47.3))
 		else:
-			var behind:=absf(ax-22.128)<.353 and p.z< -41.67
+			var behind:=absf(ax-CROSS_X)<.353 and p.z< -41.67
 			if not behind:
-				if not (ax>21.89 and p.z< -38.416):
+				if not (ax>CROSS_X-.32 and p.z< -38.416):
 					a=_inside(p,"stage_left" if side>0 else "stage_right")
 				if ax>23.757 or p.z> -41.67 or p.z< -41.9:
 					_point(a,Vector3(side*23.8,STAGE,-41.713))
-				_point(a,Vector3(side*22.128,STAGE,-41.713))
-			_point(a,Vector3(side*22.128,STAGE,-47.3))
+				_point(a,Vector3(side*CROSS_X,STAGE,-41.713))
+			_point(a,Vector3(side*CROSS_X,STAGE,-47.3))
 		_point(a,Vector3(0,STAGE,-47.3))
 		return a
 	return _inside(p,destination)
@@ -699,13 +702,13 @@ static func _inside(p:Vector3,destination:String) -> Array:
 			_point(out,Vector3(p.x,STAGE,DAIS.z))
 		else:
 			if (ax<21.91 and p.z<wall-.061) or p.z< -43.121:
-				if ax<21.91 or ax>22.251:
+				if absf(ax-CROSS_X)>.35:
 					_point(out,Vector3(p.x,STAGE,-47.299))
-					_point(out,Vector3(22.128*side,STAGE,-47.299))
-				_point(out,Vector3(22.128*side,STAGE,-41.713))
-			if ax>=21.91 and p.z< -39.701 and (absf(p.z+41.713)>.081 or ax<22.082):
-				_point(out,Vector3(22.128*side,STAGE,-41.713))
-			if out[-1].z< -40.91 and absf(out[-1].x)>21.91:
+					_point(out,Vector3(CROSS_X*side,STAGE,-47.299))
+				_point(out,Vector3(CROSS_X*side,STAGE,-41.713))
+			if ax>=CROSS_X-.35 and p.z< -39.701 and (absf(p.z+41.713)>.081 or ax<CROSS_X-.12):
+				_point(out,Vector3(CROSS_X*side,STAGE,-41.713))
+			if out[-1].z< -40.91 and absf(out[-1].x)>CROSS_X-.35:
 				_point(out,Vector3(23.8*side,STAGE,-41.713))
 			elif ax<21.91:_point(out,Vector3(p.x,STAGE,-38.4))
 			_point(out,Vector3(23.8*side,STAGE,-38.4))

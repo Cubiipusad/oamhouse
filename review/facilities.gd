@@ -38,6 +38,17 @@ func run():
 	s=h.site
 	u=h.ui
 	f=h.facilities
+	for item in P.Estate.MARKERS:
+		var front=Vector3(sin(item[2]),0.,cos(item[2]))
+		h.player.position=Vector3(item[0],0.,item[1])+1.725*front
+		h.player.rotation.y=item[2]
+		h.where=s.plan.location(h.player.position)
+		s.cull(h.player.position)
+		h._context(h.player.position)
+		test(h.where=="court" and h.context=="grounds","E for directory "+str(item))
+		h.interact()
+		test(u.page=="map" and u.view_index==4 and u.plane==1,"3D marker opens the right view")
+		u.open("")
 	var divide=s.parts.commons.get_meta("partition")
 	visit("commons",divide.switchpoint,"partition")
 	test(divide.closed,"divider sets target")

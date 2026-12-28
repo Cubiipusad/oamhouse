@@ -246,7 +246,7 @@ func _recess(b,id):
 			_pendant(g,v(0,4.559,-.455),1.05)
 		else:
 			g.art(v(0,2.119,-d+.052),minf(width,3.811),1.381,0,2 if s>0 else 4)
-			seat_set(g,0,-d+.757,0,width-.369,"ivory")
+			seat_set(g,0,-d+.757,0,width-.369,"ivory",1.748)
 			if offices:_club(g,v(s*1.745,0,.326),-s*1.712,"fabric")
 			scallop(g,0,-.34,.978,4.57,.386)
 		pier(wall,s*1.91,.102)
@@ -264,7 +264,18 @@ func _speaker_room(b):
 	for k in SIDES:
 		portal.box(v(.886*k,1.401,0),v(.053,2.802,.411),"bronze",0,false,.009)
 		portal.box(v(.862*k,1.401,.196),v(.016,2.797,.032),"brass")
-	gate(v(-65.201,6.52,-14.615),HALF,1.714,2.777,"manual","Speaker’s lounge")
+	var leaf=gate(v(-65.201,6.52,-14.615),HALF,1.714,2.777,"manual","Speaker’s lounge")
+	# Carry the inscription forward of the briefing room's curved ceiling.
+	# The taper still leaves the leaf opening unimpeded on both sides.
+	portal.box(v(0,2.949,.373),v(2.037,.186,.527),"stone",0,false,.021)
+	portal.box(v(0,3.009,.743),v(2.044,.313,.245),"ivory",0,false,.047)
+	portal.box(v(0,2.867,.674),v(1.973,.044,.382),"bronze",0,false,.009)
+	portal.box(v(0,2.841,.707),v(1.853,.015,.121),"glow")
+	portal.letters(v(0,3.036,.869),"Speaker’s lounge",.101,1.804,"sign",0,.117)
+	for s in SIDES:
+		portal.box(v(.889*s,1.416,.358),v(.101,2.831,.521),"chrome",0,false,.016)
+		portal.box(v(.889*s,1.389,.633),v(.046,.212,.032),"bronze",0,false,.009)
+		portal.box(v(.889*s,1.407,.653),v(.023,.121,.017),leaf.status)
 	_rug(b,0,2.134,4.861,5.081)
 	seat_set(b,0,4.721,PI,3.479)
 	b.art(v(0,2.27,5.433),3.525,1.372,PI,5)

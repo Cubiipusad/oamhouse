@@ -2,7 +2,6 @@ extends "res://rooms/halls_common.gd"
 ## The two rooms share the historical station plan, seat family and stone font.
 ## The private room has a lower, warmer light level and a raised east tribune.
 const Capitals=preload("res://rooms/goetheanum_capitals.gd")
-const Garden=preload("res://rooms/garden.gd")
 var small_room := false
 var low_iron: StandardMaterial3D
 var warm_slate: Material
@@ -232,83 +231,6 @@ func _tribune(b,small:bool):
 	b.spot(Vector3(0,4.167 if small else 7.512,front+0.482),centre_p+Vector3.UP*1.078,Color("fff2d3"),1.903 if small else 4.079,4.893 if small else 8.351,36)
 
 
-class CourtSun extends DirectionalLight3D:
-	# This garden looks east. Sun and bollards follow the campus clock, independent
-	# of any internal scene or power setting selected for the hall.
-	var path_lights: Array
-	func _process(_delta: float):
-		if not is_visible_in_tree(): return
-		var campus = get_parent().get_parent().get_parent()
-		var live := campus.has_method("update_environment")
-		var day := float(campus.get("daylight")) if live else 1.0
-		var time := float(campus.get("clock_hour")) if live else 10.0
-		light_energy=day*1.451
-		rotation_degrees=Vector3(-maxf(7,65*sin((time-6)*PI/12)),(time-12)*11,0)
-		for light in path_lights:
-			light.light_energy=light.get_meta("peak")*clampf(1.18-day*1.91,0.0,1.0)
-
-
-func _east_court(b):
-	# A shallow garden beyond the glazing, with a clipped hedge run, a water
-	# terrace and a second, less formal belt of trees above the boundary wall.
-	var court=b.get_script().new()
-	b.add_child(court)
-	court.name="East garden"
-	court.init(60,40,18)
-	var nursery=Garden.new()
-	var lawn=nursery._material("lawn")
-	var water=nursery._material("water")
-	var sun=CourtSun.new()
-	sun.light_color=Color("fff2de")
-	sun.light_cull_mask=8
-	sun.shadow_caster_mask=8
-	sun.shadow_enabled=true
-	sun.shadow_opacity=.826
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance=59.0
-	court.add_child(sun)
-	court.box(Vector3(0,-0.151,-33),Vector3(64,0.264,40),lawn)
-	court.box(Vector3(0,-0.178,-14.671),Vector3(42,0.362,3.355),"tile")
-	court.box(Vector3(0,0.905,-31.417),Vector3(48,1.842,0.36),limestone)
-	court.box(Vector3(0,1.857,-31.417),Vector3(48.16,0.095,0.469),"tile")
-	court.box(Vector3(0,-0.086,-19.733),Vector3(33.34,0.255,3.826),"stone")
-	court.box(Vector3(0,0.037,-19.733),Vector3(32.899,0.042,3.414),water)
-	for s:float in [-1.0,1.0]:
-		court.box(Vector3(s*20.2,0.905,-22.209),Vector3(0.36,1.842,18.427),limestone)
-		court.box(Vector3(s*20.2,1.857,-22.209),Vector3(0.469,0.095,18.427),"tile")
-		for j in 6:
-			var h:=8.31+2.671*sin(4.533*j-s)
-			nursery._foliage(court,"thicket",Vector3(s*23.106,0,-12.142-j*4.72),Vector3(10,h,10),1.49*j)
-			nursery._foliage(court,"hedge",Vector3(s*19.54,0,-14.48-j*3.015),Vector3(1.011,1.30,3.038),0)
-		nursery.tree(court,Vector3(s*12.514,0,-24.013),8.70+0.53*s,0)
-		nursery.tree(court,Vector3(s*8.673,0,-22.662),4.241-0.17*s,2)
-		nursery.tree(court,Vector3(s*3.714,0,-26.815),9.02-0.26*s,3)
-		nursery.tree(court,Vector3(s*15.827,0,-17.078),7.59+0.41*s,3)
-		for j in 4:
-			var p:=Vector3(s*(2.265+4.486*j),0,-16.872)
-			court.cyl(p+Vector3.UP*.304,.069,.625,"bronze",false,16)
-			court.cyl(p+Vector3.UP*.677,.067,.121,"!ffebb1",false,16)
-			court.cyl(p+Vector3.UP*.763,.079,.051,"bronze",false,16)
-			var l=court.light(p+Vector3.UP*.716,Color("ffd89e"),0,4.9)
-			l.light_cull_mask=8
-			l.set_meta("peak",1.136)
-			sun.path_lights.append(l)
-		var lamp=court.spot(Vector3(s*9.963,.079,-21.85),Vector3(s*12.1,5.01,-25),Color("ffeab7"),0,14.0,53.0)
-		lamp.light_cull_mask=8
-		lamp.set_meta("peak",5.852)
-		sun.path_lights.append(lamp)
-	for j in range(-6,7):
-		var p:=Vector3(j*3.783,0,-35.819+1.721*cos(5.921*j))
-		nursery._foliage(court,"thicket",p,Vector3(8.276,9.864+3.105*sin(j*1.77),10.389),j*1.76)
-		nursery._foliage(court,"hedge",Vector3(j*3.783,0,-30.11),Vector3(3.756,1.029,1.146),0)
-	court.finish()
-	for v in court.get_children():
-		if v is GeometryInstance3D:
-			v.layers=8
-			if not (v.material_override is StandardMaterial3D and v.material_override.transparency):
-				v.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-
 func _daylight(g,w:float,h:float):
 	# The low-iron panes are a single surface. The stone rails and the head
 	# cover the full opening even when looking back from the upper gallery.
@@ -335,7 +257,6 @@ func _daylight(g,w:float,h:float):
 func _grand_east(b):
 	var h:=float(b.h)
 	var z:=-12.738
-	_east_court(b)
 	b.box(Vector3(0,h*0.5,z),Vector3(6.538,h,0.294),limestone,0,true)
 	_stone_strip(b,5.198,6.361,5.789,z+0.098)
 	_pane(b,Vector3(0,5.194,z+0.218),6.112,5.922,0,0.844,0.642)

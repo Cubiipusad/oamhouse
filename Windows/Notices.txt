@@ -3,6 +3,126 @@ OAM mark supplied by the project owner.
 Marble 01 from Poly Haven   https://polyhaven.com/a/marble_01   CC0
 World map data from Natural Earth   https://www.naturalearthdata.com   Public domain
 
+FIRST GOETHEANUM   /   WINDOW PLATES
+# Source plates for the nine Goetheanum windows
+
+The JPEG files are unchanged copies of the [nine AnthroWiki triptychs](https://en.anthro.wiki/The_glass_windows_of_the_first_Goetheanum), uploaded by **Odyssee** on 5–6 June 2022. Each file page displays [Creative Commons Attribution–NonCommercial–ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/). The adapted window atlas `art/goetheanum_etch.res` is offered under the same terms. Retain this credit and the licence link when sharing the plates or the adapted textures. Commercial use requires independent rights clearance.
+
+The designs are by Rudolf Steiner. Assia Turgenieff prepared a suite of etched plates after Steiner’s original drawings. For context see [Gudrun D. Gundersen’s account of the window prints](https://www.gudrun-gundersen.de/onewebmedia/Buch%201%20Die%20Farbigen%20Fenster%20des%20Goetheanum%20-%20Gudrun%20D.%20Gundersen%20-%20Komplett%20S%203-159%20DIN%20A4.pdf#page=19). The uploader does not identify the specific print edition. The first building's glass was lost in the fire. These are reproductions of the compositions in triptych format. The source pages give no separate public-domain declaration for their scans.
+
+| Source and file history | Side | Original dimensions |
+| --- | --- | --- |
+| [Goetheanum1_Red_West_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Red_West_Window.jpg&oldid=10502) | West | 1024 × 796 |
+| [Goetheanum1_Green_North_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Green_North_Window.jpg&oldid=10513) | North | 935 × 1024 |
+| [Goetheanum1_Green_South_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Green_South_Window.jpg&oldid=10514) | South | 937 × 1024 |
+| [Goetheanum1_Blue_North_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Blue_North_Window.jpg&oldid=10511) | North | 933 × 1024 |
+| [Goetheanum1_Blue_South_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Blue_South_Window.jpg&oldid=10512) | South | 947 × 1024 |
+| [Goetheanum1_Violet_North_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Violet_North_Window.jpg&oldid=10517) | North | 931 × 1024 |
+| [Goetheanum1_Violet_South_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Violet_South_Window.jpg&oldid=10518) | South | 924 × 1024 |
+| [Goetheanum1_Pink_North_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Pink_North_Window.jpg&oldid=10515) | North | 919 × 1024 |
+| [Goetheanum1_Pink_South_Window.jpg](https://en.anthro.wiki/index.php?title=File:Goetheanum1_Pink_South_Window.jpg&oldid=10516) | South | 936 × 1024 |
+
+The importer `tools/goetheanum_engrave.gd` selects a high-contrast channel per print, maps the tonal range to light transmission, resamples each plate into a 2048-pixel square cell with Godot’s Lanczos filter and builds mipmaps. The runtime mesh restores the printed proportions, compensates for small skew in the scans and places the frame around the image field so the printed captions remain below the sill. A single hue colours each triptych. The painterly marks are the lines in the prints. Enlargement does not recover lost detail.
+
+No affiliation or endorsement by the source archive, artist’s estate or publisher is implied.
+
+
+JOST   /   SIL OPEN FONT LICENSE
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
 GODOT ENGINE
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
 Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.

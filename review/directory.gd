@@ -196,6 +196,33 @@ func _live_routes():
 	h.player.position=Vector3(-1.5,0,5.7)
 	ui.view_index=0
 
+func _grounds():
+	ui.reset_search()
+	ui.plane=1
+	ui.tab_pos=1
+	h.where="court"
+	h.player.position=Vector3(12,0,49.09)
+	check(ui.select_view("view:4"),"Open grounds")
+	var graph=preload("res://inlay_network.gd").new()
+	graph.install(h.site.plan)
+	for i in P.Estate.STATIONS.size():
+		var id="court/"+str(i)
+		h.route.target=id
+		var path=graph.solve(h.player.position,"court",id,false)
+		h.route.points=PackedVector3Array([h.player.position,path[2]])
+		for j in path[0]:h.route.points.append(graph.point(j))
+		await view("grounds" if i==2 else "")
+		check(P.title(id) in ui.shown and not ui.clipped,"Grounds label "+id)
+		check("visit:"+id in ui.choices,"Grounds choice "+id)
+	ui.cursor=3
+	ui.search_key(InputEventKey.new(),KEY_ENTER)
+	check(h.chosen=="visit:court/2","Enter chooses outdoor marker")
+	ui.reset_search()
+	h.route.points.clear()
+	h.route.target=""
+	h.where="reception"
+	h.player.position=Vector3(0.,0.,5.)
+
 func run():
 	var args=OS.get_cmdline_user_args()
 	if args.size()>2:
@@ -220,6 +247,7 @@ func run():
 		await _overview(i)
 	await _catalogue()
 	await _live_routes()
+	await _grounds()
 	await _search()
 	ui.query="pres"
 	ui._find()

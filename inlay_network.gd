@@ -103,6 +103,7 @@ func install(p):
 	plan=p
 	_corridors()
 	_rotunda()
+	_estate()
 	_atrium()
 	_west_stair()
 	_station()
@@ -152,10 +153,10 @@ func _rotunda():
 		var gate=node("entry%d"%s,Vector3(s*A,0,pos))
 		all.append(gate)
 		var prev=gate
-		for step in [["inner",9.616],["security",13.764],["outer",18.0],["entrance",22.],["guard_cross",23.1],["porch",28.334],["court",41.],["tip",47.926]]:
+		for step in [["inner",9.616],["security",13.764],["outer",18.0],["entrance",22.],["guard_cross",23.1],["porch",28.334],["court",41.],["tip",P.Estate.WALK[0].y]]:
 			var pt=node(step[0]+str(s),Vector3(s*A,0,step[1]))
 			if step[0] in ["court","entrance","security"]:terminal(step[0],pt)
-			link(prev,pt,"arrival")
+			link(prev,pt,"park" if step[0] in ["court","tip"] else "arrival")
 			prev=pt
 		var d=sqrt(R*R-L*L)
 		for k in SIDES:
@@ -187,6 +188,23 @@ func _rotunda():
 	for i in 4:arc(desk[i-1],desk[i],"reception",Vector3.ZERO,3.547)
 	all.sort_custom(func(a,b):return atan2(point(a).x,point(a).z)<atan2(point(b).x,point(b).z))
 	for i in all.size():arc(all[i-1],all[i],"reception",Vector3.ZERO,R)
+
+func _estate():
+	var previous="tip-1"
+	for i in P.Estate.WALK.size():
+		var v=P.Estate.WALK[i]
+		var next=node("park%d"%i,Vector3(v.x,0,v.y))
+		link(previous,next,"park")
+		previous=next
+		for j in P.Estate.STATIONS.size():
+			if P.Estate.STATIONS[j][3]!=i:continue
+			var id="court/%d"%j
+			node(id,plan.goal(id))
+			terminal(id,id)
+			link(previous,id,"park")
+			previous=id
+	link(previous,"tip1","park")
+	link("tip1","tip-1","park")
 
 func _atrium():
 	for s in SIDES:
@@ -393,7 +411,8 @@ func zones(where,p):
 			var level=P.near_level(p.y)
 			if level==2 and absf(p.x)<3.1 and p.z< -2.:return ["walk2","gallery"]
 			return ["walk"+str(level)]
-		"court","entrance","security":return ["arrival"]
+		"court":return ["park"]
+		"entrance","security":return ["arrival"]
 		"reception":return ["reception","arrival"]
 		"atrium","gallery":return ["atrium","atrium_steps","gallery"]
 		"stairs":return ["west_flight","stairs"]

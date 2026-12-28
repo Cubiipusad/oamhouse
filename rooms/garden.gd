@@ -66,10 +66,10 @@ func _foliage(b, species: String, pos: Vector3, scale: Vector3, angle: float):
 		b._place(NURSERY["copse"], copse, Basis(Vector3.UP, angle).scaled_local(scale), pos)
 
 
-func tree(b, pos: Vector3, height: float, index: int):
+func tree(b, pos: Vector3, height: float, index: int, spread: float = 1.):
 	# Used by the atrium and the formal garden. Tree origins are at grade.
 	var species = SPECIES[posmod(index, SPECIES.size())]
-	_foliage(b, species, pos, Vector3.ONE * height, index * 2.39996)
+	_foliage(b, species, pos, Vector3(spread, 1., spread) * height, index * 2.39996)
 	b.shade(pos, height * 0.37, height * 0.37)
 	b.collider(pos + v(0, height * 0.176, 0), v(height * 0.056, height * 0.352, height * 0.056))
 

@@ -125,7 +125,7 @@ func _visits_lounge(b,start):
 	_cove(b,0,m,b.w,d,.182,.264,"plaster",b.h)
 	var g=b.group(v(0,0,m))
 	_rug(g,0,.791,4.706,3.313)
-	seat_set(g,0,1.863,PI,2.744)
+	seat_set(g,0,1.863,PI,2.744,"ivory",1.764)
 	_halo(g,v(0,4.577,.724),1.087,.834)
 	for s in SIDES:
 		_club(g,v(s*1.629,0,.119),-s*.855,"ivory")

@@ -55,7 +55,7 @@ func prompt(where,p):
 			if q.distance_to(room.get_meta("course_pickup"))<1.338 and _looking(room,Vector3.FORWARD):
 				return _give("packet","Read the course pack" if packet else "Collect a course pack")
 		"cinema":
-			if q.distance_to(room.get_meta("cinema_console"))<1.367:return _give("cinema","Projection controls")
+			if q.x<3.95 and q.z>5.82 and (-game.player.basis.z).dot(room.basis.x)<.48 and q.distance_to(room.get_meta("cinema_console"))<1.367:return _give("cinema","Projection controls")
 		"well":
 			if q.distance_to(room.get_meta("purification_point"))<2.23:return _give("water","Draw water")
 		"operations":

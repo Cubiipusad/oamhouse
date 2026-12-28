@@ -1,5 +1,6 @@
 extends RefCounted
 ## Single source of truth for shells, access, signage, pocket map and routing.
+const Estate=preload("res://rooms/estate_plan.gd")
 const Sites=preload("res://district.gd")
 const I=preload("res://interior.gd")
 const HALL=preload("res://rooms/halls_routes.gd")
@@ -13,6 +14,7 @@ const EXCURSIONS={"gardens":3,"goetheanum":4}
 const YARDS=[-55.0,0.0,55.0]
 # Public labels and exact visitor-side landings in the local plan of each department.
 const SUITES={
+	"court":Estate.STATIONS,
 	"train":[["West wing station",-55.,9.57],["Assembly station",0.,9.57],["East wing station",55.,9.57]],
 	"stairs":[["West stair · B",-75.,0.],["West stair · G",-75.,0.],["West stair · 1",-75.,0.],["West stair · 2",-75.,0.]],
 	"treasury":[["Payments",-10.6,10.8],["Consultation",10.6,10.8],["Accounts",0,2.5],["Payroll",-10.6,2.5],["Grants",10.6,2.5],["Purchasing",-10.6,-3.6],["Audit",10.6,-3.6],["Records",-7.25,-8.3],["Budget review",7.25,-8.3],["Finance director",0,-8.3]],
@@ -92,8 +94,8 @@ func location(p:Vector3):
 	if p.y>=6.3 and p.y<11.4 and p.x>=-42.31 and p.x<=-39.99 and p.z>=3.18 and p.z<13.78:return "foundation"
 	if p.y>=11.58 and p.y<16.6 and absf(p.x+45.45)<1.18 and p.z>28.99 and p.z<29.51:return "regalia"
 	if p.x>199:return "goetheanum" if p.z<3.21 else "train"
-	if p.x>118:return "gardens" if p.z<3.21 else "train"
-	if p.z>28.13 and absf(p.x)<29 and p.y>-.52 and p.y<4.7:return "court"
+	if p.x>127. or (p.x>118 and p.y<-.72):return "gardens" if p.z<3.21 else "train"
+	if Estate.outdoors(p):return "court"
 	for id in rooms:
 		var r=rooms[id]
 		var v:Vector3=r.xf.inverse()*p
@@ -117,6 +119,9 @@ func floor_for(id):
 	return 1
 
 func goal(id):
+	if id.begins_with("court/"):
+		var station=Estate.STATIONS[int(id.get_slice("/",1))]
+		return Vector3(station[1],0,station[2])
 	if id.begins_with("train/"):return Vector3(STOPS[int(id.right(1))],LEVELS[0],9.57)
 	if id.begins_with("stairs/"):return Vector3(-75.,LEVELS[int(id.right(1))],0.)
 	if id.begins_with("keynote/seat_"):

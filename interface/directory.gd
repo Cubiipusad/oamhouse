@@ -9,6 +9,7 @@ var tab_pos=1.
 var view_index=0
 const LIMIT=11
 const ALIAS={
+	"court":"outside house grounds garden exterior loop paths walk return entrance",
 	"office":"weard principal executive","waiting1":"west reception","waiting2":"east reception",
 	"wardrobe":"mirror room character avatar model outfit fitting changing appearance", "relations":"marketing sales pr","keynote":"theater theatre conference auditorium",
 	"assembly":"panoramic display","training":"briefing","class1":"classroom","class2":"classroom",
@@ -69,8 +70,9 @@ func _find():
 
 func select_view(id):
 	var index=int(id.right(1))
-	if index<0 or index>3 or plane==0:return false
+	if index<0 or index>(4 if plane==1 else 3) or plane==0:return false
 	view_index=index
+	cursor=0
 	nav=""
 	hover=""
 	typing=false
@@ -85,18 +87,22 @@ func search_key(event,k):
 		return true
 	if k==KEY_TAB:return false
 	if not typing and plane!=0 and k in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
-		return select_view("view:"+str(posmod(view_index+(1 if k==KEY_BRACKETRIGHT else -1),4)))
+		return select_view("view:"+str(posmod(view_index+(1 if k==KEY_BRACKETRIGHT else -1),5 if plane==1 else 4)))
 	if k in [KEY_UP,KEY_DOWN]:
-		var seq=game.site.plan.level_ids[plane] if query.strip_edges()=="" else results
+		var outdoors=view_index==4 and plane==1 and query.strip_edges()==""
+		var seq=PARK_IDS if outdoors else (game.site.plan.level_ids[plane] if query.strip_edges()=="" else results)
 		if seq.size()>0:
-			view_index=0
+			if not outdoors:view_index=0
 			cursor=posmod((cursor if nav!="" or typing else (-1 if k==KEY_DOWN else 0))+(1 if k==KEY_DOWN else -1),seq.size())
 			hover=""
-			nav=entry(seq[cursor])
+			nav=("visit:"+seq[cursor]) if outdoors else entry(seq[cursor])
 			plane=game.site.plan.floor_for(seq[cursor])
 			scroll=clampi(scroll,cursor-LIMIT+1,cursor)
 		return true
 	if k in [KEY_ENTER,KEY_KP_ENTER]:
+		if view_index==4 and plane==1 and query.strip_edges()=="":
+			game.choose("visit:"+PARK_IDS[mini(cursor,PARK_IDS.size()-1)])
+			return true
 		var seq=game.site.plan.level_ids[plane] if query.strip_edges()=="" else results
 		if seq:game.choose(entry(seq[mini(cursor,seq.size()-1)]))
 		return true
@@ -175,9 +181,13 @@ func _highlight():
 	return game.route.target
 
 func _layout_plan():
+	if view_index==4 and plane!=1:view_index=0
 	anchor=[Vector2(488,412),Vector2(591,369),Vector2(713,443),Vector2(713,429)][plane]
 	scale_plan=[Vector2(5.48,6.6),Vector2(6.08,4.05),Vector2(7.48,6.05),Vector2(7.48,6.61)][plane]
-	if view_index and plane!=0:
+	if view_index==4 and plane==1:
+		anchor=Vector2(363,371)
+		scale_plan=Vector2.ONE*2.34
+	elif view_index and plane!=0:
 		# Overlapping frames preserve context through each wing change.
 		var extent=[Rect2(),Rect2(-88,-37,88,74),Rect2(-37,-38,74,76),Rect2(0,-37,79,74)][view_index]
 		scale_plan=FIELD.size/extent.size
@@ -483,15 +493,16 @@ func _path():
 		for i in range(1,trail.size()):
 			var p=trail[i-1]
 			var q=trail[i]
+			if view_index==4 and (p.x>P.Estate.EAST or q.x>P.Estate.EAST):continue
 			if absf(p.y-P.LEVELS[plane])>1.8 or absf(q.y-P.LEVELS[plane])>1.8:
 				if not (plane==1 and p.x>44 and p.z>=3.2) and not (plane==0 and p.x>118):continue
 			_leg(_project(p),_project(q))
-	if applicable and game.site.plan.floor_for(target)==plane:
+	if applicable and game.site.plan.floor_for(target)==plane and (view_index!=4 or target in PARK_IDS):
 		var end=_project(game.site.plan.goal(target))
 		var room=_project_rect(_room_rect(target.get_slice("/",0))).intersection(FIELD)
 		# Tiny rooms use the dark destination tile itself as the route end.
 		# A second symbol would displace the name at normal window sizes.
-		var clear_name=not room.has_area() or room.size.x>224. or (room.size.x>105. and room.size.y>58.) or (room.size.y>102. and room.size.x>64.)
+		var clear_name=view_index==4 or not room.has_area() or room.size.x>224. or (room.size.x>105. and room.size.y>58.) or (room.size.y>102. and room.size.x>64.)
 		if clear_name and FIELD.grow(-7.5).has_point(end):
 			_dots.append(Rect2(end-Vector2(10,10),Vector2(20,20)))
 			dot(end.x,end.y,8.8,WHITE)
@@ -512,14 +523,15 @@ func _path():
 
 func _views(selection):
 	if plane!=0:
-		for i in VIEWS.size():
+		var views=VIEWS+["Grounds"] if plane==1 else VIEWS
+		for i in views.size():
 			var x=54+i*118
 			var k="view:"+str(i)
 			var selected=view_index==i
 			var f=zone(x,173,113,38,k,false)
 			box(x,173,113,38,DEEP if selected else PAPER.lerp(WHITE,f),6)
 			if not selected:edge(x,173,113,38,LINE.lerp(TEAL,f),6)
-			draw_text(x+56.5,198,VIEWS[i],17,WHITE if selected else MAP_INK,font,.5)
+			draw_text(x+56.5,198,views[i],17,WHITE if selected else MAP_INK,font,.5)
 	else:
 		cap(66,197,"Service floor",SOFT)
 		icon(222,192,"lock",GOLD)
@@ -597,6 +609,102 @@ func _legend():
 	var floor_nav="Select a wing to enlarge" if view_index==0 else "Select Full floor for the whole level"
 	draw_text(1265,702,floor_nav,16,SOFT,light_font,1.)
 
+const PARK_NAMES=["Main entrance", "West colonnade", "Sun garden", "Reflecting pond", "East terrace", "Theatre walk"]
+const PARK_HINTS=["Reception and visitor services","Water courts below the west gallery","Rill and flowering trees","A view through the grand atrium","The eastern woodland path","South side of the auditorium"]
+const PARK_IDS=["court","court/0","court/1","court/2","court/3","court/4"]
+
+func _park_corner(x0,y0,x1,y1,tone,r=1.):
+	var pt=_xy(Vector2(x0,y0))
+	var d=_xy(Vector2(x1,y1))-pt
+	box(pt.x,pt.y,d.x,d.y,tone,r)
+
+func _park_map(selection):
+	var left=_xy(Vector2(P.Estate.WEST,P.Estate.NORTH))
+	var right=_xy(Vector2(P.Estate.EAST,P.Estate.SOUTH))
+	box(left.x,left.y,right.x-left.x,right.y-left.y,Color("e0e7de"),11)
+	edge(left.x,left.y,right.x-left.x,right.y-left.y,Color("cad5ca"),11)
+	var trees=Color("ccd9c9")
+	for i in 24:
+		var x=-98.+i*9.35
+		for z in [-52.5,115.5]:
+			var pos=_xy(Vector2(x,z+sin(i*7.615)*2.))
+			dot(pos.x,pos.y,6.+1.2*cos(i),trees)
+	for side in [-100.,121.]:
+		for j in 16:
+			var pt=_xy(Vector2(side,-44.+j*9.6))
+			dot(pt.x,pt.y,4.51,trees)
+	for i in 8:
+		for j in 4:
+			var pt=_xy(Vector2(-85.+i*14.8+5.*sin(2.138*j),68.+j*11.2+cos(i*2.11)*5.))
+			dot(pt.x,pt.y,8.4+2.22*sin(i*2.+j),trees)
+	for offset in [1.25,0.]:
+		for part in P.Estate.FOOTPRINT:
+			var pt=_xy(Vector2(part[0],part[1]))
+			var en=_xy(Vector2(part[2],part[3]))
+			box(pt.x-offset,pt.y-offset,en.x-pt.x+offset*2.,en.y-pt.y+offset*2.,BOUND if offset else PAPER,1.8)
+	var pond=Color("98c7cc")
+	_park_corner(-16.8,28.1,16.8,54.73,WHITE)
+	for pair in [[-15.93,38.,-5.,45.], [5.,38.,15.93,45.],[-83.97,9.6,-80.62,28.16],[-2.47,-54.5,2.47,-42.3],
+			[-69.,32.65,-56.4,36.5],[-54.3,32.65,-41.7,36.5],[-36.6,23.6,-21.1,27.9],[21.1,23.6,36.6,27.9]]:
+		_park_corner(pair[0],pair[1],pair[2],pair[3],pond,2.)
+	var home=_xy(Vector2(0,0))
+	var hall=_xy(Vector2(78.,51.))
+	cap(home.x,home.y+5,"OAM House",MAP_INK,.5,15)
+	draw_text(hall.x,hall.y+4,"Keynote hall",17,SOFT,font,.5)
+	for i in 4:
+		circle(hall.x,hall.y+10,35.+6.*i,BOUND,1.5,PI*1.231,PI*1.769)
+	# Continuous centreline and measured direction. Player and actual live
+	# route share the same scale, so there is no theatre depth compression.
+	var length=0.
+	for width in [9.,1.2]:
+		for i in P.Estate.WALK.size():
+			var a=_xy(P.Estate.WALK[i-1])
+			var b=_xy(P.Estate.WALK[i])
+			line(a.x,a.y,b.x,b.y,WHITE if width>2 else Color("b8a98d"),width)
+			dot(a.x,a.y,width*.5,WHITE if width>2 else Color("b8a98d"))
+			if width<2:length+=P.Estate.WALK[i-1].distance_to(P.Estate.WALK[i])
+	for item in [["court",0.,28.25],["court/0",-55.33,37.],["court/1",-85.,18.9]]:
+		var pt=_xy(Vector2(item[1],item[2]))
+		var q=_project(game.site.plan.goal(item[0]))
+		line(pt.x,pt.y,q.x,q.y,WHITE,5.)
+	# Keep the route underneath the numbers and offset occupied stops.
+	_path()
+	box(754,233,516,426,PAPER,7)
+	cap(779,266,"Grounds",TEAL)
+	draw_text(1247,266,"%d m circuit"%roundi(length),17,SOFT,number,1.)
+	for i in PARK_IDS.size():
+		var id=PARK_IDS[i]
+		var key="visit:"+id
+		var pos=_project(game.site.plan.goal(id))
+		var y=284+60*i
+		var f=zone(767,y,490,59,key)
+		zone(pos.x-17,pos.y-17,34,34,key,false)
+		var selected=selection==id or game.route.target==id
+		var tone=TEAL if selected else SOFT
+		box(767,y,490,59,PALE if selected else PAPER.lerp(MIST,f),5)
+		if i>0:line(779,y,1245,y,LINE)
+		var label="0"+str(i+1)
+		dot(796,y+29,16.,tone)
+		draw_text(796,y+35,label,15,WHITE,number,.5)
+		draw_text(831,y+25,PARK_NAMES[i],19,INK,font)
+		draw_text(831,y+46,PARK_HINTS[i],16,SOFT,light_font)
+		arrow(1224,y+29,tone)
+		var busy=house_level()==1 and game.player.position.distance_to(game.site.plan.goal(id))<12.92
+		var pt=pos
+		if busy or game.route.target==id:
+			pt+=[Vector2(-33.,-19.),Vector2(0.,30.),Vector2(36.,0.),Vector2(0.,31.),Vector2(-36.,0.),Vector2(0.,-32.)][i]
+			zone(pt.x-16,pt.y-16,32,32,key,false)
+			line(pos.x,pos.y,pt.x,pt.y,tone,1.1)
+		dot(pt.x,pt.y,15,WHITE)
+		dot(pt.x,pt.y,13,tone)
+		draw_text(pt.x,pt.y+5,label,14,WHITE,number,.5)
+	dot(69,697,5,TEAL)
+	draw_text(83,702,"You",16,SOFT)
+	line(152,696,152+scale_plan.x*25.,696,SOFT,2.)
+	for x in [152.,152+scale_plan.x*25.]:line(x,691,x,701,SOFT)
+	draw_text(225,702,"25 m",16,SOFT,number)
+	draw_text(1265,702,"Select a stop to light the path",16,SOFT,light_font,1.)
+
 func plan_view():
 	_layout_plan()
 	var plan=game.site.plan
@@ -606,10 +714,12 @@ func plan_view():
 	_names.clear()
 	_dots.clear()
 	_segments.clear()
-	_plan_base(selection)
-	_path()
-	_labels()
-	_legend()
+	if view_index==4 and plane==1:_park_map(selection)
+	else:
+		_plan_base(selection)
+		_path()
+		_labels()
+		_legend()
 	if query.strip_edges()!="":
 		var count=results.size()
 		var h=maxi(116,mini(count,LIMIT)*50+51)
@@ -640,12 +750,20 @@ func plan_view():
 				box(1254,146,3,50*LIMIT,MIST)
 				box(1254,146+(50*LIMIT*scroll/float(count)),3,(50*LIMIT*LIMIT)/float(count),GOLD)
 
+func _location_label():
+	if game.where=="court":
+		var visitor=game.player.position
+		for id in PARK_IDS:
+			if visitor.distance_to(game.site.plan.goal(id))<10.:return P.title(id)
+		return "Grounds"
+	return P.title(game.where) if _shown_here() else P.NAMES[house_level()]
+
 func directory():
 	var w=page_size.x
 	draw_texture_rect(logo,Rect2(origin+Vector2(35,24),Vector2(34,38)),false,GOLD)
 	draw_text(87,55,"Directory",33,INK,light_face)
 	dot(285,44,4.25,TEAL)
-	draw_text(302,51,P.title(game.where) if _shown_here() else P.NAMES[house_level()],18,TEAL,font,0.,290)
+	draw_text(302,51,_location_label(),18,TEAL,font,0.,290)
 	if game.watch:
 		icon(689,43,"tick",TEAL)
 		draw_text(707,50,"Watch card active",17,SOFT,font)
@@ -696,7 +814,7 @@ func department_view():
 	if id=="keynote":
 		theatre_directory()
 		return
-	header("Directory  /  Level "+P.CODES[plane],P.title(id),"Choose where to go. The floor lights continue inside.")
+	header("Directory  /  Level "+P.CODES[plane],P.title(id),"Choose a stop on the grounds." if id=="court" else "Choose where to go. The floor lights continue inside.")
 	var entries=P.SUITES[id]
 	var rh=mini(60,floori((page_size.y-266.)/(entries.size()+1.)))
 	for i in range(-1,entries.size()):
@@ -707,7 +825,7 @@ func department_view():
 		var f=zone(35,y,page_size.x-70,rh,key)
 		box(35,y,page_size.x-70,rh-1,PALE if active(key) else PAPER.lerp(MIST,f),4)
 		draw_text(54,height+6,"—" if i<0 else "%02d"%(i+1),16,GOLD,number)
-		draw_text(102,height+6,"Entrance" if i<0 else P.title(dest),18,INK,font)
+		draw_text(102,height+6,("Main entrance" if id=="court" else "Entrance") if i<0 else P.title(dest),18,INK,font)
 		arrow(page_size.x-58,height,TEAL)
 		line(36,y+rh-1,page_size.x-36,y+rh-1)
 	button(35,page_size.y-68,page_size.x-70,42,"directory","Back to directory",3)

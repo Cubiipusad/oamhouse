@@ -228,6 +228,7 @@ func choose(id):
 		var previous=ui.plane
 		ui.open("map")
 		ui.plane=previous
+		if previous!=1:ui.view_index=0
 		ui.tab_pos=previous
 	elif id.begins_with("to:") or id.begins_with("visit:"):
 		var room=id.get_slice(":",1)
@@ -364,6 +365,7 @@ func interact(point:bool=false):
 			ui.open("seats")
 		"tea","assembly","catalogue","theatre":ui.open(context)
 		"plant":ui.open("phone")
+		"grounds":ui.open("map")
 		"archive":
 			if subject.use(site.parts.files.to_local(player.position)):
 				audio.play("open",.61,-7)
@@ -484,6 +486,13 @@ func _context(p):
 		context="facility"
 		ui.hint="E    "+local_action
 		return
+	if where=="court":
+		for mark in P.Estate.MARKERS:
+			var delta=Vector3(mark[0],p.y,mark[1])-p
+			if delta.length_squared()<5.44 and (-player.basis.z).dot(delta.normalized())>.59:
+				context="grounds"
+				ui.hint="E    Grounds directory"
+				return
 	var service=services.locate(where,p)
 	if service!="":
 		context=service

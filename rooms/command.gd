@@ -114,7 +114,10 @@ func _operations(b):
 		for x in [-1.457,-.53,.53,1.457]:
 			q.box(v(x,4.087,.01),v(.077,.021,2.818),"glow")
 		q.light(v(0,3.277,0),WARM,1.164,5.453)
-		q.letters(v(0,.486,.67),["Access","Camera matrix","Response"][j+1],.064,1.72)
+		# Flush identifier on the operator's front desk edge. Keep the knee
+		# recess and chair clear of suspended text.
+		q.box(v(-1.317,.738,.662),v(1.121,.112,.029),"bronze",0,false,.011)
+		q.letters(v(-1.317,.739,.677),["Access","Camera matrix","Response"][j+1],.041,1.031,"ivory")
 		if j!=0:continue
 		for i in 9:
 			q.box(v(-.443+.113*i,.831,.463),v(.097,.053,.122),"bronze",0,false,.009)
@@ -127,8 +130,9 @@ func _operations(b):
 	var door=b.group(v(0,0,7.808),PI)
 	for i in SIDES:
 		var x=i*3.658
-		_lining(door,x,.029,2.321,.026,4.177,"ivory")
-		door.logo(v(x,2.165,.069),.873)
-		door.letters(v(x,1.41,.087),"The Watch",.102,2.022)
+		door.box(v(x,2.114,.063),v(2.321,4.177,.076),"ivory",0,false,.022)
+		for j in SIDES:door.box(v(x+1.14*j,2.114,.112),v(.036,4.177,.032),"brass")
+		door.logo(v(x,2.227,.102),.873)
+		door.letters(v(x,1.41,.103),"The Watch",.102,2.022)
 		wash(door,x,2.282)
 	light_grid(b,24.5,15.54,4,3,Vector3.ZERO,1.178,Color(.978,.932,.881))
