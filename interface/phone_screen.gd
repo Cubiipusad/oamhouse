@@ -138,6 +138,8 @@ func _access():
 	cap(31,475,"Access",GOLD)
 	draw_text(30,514,"Rooms, offices and the Garden line" if game.watch else "Reception and public rooms",20,INK,font)
 	draw_text(30,550,"Press E to present this card at a reader." if game.watch else "Switch cards here for private areas.",17,SOFT)
+	if game.watch:
+		button(28,607,364,51,"ceremonial","Ceremonial clearance    "+("On" if game.ceremonial else "Off"),2 if game.ceremonial else 0,17)
 	draw_text(30,580,"Press L to secure a private door." if game.watch else "Gold locks mark restricted rooms.",17,SOFT)
 
 func _sound():

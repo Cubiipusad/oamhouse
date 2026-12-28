@@ -2,6 +2,7 @@ extends "res://rooms/halls_common.gd"
 ## The four public rooms have uninterrupted walks to the surrounding portals.
 ## Points for the player and presentation system are in metres, local to b.
 const SIDES:=[-1.,1.]
+const WET=preload("res://rooms/members_water.gdshader")
 const ACOUSTIC=preload("res://rooms/members_acoustic.gdshader")
 var alabaster:StandardMaterial3D
 var stone:StandardMaterial3D
@@ -69,7 +70,7 @@ func _disc(g,p:Vector3,r:float,t:float,m):
 
 func _cinema(b):
 	var carpet=tint(b,"carpet","766965",.94)
-	var wall=tint(b,"fabric","635956",.973)
+	var wall=tint(b,"plaster","514747",.893)
 	var oak=tint(b,"veneer","745541",.432)
 	var lid=tint(b,"plaster","736767",.696)
 	var panel:=ShaderMaterial.new()
@@ -191,7 +192,8 @@ func _projection(b):
 	g.box(Vector3(0,.937,0),Vector3(2.351,.078,.233),bronze)
 	g.box(Vector3(0,3.412,0),Vector3(2.353,2.141,.204),suede,0,true)
 	var pane=tint(b,"glass","d4e5e8",.17)
-	pane.albedo_color.a=.179
+	pane.albedo_color.a=.047
+	pane.metallic_specular=.085
 	pane.cull_mode=BaseMaterial3D.CULL_DISABLED
 	g.quad(Vector3(0,1.637,0),2.267,1.394,pane)
 	g.collider(Vector3(0,1.637,0),Vector3(2.267,1.394,.055))
@@ -261,7 +263,8 @@ func _theory(b):
 	b.letters(Vector3(-4.85,3.02,1.962),"Cinema",.106,1.287,shadow,PI,.155)
 	for s:float in SIDES:
 		var unit=b.group(Vector3(s*5.75,0,0),-s*HALF)
-		unit.box(Vector3(0,2.302,.061),Vector3(4.22,4.61,.122),stone,0,true)
+		if s<0.:_fenestration(unit,4.22,[[-1.376,1.376]])
+		else:unit.box(Vector3(0,2.302,.061),Vector3(4.22,4.61,.122),stone,0,true)
 		_bend(unit,Vector3(0,3.603,.149),3.933,.827,.108,alabaster)
 		unit.box(Vector3(0,3.578,.174),Vector3(3.926,.051,.118),champagne)
 		unit.box(Vector3(0,3.621,.175),Vector3(3.926,.034,.085),pearl_light)
@@ -327,17 +330,293 @@ func _book(g,p:Vector3,variant:int,yaw:float):
 	h.box(Vector3(-.128,.033,0),Vector3(.009,.003,.415),champagne)
 
 func _purification(b):
-	var service=WellValve.new()
+	var service:=WellValve.new()
 	b.add_child(service)
 	b.set_meta("purification_point",Vector3(0,.014,-.565))
 	b.set_meta("well_controller",service)
-	_slab(b.group(Vector3(0,0,-2.38)),12.,11.,4.60,limestone,alabaster)
-	_slab(b.group(Vector3(-3.25,0,5.5)),5.5,4.76,4.60,stone,alabaster)
+	var tile=tint(b,"tile","f2ead6",.264)
+	var vestibule=b.group(Vector3(-3.25,0,5.5))
+	_slab(b.group(Vector3(0,0,-2.38)),12.,11.,4.60,tile,alabaster)
+	_slab(vestibule,5.5,4.76,4.6,stone,alabaster)
+	_end(vestibule,5.5,2.38,4.6,0.,3.3,3.35,stone,nickel)
+	_end(b,12.,3.12,4.6,-3.25,2.347,3.121,stone,nickel)
+	b.box(Vector3(0,2.301,-7.797),Vector3(12.,4.602,.164),stone,0,true)
+	vestibule.letters(Vector3(0,3.571,-2.372),"Purification",.143,2.943,bronze)
+	for s:float in SIDES:
+		b.box(Vector3(s*5.911,2.3,-2.38),Vector3(.178,4.6,11.),stone,0,true)
+		var g=vestibule.group(Vector3(s*2.75,0,0),-s*HALF)
+		g.box(Vector3(0,2.3,.062),Vector3(4.761,4.6,.124),stone,0,true)
+		g.box(Vector3(0,.116,.226),Vector3(4.283,.232,.325),bronze)
+		for j in 5:
+			var x:=float(j-2)*.757
+			g.box(Vector3(x,1.776,.392),Vector3(.748,3.268,.461),alabaster,0,true,.027)
+			g.box(Vector3(x,2.142,.633),Vector3(.704,2.319,.048),stone,0,false,.022)
+			g.box(Vector3(x-.257,1.931,.674),Vector3(.037,.426,.066),champagne,0,false,.018)
+			g.box(Vector3(x-.257,2.244,.671),Vector3(.068,.061,.038),bronze)
+			g.box(Vector3(x-.257,2.254,.698),Vector3(.044,.011,.012),silk)
+		g.box(Vector3(0,3.584,.418),Vector3(4.414,.348,.902),alabaster,0,false,.129)
+		g.box(Vector3(0,3.412,.776),Vector3(4.143,.062,.044),honey)
+		_race(g,Vector3(0,.459,.877),3.189,.541,.127,cashmere,true)
+		for q:float in SIDES:
+			g.box(Vector3(q*1.074,.217,.827),Vector3(.166,.436,.378),bronze,0,true,.031)
+			for k in 3:
+				g.cushion(Vector3(q*1.173,.565+k*.081,.863),Vector3(.517,.093,.379),cashmere)
+		_bend(g,Vector3(0,3.697,.131),4.486,.778,.076,stone)
+		for j in 3:_dot(g,Vector3((j-1)*1.29,4.48,1.568),.075)
+		_wash(g,Vector3(0,3.582,1.844),1.512,4.657)
+		vestibule.box(Vector3(s*1.224,1.556,-2.312),Vector3(.086,3.111,.147),champagne)
+		vestibule.box(Vector3(s*1.224,1.556,-2.229),Vector3(.034,3.012,.043),pearl_light)
+	var p=b.group(Vector3(0,.012,-2.57))
+	# Tall, uninterrupted travertine drum, cut away only at the offset entry.
+	for item in [[.143,.286,4.935,5.116,bronze],[.301,.052,4.912,5.143,honey],[2.152,3.644,5.026,5.133,stone],
+		[4.111,.326,4.888,5.151,alabaster],[3.911,.076,4.924,5.071,silk],[4.311,.105,4.962,5.173,cove]]:
+		p.arc(Vector3.UP*item[0],item[2],item[3],item[1],.017,5.183,item[4],item[1]>3.)
+	for i in 17:
+		var a:=lerpf(.019,5.181,float(i)/16.)
+		var g=p.group(_circle(5.011,a),a+PI)
+		g.box(Vector3(0,2.121,.014),Vector3(.047,3.648,.062),champagne)
+		if i%2==0:
+			g.box(Vector3(0,2.164,.081),Vector3(.274,3.434,.164),alabaster,0,false,.073)
+			g.box(Vector3(0,2.164,.172),Vector3(.067,3.069,.035),linen_light,0,false,.017)
+			g.box(Vector3(0,2.187,.217),Vector3(.022,2.923,.072),nickel)
+			_wash(g,Vector3(0,2.957,.774),1.652,3.851,"ffdeb2")
+		else:
+			for n in 5:g.box(Vector3((n-2)*.061,2.134,.043),Vector3(.014,3.547,.022),nickel)
+	# A ribbed lantern over the water, with a distinct reflected halo.
+	for part in [[4.319,3.043,5.229,.229,alabaster],[4.311,2.994,3.044,.196,champagne],[4.374,2.933,3.026,.088,cove],
+		[4.394,2.319,2.928,.095,stone],[4.346,2.247,2.329,.126,nickel],[4.438,1.311,2.255,.119,linen_light]]:
+		p.arc(Vector3.UP*part[0],part[1],part[2],part[3],0.,TAU,part[4])
+	p.cyl(Vector3.UP*4.417,1.316,.152,alabaster,false,96)
+	for i in 24:
+		var a:=TAU*i/24.
+		_dot(p,_circle(3.767,a)+Vector3.UP*4.197,.073)
+		p.box(_circle(1.786,a)+Vector3.UP*4.354,Vector3(.029,.045,1.034),champagne,a)
+	for r:float in [1.714,1.763,2.971,3.103]:
+		p.arc(Vector3.UP*.005,r,r+.017,.007,.0,TAU,bronze)
+	for s:float in SIDES:
+		for z:float in [-2.091,2.091]:
+			_wash(p,Vector3(s*1.783,3.514,z),2.099,6.849)
+	_wash(p,Vector3(0,2.703,0),2.799,4.725,"d4f2ff")
+	_fountain(p,service)
+
+
+func _lathe(g,sections:Array,m):
+	var surface:=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in sections.size()-1:
+		var a=sections[i]
+		var c=sections[i+1]
+		var slope:=Vector2(c[1]-a[1],a[0]-c[0]).normalized()
+		for j in 104:
+			var t:=TAU*j/104.
+			var u:=TAU*(j+1)/104.
+			var z:=_circle(1.,t)
+			var y:=_circle(1.,u)
+			_quad(surface,z*a[0]+Vector3.UP*a[1],z*c[0]+Vector3.UP*c[1],y*c[0]+Vector3.UP*c[1],y*a[0]+Vector3.UP*a[1],z*slope.x+Vector3.UP*slope.y,y*slope.x+Vector3.UP*slope.y)
+	surface.index()
+	g._place(surface.commit(),m,Basis.IDENTITY,Vector3.ZERO)
+
+
+func _fountain(g,controller):
+	g.cyl(Vector3.UP*.344,1.344,.676,bronze,true,72)
+	g.cyl(Vector3.UP*.095,1.424,.156,alabaster,false,96,1.38)
+	g.ring(Vector3.UP*.171,1.369,.034,honey)
+	_lathe(g,[[1.352,.173],[1.287,.258],[1.32,.433],[1.447,.604],[1.51,.673],[1.523,.758],[1.503,.804],[1.452,.833],[1.369,.821],[1.336,.785],[1.303,.647]],alabaster)
+	g.ring(Vector3.UP*.707,1.517,.014,champagne)
+	g.ring(Vector3.UP*.816,1.458,.016,nickel)
+	g.ring(Vector3.UP*.264,1.295,.033,champagne)
+	_lathe(g,[[.322,.703],[.314,.813],[.198,.93],[.143,1.152],[.161,1.302],[.239,1.366],[.222,1.416],[.0,1.434]],stone)
+	g.ring(Vector3.UP*1.364,.237,.017,champagne)
+	g.ring(Vector3.UP*1.276,.155,.016,champagne)
+	g.ring(Vector3.UP*.823,.316,.019,cove)
+	var sheet:=ShaderMaterial.new()
+	sheet.shader=WET
+	var jet:ShaderMaterial=sheet.duplicate()
+	jet.set_shader_parameter("jet",true)
+	controller.materials=[sheet,jet]
+	g.cyl(Vector3.UP*.743,1.348,.012,sheet,false,96)
+	var stream:=SurfaceTool.new()
+	stream.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 33:
+		for k in 15:
+			var t:=TAU*k/14.
+			stream.set_normal(_circle(1.,t))
+			stream.set_uv(Vector2(float(k)/14.,float(i)/32.))
+			stream.add_vertex(Vector3(sin(t),float(i)/32.,cos(t)))
+	for i in 32:
+		for k in 14:
+			var a:=i*15+k
+			for index in [a,a+1,a+16,a,a+16,a+15]:stream.add_index(index)
+	var curve:=stream.commit()
+	curve.custom_aabb=AABB(Vector3(-.13,.653,.361),Vector3(.26,.813,1.018))
+	for i in 4:
+		var spout=g.group(Vector3.ZERO,i*HALF)
+		spout.box(Vector3(0,1.314,.304),Vector3(.188,.132,.491),champagne,0,false,.049)
+		spout.box(Vector3(0,1.316,.542),Vector3(.146,.065,.046),bronze,0,false,.022)
+		spout._place(curve,jet,Basis.IDENTITY,Vector3.ZERO)
+
 
 class WellValve extends Node:
 	var cycle:=.0
+	var materials:Array=[]
+	var last:=-1.
 	func pour():
 		cycle=6.2
 
+	func _process(dt:float):
+		var b=get_parent()
+		if not b.is_visible_in_tree():return
+		var power:=float(b.get_meta("lights",1.))
+		if cycle==0. and is_equal_approx(last,power):return
+		last=power
+		cycle=maxf(0.,cycle-dt)
+		var flow:=smoothstep(.0,1.926,cycle)*smoothstep(.0,.761,6.2-cycle)
+		for m in materials:
+			m.set_shader_parameter("flow",flow)
+			m.set_shader_parameter("power",power)
+
 func _chapel(b):
-	_slab(b,7.75,17.51,5.38,stone,alabaster)
+	# The chapel faces the other way down the promenade. A clear central
+	# processional aisle leads between two banks of upholstered pews.
+	var g=b.group(Vector3.ZERO,PI)
+	var ivory=tint(g,"tile","e8dcc8",.321)
+	var plaster=tint(g,"plaster","fff6ea",.52)
+	var pew=tint(g,"oak","b19b86",.49)
+	var cloth=g.textile("c4b399")
+	_slab(g,7.75,17.51,5.38,ivory,plaster)
+	_end(g,7.75,8.755,5.38,.0,3.3,3.35,stone,nickel)
+	g.box(Vector3(0,2.69,-8.676),Vector3(7.75,5.38,.158),stone,0,true)
+	for s:float in SIDES:
+		var wall=g.group(Vector3(3.875*s,0,0),-s*HALF)
+		wall.box(Vector3(0,2.69,.084),Vector3(17.234,5.383,.169),stone,0,true)
+		wall.box(Vector3(0,.114,.196),Vector3(17.226,.211,.084),bronze)
+		wall.box(Vector3(0,.233,.202),Vector3(17.21,.031,.066),champagne)
+		wall.box(Vector3(0,3.526,.208),Vector3(17.23,.184,.121),alabaster)
+		wall.box(Vector3(0,3.603,.255),Vector3(17.231,.037,.089),cove)
+		for i in 7:
+			var x:=s*(-5.175+i*2.121)
+			wall.box(Vector3(x,1.934,.184),Vector3(.427,3.198,.064),alabaster,0,false,.032)
+			wall.box(Vector3(x,2.042,.235),Vector3(.083,2.662,.039),champagne)
+			wall.box(Vector3(x,2.155,.251),Vector3(.052,2.207,.042),linen_light)
+			if i%2:_wash(wall,Vector3(x,2.331,.713),.897,3.612)
+		for x:float in [1.012,1.083,3.369]:
+			g.box(Vector3(s*x,.012,.964),Vector3(.021,.005,14.913),champagne)
+		for j in 6:
+			var place=g.group(Vector3(s*2.106,.009,-1.829+j*1.257),PI)
+			place.shade(Vector3.ZERO,2.178,.754)
+			place.collider(Vector3(0,.456,0),Vector3(2.081,.798,.538))
+			for i in range(-1,2):
+				place.seat(Vector3(i*.637,0,.029))
+				place.cushion(Vector3(i*.639,.442,.023),Vector3(.637,.141,.539),cloth)
+			for q:float in SIDES:
+				place.box(Vector3(.984*q,.332,.021),Vector3(.117,.661,.581),pew,0,false,.056)
+				place.cushion(Vector3(.984*q,.681,.042),Vector3(.124,.062,.532),cashmere)
+				place.box(Vector3(.984*q,.118,.023),Vector3(.13,.048,.578),champagne)
+			place.box(Vector3(0,.354,.017),Vector3(2.035,.104,.539),pew,0,false,.041)
+			_formed(place,Vector3(0,.304,-.251),Vector2(2.018,2.126),.634,.113,.033,-.064,pew,.197,30)
+			_formed(place,Vector3(0,.419,-.185),Vector2(1.891,1.94),.508,.113,.063,-.091,cloth,.237,30)
+			place.box(Vector3(0,.582,-.378),Vector3(1.86,.045,.171),pew,0,false,.022)
+			place.box(Vector3(0,.608,-.456),Vector3(1.854,.049,.024),champagne,0,false,.011)
+	_vault(g,-8.63,8.648,0.,plaster)
+	for j in 7:
+		var z:float=-5.175+j*2.121
+		_vault(g,z-.183,z+.183,.057,stone)
+		_vault(g,z-.113,z-.074,.061,cove if j%2==0 else champagne)
+		_vault(g,z+.074,z+.113,.061,champagne)
+		if j%2==0:_wash(g,Vector3(0,4.211,z),1.985,6.099,"ffecd0")
+	# A concave, stepped sanctuary. Thin warm blades behind fluted stone
+	# reflect into the reredos, opening into a double-sided radiance.
+	var sanctuary=g.group(Vector3(0,.009,-4.941))
+	for part in [[.086,.172,3.188,pew],[.182,.047,3.192,alabaster],[.222,.036,3.205,champagne]]:
+		g.box(Vector3(0,part[0],-6.192),Vector3(part[2]*2.,part[1],4.478),part[3],0,true)
+	_ramp(g,Vector3(0,.008,-3.353),2.197,.232,.601,2,ivory,PI)
+	for i in 27:
+		var t:=float(i-13)/13.
+		var a:=PI+1.462*t
+		var c= sanctuary.group(_circle(3.232,a),a+PI)
+		var h:=4.939-1.223*pow(absf(t),1.36)
+		c.box(Vector3(0,(h+.15)*.5,0),Vector3(.379,h-.15,.212),stone,0,true)
+		c.box(Vector3(0,(h+.212)*.5,.106),Vector3(.339,h-.219,.215),alabaster,0,false,.077)
+		c.box(Vector3(0,h*.51,.219),Vector3(.241,h-.318,.067),linen_light if i%2==0 else stone,0,false,.03)
+		c.box(Vector3(-.142,h*.51,.238),Vector3(.027,h-.307,.059),champagne)
+		if i%5==3:_wash(c,Vector3(0,2.822,.656),1.134,3.022,"ffd793")
+	for j in 2:
+		var r:=1.182+j*.106
+		var pos:=Vector3(0,2.983,-7.511)
+		g.ring(pos,r,.035 if j else .027,champagne if j else cove,Vector3(HALF,0,0))
+		for s:float in SIDES:
+			g.beam(pos+Vector3(s*r,0,-.023),pos+Vector3(s*r,0,-.291),.017,champagne)
+	for s:float in SIDES:
+		var p:=Vector3(s*1.833,.248,-6.087)
+		g.cyl(p+Vector3.UP*.062,.341,.124,stone,false,48,.301)
+		g.cyl(p+Vector3.UP*.546,.085,.915,champagne,true,36,.062)
+		g.cyl(p+Vector3.UP*.994,.168,.171,alabaster,false,32,.314)
+		for i in 3:
+			var q:=p+Vector3((i-1)*.144,1.268+float(i%2)*.074,.036)
+			g.cyl(q,.054,.521,alabaster,false,24)
+			g.ball(q+Vector3.UP*.295,Vector3(.044,.108,.044),cove)
+	var altar=g.group(Vector3(0,.244,-5.393))
+	for q:float in SIDES:
+		_formed(altar,Vector3(q*.756,0,0),Vector2(.442,.653),.851,.661,.0,.0,stone)
+		altar.box(Vector3(.756*q,.093,0),Vector3(.568,.067,.664),champagne,0,false,.033)
+	_race(altar,Vector3(0,.837,0),2.69,.977,.079,nickel)
+	_race(altar,Vector3(0,.898,0),2.771,1.019,.047,cove)
+	_race(altar,Vector3(0,.959,0),2.842,1.047,.114,alabaster,true)
+	_book(altar,Vector3(0,1.058,.061),0,.0)
+	_wash(altar,Vector3(0,2.928,-.337),2.079,5.872)
+	g.spot(Vector3(0,4.798,-3.053),Vector3(0,1.151,-5.279),Color("fff2d9"),2.75,6.715,31.)
+
+
+func _vault(g,begin:float,end:float,drop:float,m):
+	var arch:=SurfaceTool.new()
+	arch.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r:=3.754-drop
+	var h:=1.659-drop
+	var run:=Vector3(0,0,end-begin)
+	for i in 80:
+		var a:=PI*(i/80.-.5)
+		var c:=PI*((i+1)/80.-.5)
+		var p:=Vector3(r*sin(a),3.596+h*cos(a),begin)
+		var q:=Vector3(r*sin(c),3.596+h*cos(c),begin)
+		var n:=Vector3(-h*sin(a),-r*cos(a),0).normalized()
+		var v:=Vector3(-h*sin(c),-r*cos(c),0).normalized()
+		_quad(arch,p,p+run,q+run,q,n,v)
+		if drop>.01:
+			_quad(arch,p,p-n*.089,q-v*.089,q,Vector3.FORWARD,Vector3.FORWARD)
+			_quad(arch,p+run,p+run-n*.089,q+run-v*.089,q+run,Vector3.BACK,Vector3.BACK)
+	arch.index()
+	g._place(arch.commit(),m,Basis.IDENTITY,Vector3.ZERO)
+
+func _fenestration(g,width:float,ranges:Array,height:=4.6):
+	# Clear laminated glass, an actual cut in the outer wall, and a narrow
+	# sill. All sizes measured along the incoming wall, facing local +Z.
+	const LOWER:=1.052
+	const HEAD:=3.521
+	const MID:=(LOWER+HEAD)*.5
+	var glass=tint(g,"glass","cbd7da",.149)
+	glass.albedo_color.a=.089
+	glass.metallic_specular=.116
+	var low:float=-width*.5
+	for r in ranges:
+		var a:float=r[0]
+		var c:float=r[1]
+		var w:=c-a
+		if a>low+.001:g.box(Vector3(.5*(a+low),height*.5,.081),Vector3(a-low,height,.162),stone,0,true)
+		low=c
+		var pane=g.group(Vector3((a+c)*.5,0,0))
+		pane.box(Vector3(0,LOWER*.5,.081),Vector3(w,LOWER,.162),stone,0,true)
+		pane.box(Vector3(0,(HEAD+height)*.5,.081),Vector3(w,height-HEAD,.162),stone,0,true)
+		pane.quad(Vector3(0,MID,.079),w,HEAD-LOWER,glass)
+		pane.collider(Vector3(0,MID,.079),Vector3(w,HEAD-LOWER,.083))
+		pane.box(Vector3(0,HEAD+.123,.177),Vector3(w+.233,.251,.283),alabaster,0,false,.052)
+		pane.box(Vector3(0,HEAD+.037,.317),Vector3(w+.137,.039,.043),champagne)
+		pane.box(Vector3(0,LOWER,.161),Vector3(w+.135,.084,.321),alabaster,0,false,.032)
+		pane.box(Vector3(0,LOWER-.061,.209),Vector3(w,.037,.064),pearl_light)
+		var count:=ceili(w/1.812)
+		for j in count+1:
+			var x:=w*(float(j)/count-.5)
+			pane.box(Vector3(x,MID,.104),Vector3(.063,HEAD-LOWER,.182),nickel)
+			pane.box(Vector3(x,MID,.186),Vector3(.026,HEAD-LOWER,.043),bronze)
+		for j in 5:
+			pane.block(Vector3(0,HEAD-.081-j*.064,.186),Vector3(w-.026,.031,.137),alabaster,Vector3(.303,0,0))
+	if low<width*.5:g.box(Vector3((width*.5+low)*.5,height*.5,.081),Vector3(width*.5-low,height,.162),stone,0,true)

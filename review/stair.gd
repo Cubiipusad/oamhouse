@@ -15,7 +15,10 @@ func walk_to(x,z):
 	for k in 274:
 		await physics_frame
 		var aim=Vector3(x,p.position.y,z)-p.position
-		for d in doors:d.update(1./60,p.position,watch)
+		for d in doors:
+			if watch and not d.target and d.distance(p.position)<1.75 and absf(aim.z)>1.6 and aim.z*(d.position.z-p.position.z)>0:
+				d.toggle(true)
+			d.update(1./60,p.position,watch)
 		if aim.length()<.122:return true
 		var a=aim.normalized()
 		p.velocity.x=a.x*4.79
@@ -66,9 +69,12 @@ func run():
 			print("Level check ",k," at ",p.position)
 	for d in doors:
 		watch=false
-		p.position=d.position+Vector3(-2.462,.04,0)
+		p.position=d.position+Vector3(0,.04,-1.58)
+		d.move(0)
+		d.target=false
+		d.toggle(false)
 		for i in 68:d.update(.022,p.position,false)
-		if await walk_to(-69.5,0):
+		if await walk_to(d.position.x,1.52):
 			stopped+=1
 			print("Guest gate failure ",d.name)
 		elif absf(d.to_local(p.position).z)<.29:stopped+=1

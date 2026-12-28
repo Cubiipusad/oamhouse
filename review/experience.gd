@@ -169,7 +169,7 @@ func booth():
 	await ticks(96)
 	check(desk.current_cue==1 and desk.customized and is_equal_approx(desk.levels[1],1.254),"restore previous mix")
 	h.choose("resetshow")
-	press(KEY_C)
+	press(KEY_V)
 	press(KEY_1)
 	await ticks(432)
 	check(desk.curtain_position<.005 and not desk.stage_image.get_shader_parameter("show_feed"),"drapes and display reset")

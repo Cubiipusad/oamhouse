@@ -660,6 +660,9 @@ func _bookshop(b):
 	for s in SIDES:
 		var side = b.group(v(s * 5.706, 0, 0), -s * HALF)
 		for j in 4:
+			if s<0 and j==3:
+				side.letters(v(-3.011,3.656,-.291),"Course library",.108,2.172)
+				continue
 			var x = s * (-3.949 + j * 2.32)
 			if s == -1 and j < 2:
 				Joinery.new()._relief(side, x, -0.29, 2.247, 0.741, 2.772)
@@ -668,7 +671,7 @@ func _bookshop(b):
 				side.box(v(x, 2.532, 0.061), v(2.306, 0.124, 0.536), "plaster")
 				side.box(v(x, 2.459, 0.275), v(2.208, 0.021, 0.031), "glow")
 		_luminous_bar(b, v(s * 4.423, 4.533, 0), 9.739, HALF, "plaster")
-		b.plant(v(s * 4.579, 0, 4.861), 1.741)
+		if s>0:b.plant(v(s * 4.579, 0, 4.861), 1.741)
 	# Double-sided island with readable faces in both directions.
 	for s in SIDES:
 		_display_stand(b.group(v(-2.87, 0, 1.389 + s * 0.155), 0 if s > 0 else PI), Vector3.ZERO, 3 + s)

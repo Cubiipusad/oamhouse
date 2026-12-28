@@ -1,5 +1,6 @@
 extends RefCounted
 ## Single source of truth for shells, access, signage, pocket map and routing.
+const Sites=preload("res://district.gd")
 const I=preload("res://interior.gd")
 const HALL=preload("res://rooms/halls_routes.gd")
 const LEVELS=[-10.8,0.0,6.52,11.92]
@@ -63,6 +64,8 @@ func _init():
 	for row in [["court",1,0,41],["entrance",1,0,23],["security",1,0,14],["reception",1,0,3.6],["atrium",1,0,-16.2],["gallery",2,0,-12],["train",0,0,7.6],["gardens",0,STOPS[3],-29],["goetheanum",0,STOPS[4],-49.28]]:
 		level_ids[row[1]].append(row[0])
 
+	Sites.install(self)
+
 func _add(id,lvl,p,yaw,side):
 	var size=I.size(id)
 	var tr=Transform3D(Basis(Vector3.UP,yaw),p)
@@ -82,17 +85,19 @@ static func lift_side(x:float):
 static func private(id):
 	if id.begins_with("stairs/"):return id in ["stairs/0","stairs/3"]
 	id=id.get_slice("/",0)
-	return id in ["board","office","atlas","apartment","sanctum","treasury","lounge","council","class1","class2","relations","training","meeting1","meeting2","office1","office2","files","storage","plant","data","assembly","gardens","train","goetheanum","guard"]
+	return Sites.is_private(id) or id in ["board","office","atlas","apartment","sanctum","treasury","lounge","council","class1","class2","relations","training","meeting1","meeting2","office1","office2","files","storage","plant","data","assembly","gardens","train","goetheanum","guard"]
 
 func location(p:Vector3):
-	if p.x< -72.07:return "stairs"
+	if p.x< -72.07 and p.x>=-88.05 and absf(p.z)<3.42:return "stairs"
+	if p.y>=6.3 and p.y<11.4 and p.x>=-42.31 and p.x<=-39.99 and p.z>=3.18 and p.z<13.78:return "foundation"
+	if p.y>=11.58 and p.y<16.6 and absf(p.x+45.45)<1.18 and p.z>28.99 and p.z<29.51:return "regalia"
 	if p.x>199:return "goetheanum" if p.z<3.21 else "train"
 	if p.x>118:return "gardens" if p.z<3.21 else "train"
 	if p.z>28.13 and absf(p.x)<29 and p.y>-.52 and p.y<4.7:return "court"
 	for id in rooms:
 		var r=rooms[id]
 		var v:Vector3=r.xf.inverse()*p
-		if v.y>-.24 and v.y<r.size.y+.1 and absf(v.x)<=r.size.x*.5+.12 and absf(v.z)<=r.size.z*.5+.14: return id
+		if v.y>-.24 and v.y<r.size.y+.1 and absf(v.x)<=r.size.x*.5+.12 and absf(v.z)<=r.size.z*.5+.14 and Sites.contains(id,p):return id
 	var lvl=near_level(p.y)
 	if lvl==0 and p.z>3: return "train"
 	if lvl in [1,2] and absf(p.x)<14.2 and p.z<=-9.6:
@@ -106,6 +111,7 @@ func location(p:Vector3):
 func floor_for(id):
 	if id.begins_with("stairs/"):return int(id.right(1))
 	id=id.get_slice("/",0)
+	if rooms.has(id):return rooms[id].level
 	for i in 4:
 		if id in level_ids[i]:return i
 	return 1
@@ -137,6 +143,7 @@ static func title(id):
 	if id=="stairs":return "West stair"
 	if id.begins_with("keynote/seat_"):return "Row "+id.get_slice("_",1)+"  ·  Seat "+id.get_slice("_",2)
 	if "/" in id:return SUITES[id.get_slice("/",0)][int(id.get_slice("/",1))][0]
+	if id in Sites.ROOMS:return Sites.ROOMS[id][0]
 	return TITLES.get(id,"West promenade" if id=="west" else "East promenade")
 
 func ports(level:int,side:int,from_x:float,to_x:float):

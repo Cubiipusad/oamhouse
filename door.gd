@@ -33,9 +33,9 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 	height=tall
 	title=room_name
 	access=restricted
-	locked=restricted and mode=="lock"
-	manual=kind in ["manual","lock"]
-	var opaque=manual or kind=="lift"
+	locked=restricted and mode in ["lock","checkpoint","hidden"]
+	manual=kind in ["manual","lock","checkpoint","hidden"]
+	var opaque=(manual and kind!="checkpoint") or kind=="lift"
 	if arched and manual:
 		satin_glass=Arch.finish()
 		privacy=.35 if mode=="lock" else .0
@@ -44,6 +44,12 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 		var g=Build.new()
 		add_child(g)
 		g.init(wide*.5,.1,tall)
+		if mode=="hidden":
+			_secret(g,side,width*.5,tall)
+			g.finish()
+			g.anchor_materials()
+			wings.append(g)
+			continue
 		if satin_glass:
 			Arch.leaf(g,side,width,tall,satin_glass)
 			g.finish()
@@ -75,6 +81,9 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 			g.box(Vector3(0,.184,0),Vector3(hw-.042,.143,.057),"chrome")
 			var rail=-side*(hw*.5-.061)
 			g.box(Vector3(rail,tall*.5,0),Vector3(.048,tall-.133,.094),"bronze")
+			if kind=="checkpoint":
+				for j in 5:g.box(Vector3(0,.483+j*.046,0),Vector3(hw-.137,.015,.035),"chrome")
+				g.box(Vector3(rail,tall*.5,0),Vector3(.016,tall-.087,.098),"glow")
 			if kind in ["gate","sensor"]:
 				for edge in [-1,1]:
 					g.box(Vector3(side*edge*(hw*.5-.137),tall*.5,0),Vector3(.061,tall-.203,.072),"chrome")
@@ -116,6 +125,42 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 	frame.finish()
 	move(0.0)
 	return self
+
+func _secret(g,s,w,h):
+	var bar=title=="Private study"
+	var surface="veneer" if bar else "stone"
+	g.box(Vector3(0,h*.5,0),Vector3(w-.007,h-.005,.109),surface,0,true,.004)
+	for y in [.14,h-.173]:
+		g.box(Vector3(0,y,0),Vector3(w-.005,.128,.163),"bronze",0,false,.017)
+		g.box(Vector3(0,y+.073,0),Vector3(w-.008,.019,.162),"brass")
+	for edge in [-1,1]:
+		g.box(Vector3(edge*(w*.5-.024),h*.5,0),Vector3(.041,h-.008,.144),"bronze")
+	if not bar:
+		# Return the fluted face on the retreat side and use a flush pair
+		# of champagne pulls. Both surfaces travel with the sliding panel.
+		for face in [-1,1]:
+			g.box(Vector3(0,h*.5,.061*face),Vector3(w-.114,h-.53,.012),"stone")
+			for j in 11:
+				g.box(Vector3(s*(w*.5-.102-j*.081),h*.5,.084*face),Vector3(.044,h-.585,.038),"ivory",0,false,.009)
+			g.box(Vector3(-s*(w*.5-.079),1.39,.096*face),Vector3(.056,.454,.039),"bronze",0,false,.011)
+			g.box(Vector3(-s*(w*.5-.079),1.39,.119*face),Vector3(.031,.416,.019),"brass",0,false,.008)
+		return
+	for j in 4:
+		var y=.353+j*.581
+		g.box(Vector3(0,y,.172),Vector3(w-.052,.054,.321),"oak",0,false,.008)
+		g.box(Vector3(0,y+.022,.333),Vector3(w-.057,.027,.029),"brass")
+		g.box(Vector3(0,y-.041,.169),Vector3(w-.08,.019,.026),"!ffdea4")
+		for i in 5:
+			var x=(i-2)*.163
+			var a=["#324a43","#95583a","#572f30","#3f5c5d"][(i+j)%4]
+			g.cyl(Vector3(x,y+.161,.169),.057,.269,a,false,16)
+			g.cyl(Vector3(x,y+.32,.169),.057,.058,a,false,16,.023)
+			g.cyl(Vector3(x,y+.393,.169),.022,.098,a,false,16)
+			g.cyl(Vector3(x,y+.447,.169),.026,.032,"brass",false,16)
+			g.cyl(Vector3(x,y+.152,.169),.058,.114,"ivory" if j%2 else "brass",false,16)
+		g.box(Vector3(0,y+.131,.284),Vector3(w-.061,.021,.017),"brass")
+	for edge in [-1,1]:
+		g.box(Vector3(edge*(w*.5-.031),h*.5,.16),Vector3(.037,h-.014,.343),"veneer")
 
 func distance(p):
 	var q=to_local(p)
@@ -171,11 +216,11 @@ func update(dt:float,p:Vector3,watch:bool):
 	if status.albedo_color!=c:
 		status.albedo_color=c
 		status.emission=c
-	if target and amount<1: move(amount+dt*(1.93 if mode=="gate" else 1.38))
-	elif not target and amount>0:move(amount-dt*1.38)
+	if target and amount<1: move(amount+dt*(1.93 if mode=="gate" else (.677 if mode=="hidden" else 1.38)))
+	elif not target and amount>0:move(amount-dt*(.622 if mode=="hidden" else 1.38))
 
 func toggle(watch:bool,lock_action=false):
-	if access and not watch:return "Watch card required"
+	if access and not watch:return "Ceremonial clearance required" if rank>0 else "Watch card required"
 	parked=false
 	finish_closing=false
 	open_age=0.0
@@ -193,8 +238,10 @@ func toggle(watch:bool,lock_action=false):
 	return title+("   ·   Opening" if target else "   ·   Closing")
 
 func hint(watch):
-	if access and not watch:return "Watch card required"
+	if access and not watch:return "Ceremonial clearance required" if rank>0 else "Watch card required"
 	if finish_closing:return "Step clear to close    /    "+title
+	if mode=="hidden":return "E    Slide panel" if not target else "E    Close panel"
+	if mode=="checkpoint":return ("Gate open" if target else "E    Scan Watch card")+"    /    "+title
 	if locked:return "E    Present card    /    "+title+"      L    Unlock"
 	var s="E    "+("Close" if target else "Open")+"    /    "+title
 	if mode=="lock":s+="       L    Lock"

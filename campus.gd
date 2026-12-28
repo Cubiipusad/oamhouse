@@ -17,6 +17,7 @@ var plan=P.new()
 var environment:Environment
 var show_reflections=true
 var theatre_fill:ReflectionProbe
+var relay_live=false
 var sun:DirectionalLight3D
 var skylight:DirectionalLight3D
 var outside
@@ -125,6 +126,11 @@ func _circulation():
 func _room(id):
 	var r=plan.rooms[id]
 	var b=_space(id,r.size.x,r.size.z,r.size.y,r.xf)
+	if r.get("annex",false):
+		preload("res://rooms/district_builder.gd").new().fit(self,b,id)
+		for leaf in b.get_meta("doors",[]):_internal(b,leaf,leaf[4],leaf.size()>5 and leaf[5])
+		b.finish()
+		return
 	I.build(b,id)
 	_louvers(b)
 	if id not in ["bookshop","tea"]:
@@ -425,26 +431,41 @@ func cull(p):
 	for stats in walk_stats:
 		var range_x=stats[2]
 		stats[0].visible=(p.x< -72. or near_level==stats[1] or stats[1]==2 and atr) and (absf(p.z)<=4.1 or (p.x>=range_x[0]-33.0 and p.x<=range_x[1]+33.0))
+	var linked=[]
+	for group in P.Sites.JOINED:
+		if current in group:linked=group
 	for key in plan.rooms:
 		var r=plan.rooms[key]
 		var q=r.xf.inverse()*p
 		var active=(absf(q.x)<r.size.x/2+9.0 and q.z>=-r.size.z*.5-1.35 and q.z<r.size.z*.5+13.0 and q.y> -1.85 and q.y<r.size.y+.32)
+		if r.get("annex",false):
+			active=absf(q.x)<r.size.x*.5+6.4 and absf(q.z)<r.size.z*.5+8.2 and q.y> -1.45 and q.y<r.size.y+.33
+			if key=="foundation":active=active or near_level==2 and absf(p.x+41.125)<13 and p.z>=-6. and p.z<=16.
+			if key=="information" and current in ["guard","court","entrance"]:active=true
+			if key=="coursepacks" and current=="atrium":active=true
 		if key in ["bookshop","tea"]:active=atr
 		if key=="guard":active=parts.entrance.visible
 		if key in ["office","atlas","apartment"] and suite:active=true
 		if key=="keynote":
-			active=active and (current==key or p.y<5.1 and p.z<3.6)
+			active=relay_live or active and (current==key or p.y<5.1 and p.z<3.6)
 		if current=="court":
 			if key=="lounge":active=true
 			if p.x>1.65 and key in ["relations","waiting2"]:active=true
 			if p.x< -1.65 and key=="waiting1":active=true
-		if current==key:active=true
+		if current==key or key in linked:active=true
 		parts[key].visible=active
 	parts.grounds.visible=parts.atrium.visible or (near_level>0 and p.z<=4.71 and p.x<72.)
-	parts.court.visible=(p.z> -9.78 and absf(p.x)<36 and near_level==1) or current in ["relations","lounge","waiting1","waiting2"]
+	parts.court.visible=(p.z> -9.78 and absf(p.x)<36 and near_level==1) or current in ["foundation","relations","lounge","waiting1","waiting2","winter","music","retiring","visiting","chapel","information"]
+	# Keep the visible side of the entrance and the two promenades in the
+	# camera frusta while Security Control is occupied.
+	if current=="operations":
+		for id in ["court","entrance","atrium","reception","grounds","guard","information","tea","bookshop"]:
+			parts[id].visible=true
+		for info in walk_stats:
+			if info[1]>0:info[0].visible=true
 	for door in doors:
 		var present=parts.has(door.area) and parts[door.area].visible
-		door.visible=present or (absf(p.y-door.position.y)<5.21 and door.position.distance_to(p)<72.0)
+		door.visible=current=="operations" or present or (absf(p.y-door.position.y)<5.21 and door.position.distance_to(p)<72.0)
 	for lift in lifts:lift.visible=absf(lift.position.x-p.x)<39.0
 	train.visible=p.y< -3.5 or (p.x>118 and p.z<14.97 and p.z>-28.441)
 	parts.station.visible=train.visible or current=="gardens"

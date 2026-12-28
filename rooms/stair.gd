@@ -61,6 +61,7 @@ func build(site,b):
 			b.box(V(center,ceiling-.046,z),V(depth*.742,.091,.214),"bronze",0,false,.022)
 			b.box(V(center,ceiling-.096,z),V(depth*.725,.014,.114),"glow")
 		b.light(V(center,h+2.987,0),Color(1,.945,.862),2.231,6.36)
+		if i in [3,7]:_checkpoint(site,b,h,i==7)
 		if i<8:_flight(b,h,TOPS[i+1],east)
 	b.box(V(-80.57,16.374,0),V(7.403,.397,2.83),"ivory",0,false,.147)
 	for z in [-1.123,1.123]:
@@ -69,7 +70,7 @@ func build(site,b):
 
 func _entrance(site,b,level,h):
 	var face=b.group(V(-72.317,h,0),-PI/2)
-	var gated=level in [0,3]
+	
 	face.box(V(0,3.948,-.02),V(6.679,1.381,.339),"stone",0,true)
 	face.letters(V(0,3.765,.153),"Level "+P.CODES[level]+"   /   "+P.NAMES[level],.176,5.09)
 	for s in [-1,1]:
@@ -79,10 +80,44 @@ func _entrance(site,b,level,h):
 		face.box(V(s*1.859,1.62,.121),V(.115,3.242,.117),"bronze")
 		face.box(V(s*1.821,1.62,.189),V(.024,3.186,.021),"glow")
 		face.downlight(V(s*2.356,4.224,.71),.099)
-	if gated:
-		var leaf=Door.new().install(site,V(-72.19,h,0),PI*.5,3.598,3.253,"gate","West stair   "+P.CODES[level],true)
-		leaf.area="stairs"
-		site.doors.append(leaf)
+
+# A steel and glass speed gate on the turn of the two restricted flights.
+# Split the landing across the path, not across the room door.
+func _checkpoint(site,b,h,up):
+	var at=V(-85.93,h,0)
+	var depth=.849
+	var pane=Rail.glass(b,Color(.737,.883,.905,.238))
+	for s in [-1,1]:
+		var half=b.group(at+V(s*1.366,0,0))
+		for y in [.107,1.142]:
+			half.box(Y*y,V(depth,.092,.326),"chrome",0,false,.031)
+		half.box(Y*.618,V(depth-.035,.99,.201),"bronze",0,true,.053)
+		for signum in [-1,1]:
+			half.box(V(0,.638,signum*.101),V(depth-.061,.976,.038),"stone",0,false,.013)
+			half.box(V(0,.18,signum*.132),V(depth-.116,.017,.012),"goldlight")
+		half.box(V(-.415*s,1.081,0),V(.135,2.132,.34),"chrome",0,true,.051)
+		half.box(V(-.415*s,2.093,0),V(.144,.076,.364),"glow",0,false,.031)
+		half.quad(Y*1.726,depth-.069,1.123,pane)
+		half.collider(Y*1.742,V(depth-.052,1.168,.06))
+		half.box(Y*2.286,V(depth,.042,.084),"bronze")
+		for k in [-1,1]:half.box(V(k*.411,1.735,0),V(.046,1.131,.08),"chrome")
+	# Full-height return prevents taking a diagonal shortcut from the last tread.
+	b.collider(at+V(2.858,1.599,0),V(2.391,3.195,.052))
+	b.quad(at+V(2.858,1.388,0),2.391,2.777,pane)
+	for x in [1.727,4.046]:b.box(at+V(x,1.395,0),V(.039,2.791,.049),"bronze")
+	b.box(at+V(2.9,2.784,0),V(2.38,.028,.041),"chrome")
+	var leaf=Door.new().install(site,at,0,1.842,2.066,"checkpoint","Level 2" if up else "Undercroft",true)
+	leaf.area="stairs"
+	site.doors.append(leaf)
+	for s in [-1,1]:
+		var signboard=b.group(at+V(s*1.371,0,-s*.259),PI if s>0 else 0)
+		signboard.box(Y*1.411,V(.637,.753,.085),"ink",0,false,.038)
+		signboard.box(Y*1.417,V(.612,.729,.091),"#30454a",0,false,.031)
+		signboard.letters(V(0,1.607,.049),"WATCH",.043,.486,"ivory",0,.248)
+		signboard.letters(V(0,1.422,.049),"02" if up else "B",.143,.483,"!ffe6a8")
+		signboard.letters(V(0,1.206,.049),"E    /    CARD",.036,.485,"!edfbff")
+		signboard.box(V(0,1.116,.05),V(.421,.02,.026),leaf.status)
+	b.light(at+V(0,2.643,.0),AMBER,.863,3.128)
 
 func _flight(b,low,high,out):
 	var dir=-1 if out else 1

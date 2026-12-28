@@ -1,268 +1,315 @@
 extends "res://rooms/ritual_form.gd"
-## L05 • Hall of the Foundation Stone, with the double-height H16 antechamber.
-## See Toepell, Der sich durchdringende Grundstein, figs. 3 & 6, for the
-## soldered 1913 object, as distinct from the interpenetrating drawing.
+## L05 • Hall of the Foundation Stone. The low gallery in the north is the
+## underside of the Watch level. The main auditorium opens out to 9.68 m.
+## Toepell, Der sich durchdringende Grundstein, figs. 3 & 6, records the
+## soldered 1913 copper object, as distinct from the interpenetrating drawing.
 const COPPER=preload("res://rooms/ritual_copper.gdshader")
-const CENTRE=Vector3(1.2,0,0)
-const RISE=.274
-const GALLERY=Vector3(-8.6625,0,-4.685)
-const HIGH=9.65
+const HIGH=9.68
 const LO=4.60
+const W=12.375
+const RISE=.548
+const SPAN=1.633
+const ROW=2.656
+const RAKING=.136
+const BACK=ROW-5.5*SPAN
 var copper:ShaderMaterial
-var caramel:StandardMaterial3D
+var ash:StandardMaterial3D
+var canvas:StandardMaterial3D
+var enamel:StandardMaterial3D
+var saddle:StandardMaterial3D
 
 func build(b,_id:String="foundation"):
 	_prepare_room(b)
 	copper=ShaderMaterial.new()
 	copper.shader=COPPER
-	caramel=tint(b,"fabric","b48368",.71)
-	_shell(b)
-	_gallery(b)
-	_linings(b)
-	var hall=b.group(CENTRE)
-	_room(hall)
-	_crown(hall)
-	_dais(hall,2.92,RISE,2,.493,rose,vellum)
-	_pedestal(hall.group(Vector3(0,RISE,0),-HALF))
-	_rostrum(hall.group(Vector3(1.017,RISE,-1.486),.999))
+	# The window controller supplies both the local dimmer and outdoor light.
+	glazings["reflected light • copper"]=copper
+	ash=tint(b,"fabric","bca58e",.734)
+	canvas=tint(b,"stone","d9c9b2",.422)
+	enamel=tint(b,"ivory","f8f0e2",.286)
+	saddle=tint(b,"brass","af6949",.189)
+	_envelope(b)
+	_balcony(b)
+	var wall=b.group(Vector3(0,0,10.),PI)
+	_front(wall)
+	_platform(wall)
+	_pedestal(b.group(Vector3(0,RISE,7.17),PI))
+	_rostrum(b.group(Vector3(2.947,RISE,6.927),-.117))
+	for side:float in [-1.,1.]:
+		_banks(b,side)
+		_sides(b.group(Vector3(W*side,0,0),-HALF*side),side)
+	_lantern(b)
 	finish(b)
 
-func _shell(b):
-	# Only the northwest 7.425 by 10.63 m bay cuts through the upper level.
-	# Each face of the void and the low ceiling terminates at the same edge.
-	b.box(Vector3(3.7125,LO+.08,0),Vector3(17.325,.16,20.),"plaster",0,true)
-	b.box(Vector3(-8.6625,LO+.08,5.315),Vector3(7.425,.16,9.37),"plaster",0,true)
-	b.box(GALLERY+Vector3.UP*(HIGH+.07),Vector3(7.425,.14,10.63),"plaster",0,true)
-	var wall=b.group(Vector3(0,0,-10))
-	_wall(wall,24.75,LO,-11.25,1.84,2.93)
-	_surround(wall.group(Vector3(-11.25,0,0)),1.84,2.93,satin,.12)
-	_wall(b.group(Vector3(0,0,10),PI),24.75,LO)
+func _envelope(b):
+	# A continuous low entrance lobby conceals the asymmetrical structural
+	# overhang. The room-facing return starts exactly over the last rows.
+	b.box(Vector3(0,LO+.089,-7.07),Vector3(2.*W,.178,5.86),"plaster",0,true)
+	b.box(Vector3(0,HIGH+.082,2.93),Vector3(2.*W,.164,14.14),"plaster",0,true)
+	var north=b.group(Vector3(0,0,-10))
+	_wall(north,W*2.,LO,-11.25,1.84,2.93)
+	_surround(north.group(Vector3(-11.25,0,0)),1.84,2.93,satin,.12)
+	_panels(north,22.521,LO,15,1.109)
+	_ledge(north,2.*W,LO)
 	for side:float in [-1.,1.]:
-		_wall(b.group(Vector3(side*12.375,0,0),-side*HALF),20.,LO)
-	for spec in [[0.,-5.315,0.,7.425],[3.7125,0.,-HALF,10.63],[0.,5.315,PI,7.425],[-3.7125,0.,HALF,10.63]]:
-		var upper=b.group(GALLERY+Vector3(spec[0],LO,spec[1]),spec[2])
-		_wall(upper,spec[3],HIGH-LO)
-		_panels(upper,spec[3],HIGH-LO,5 if spec[3]<8 else 7,0.,0.,0.,limestone)
-		_ledge(upper,spec[3],HIGH-LO,0.,0.,.617)
-		upper.box(Vector3(0,.121,.072),Vector3(spec[3],.25,.16),cream)
-		upper.box(Vector3(0,.233,.156),Vector3(spec[3],.023,.022),rose)
-		upper.box(Vector3(0,.273,.131),Vector3(spec[3],.053,.027),amber)
+		_wall(b.group(Vector3(W*side,0,-7.07),-side*HALF),5.86,LO)
+		_wall(b.group(Vector3(W*side,0,2.93),-side*HALF),14.14,HIGH)
+		var wing=north.group(Vector3(side*5.455,0,.069))
+		for j in 11:
+			wing.box(Vector3(0,1.417+j*.104,.046),Vector3(5.616,.061,.072),enamel,0,false,.019)
+		for x in [-2.942,2.942]:
+			wing.box(Vector3(x,1.927,.089),Vector3(.17,3.833,.123),enamel,0,false,.044)
+			wing.box(Vector3(x,1.927,.153),Vector3(.022,3.672,.018),satin)
+	north.box(Vector3(0,2.197,.151),Vector3(4.462,2.911,.184),enamel,0,false,.073)
+	north.letters(Vector3(0,2.261,.25),"FOUNDATION STONE",.164,3.955,bronze_dark,0.,.212)
+	north.box(Vector3(0,1.919,.244),Vector3(1.148,.014,.012),rose)
+	north.spot(Vector3(0,3.848,.896),Vector3(0,2.163,.26),Color("ffe8cd"),1.749,3.687,44)
 
-func _gallery(b):
-	# A cascade of hand-cut, asymmetrical glass vanes establishes the scale of
-	# the high bay and marks the turn from the public gallery into the hall.
-	var g=b.group(GALLERY)
-	var lens=_lamp(b,"ffe8c7",.614)
-	lens.metallic=.217
-	lens.roughness=.214
-	g.cyl(Vector3(0,HIGH-.059,0),2.784,.12,cream,false,96)
-	for r:float in [2.67,2.335,1.64,.817]:
-		g.ring(Vector3(0,HIGH-.131,0),r,.025,satin)
-		g.ring(Vector3(0,HIGH-.119,0),r-.074,.026,edge_light)
-	for band in 3:
-		var count:int=[12,21,33][band]
-		var r:float=[.78,1.605,2.31][band]
-		for i in count:
-			var t:=float(i)/count
-			var a:=t*TAU+band*.235
-			var y:=4.83+band*.71+.386*sin(a*2.+band*1.2)+.272*cos(a)
-			var p:=_circle(r,a,y)
-			var l:=.898+.276*cos(a*3.+band)
-			g.beam(p+Vector3.UP*l*.81,_circle(r,a,HIGH-.12),.0052,bronze_dark)
-			var prism=g.group(p,a+.55)
-			prism.cyl(Vector3(0,l*.828,0),.051,.14,rose,false,10,.027)
-			prism.cyl(Vector3(0,l*.395,0),.108,l*.761,lens,false,5,.047)
-			prism.cyl(Vector3(0,-l*.111,0),.007,l*.258,amber,false,5,.106)
-			prism.beam(Vector3(0,.009,.112),Vector3(0,l*.779,.047),.0061,satin)
-			prism.beam(Vector3(-.111,.012,.032),Vector3(-.046,l*.777,.014),.0061,edge_light)
-			prism.cyl(Vector3(0,.01,0),.111,.037,satin,false,5)
-	# The suspended fitting has a corresponding inset in the stone floor.
-	for r:float in [2.301,2.367,2.56]:
-		g.ring(Vector3(0,.002,0),r,.009,rose if r<2.4 else satin)
-	g.light(Vector3(0,6.314,0),Color("ffe5c0"),4.68,7.13)
-	g.light(Vector3(0,3.028,0),Color("fff1df"),2.553,6.602)
-	var west=b.group(Vector3(-12.375,0,-4.685),HALF)
-	_panels(west,10.63,LO,7,0,0,0,limestone)
-	for x:float in [-3.86,-2.92,2.92,3.86]:
-		west.box(Vector3(x,4.433,.128),Vector3(.113,8.866,.211),vellum,0,false,.049)
-		west.box(Vector3(x,4.433,.236),Vector3(.022,8.866,.018),satin)
-		west.box(Vector3(x+.066,4.433,.155),Vector3(.013,8.866,.053),hearth)
-	west.box(Vector3(0,3.969,.141),Vector3(4.775,7.93,.182),cream,0,false,.071)
-	for i in 12:
-		west.box(Vector3(0,3.575+i*.107,.239),Vector3(4.764,.045,.055),vellum)
-	west.logo(Vector3(0,2.359,.246),.823)
-	west.letters(Vector3(0,1.65,.242),"FOUNDATION STONE",.145,3.59,bronze_dark,0,.25)
-	west.spot(Vector3(0,4.38,1.311),Vector3(0,2.03,.25),Color("ffe9d0"),4.24,4.76,36)
-	var north=b.group(Vector3(-7.592,0,-10))
-	_panels(north,5.303,LO,4)
-	for i in 4:
-		var x:=(i-1.5)*1.27
-		north.box(Vector3(x,3.33,.103),Vector3(.022,5.85,.075),satin)
+func _balcony(b):
+	# The head of the hall is a fluted stone fascia, with light reflected
+	# across the angled upper panels and a continuous edge over the lobby.
+	var high=b.group(Vector3(0,LO,-4.14))
+	_wall(high,2.*W,HIGH-LO)
+	_panels(high,2.*W,HIGH-LO,15,0.,0.,0.,canvas)
+	_ledge(high,2.*W,HIGH-LO,0.,0.,.797)
+	high.box(Vector3(0,.244,.229),Vector3(2.*W,.498,.478),vellum,0,false,.076)
+	high.box(Vector3(0,.477,.419),Vector3(2.*W,.052,.126),satin)
+	high.box(Vector3(0,.524,.334),Vector3(2.*W,.052,.195),hearth)
+	for j in 13:
+		var x:=(j-6)*1.825
+		high.box(Vector3(x,2.267,.213),Vector3(.167,3.418,.262),enamel,0,false,.04)
+		high.box(Vector3(x,2.234,.349),Vector3(.041,3.349,.038),satin,0,false,.017)
+		_bend(high,Vector3(x,3.973,.344),.167,.904,.135,enamel)
+	for i in 7:
+		var x:=(i-3)*3.399
+		var p:=Vector3(x,4.443,-7.093)
+		b.box(p,Vector3(3.018,.252,4.648),vellum,0,false,.095)
+		b.box(p-Vector3.UP*.128,Vector3(2.963,.041,4.59),satin,0,false,.018)
+		b.box(p-Vector3.UP*.156,Vector3(2.866,.033,4.473),hearth,0,false,.015)
+		b.box(p-Vector3.UP*.218,Vector3(2.681,.134,4.309),enamel,0,false,.061)
+		for z:float in [-1.648,1.648]:
+			for s:float in [-1.,1.]:b.downlight(p+Vector3(.852*s,-.284,z),.072)
+		b.light(p-Vector3.UP*1.176,Color("ffeddb"),1.229,4.868)
+		if i%2==1:high.spot(Vector3(x,4.246,1.013),Vector3(x,1.274,.124),Color("fff2da"),2.823,5.179,37.)
 
-func _linings(b):
-	for side:float in [-1.,1.]:
-		var rear:=side>0
-		var w:=24.75 if rear else 17.325
-		var wall=b.group(Vector3(0 if rear else 3.7125,0,side*10.),PI if rear else 0.)
-		_panels(wall,w,LO,14 if rear else 10)
-		_ledge(wall,w,LO)
-		var n:=7 if rear else 5
-		var pitch:=w/n
-		for j in n:
-			var point=wall.group(Vector3(pitch*(j+.5-.5*n),0,0))
-			_lamp_bay(point,pitch,j%2==1)
-	var west=b.group(Vector3(-12.375,0,5.315),HALF)
-	_panels(west,9.37,LO,6)
-	_ledge(west,9.37,LO)
-	for j in 3:
-		_lamp_bay(west.group(Vector3((j-1)*3.123,0,0)),3.123,j!=1)
-	var east=b.group(Vector3(12.375,0,0),-HALF)
-	_panels(east,20,LO,12)
-	_ledge(east,20,LO)
-	for side:float in [-1.,1.]:
-		_lamp_bay(east.group(Vector3(7.571*side,0,0)),4.5,true)
-	_installation(east)
-
-func _lamp_bay(g,pitch:float,lit:bool):
-	for side:float in [-1.,1.]:
-		var x:=side*(pitch*.5-.071)
-		g.box(Vector3(x,1.962,.123),Vector3(.135,3.924,.12),cream,0,false,.022)
-		g.box(Vector3(x-side*.048,1.962,.186),Vector3(.012,3.924,.015),satin)
-		_bend(g,Vector3(x,3.923,.181),.137,.503,.088,cream)
-	if lit:
-		var span:=pitch-.573
-		g.box(Vector3(0,2.228,.092),Vector3(span,3.286,.054),opal,0,false,.026)
-		for n in 12:
-			g.box(Vector3(0,.511+.079*n,.165),Vector3(span+.25,.048,.153),vellum,0,false,.016)
-		for side:float in [-1.,1.]:
-			var x:=side*(.5*span+.027)
-			g.box(Vector3(x,2.212,.121),Vector3(.052,3.323,.072),satin)
-		g.box(Vector3(0,1.448,.145),Vector3(span+.23,.031,.061),hearth)
-		g.spot(Vector3(0,4.083,1.17),Vector3(0,1.739,.094),Color("ffebcf"),2.053,4.685,37)
-	else:
+func _sides(g,side:float):
+	var tall=g.group(Vector3(2.93*side,0,0))
+	_panels(tall,14.132,HIGH,8)
+	_ledge(tall,14.128,HIGH,0.,0.,.891)
+	for n in 4:
+		var f=tall.group(Vector3((n-1.5)*3.516,0,0))
+		f.box(Vector3(0,4.88,.102),Vector3(2.631,6.115,.065),opal,0,false,.027)
+		for i in 14:
+			f.box(Vector3(0,.493+.093*i,.131),Vector3(2.725,.047,.137),enamel,0,false,.021)
 		for s:float in [-1.,1.]:
-			var x:=s*.088
-			g.cyl(Vector3(x,2.452,.225),.055,1.593,satin,false,12)
-			g.cyl(Vector3(x,2.517,.23),.058,1.317,edge_light,false,12)
-			for y:float in [1.695,3.222]:
-				g.box(Vector3(x,y,.135),Vector3(.059,.044,.172),satin)
-		g.spot(Vector3(0,3.872,.753),Vector3(0,2.22,.182),Color("ffeacd"),1.536,3.791,42)
+			f.box(Vector3(1.351*s,4.871,.109),Vector3(.059,6.267,.09),satin,0,false,.021)
+			f.box(Vector3(1.673*s,4.148,.229),Vector3(.165,8.296,.347),vellum,0,false,.052)
+			_bend(f,Vector3(1.673*s,8.296,.401),.173,1.178,.181,enamel)
+			f.box(Vector3(1.562*s,4.054,.214),Vector3(.019,8.107,.144),amber)
+		for row in [[1.776,satin],[7.978,enamel],[8.049,satin]]:
+			f.box(Vector3(0,row[0],.131),Vector3(2.812,.061,.13),row[1])
+		f.spot(Vector3(0,7.767,1.133),Vector3(0,3.647,.153),Color("ffedcf"),2.969,6.465,26)
+		f.light(Vector3(0,3.517,1.576),Color("fff2e4"),1.46,5.097)
+	var low=g.group(Vector3(-7.07*side,0,0))
+	_panels(low,5.829,LO,4)
+	_ledge(low,5.83,LO)
+	for s:float in [-1.,1.]:
+		low.cyl(Vector3(s*1.224,2.163,.176),.071,1.271,satin)
+		low.cyl(Vector3(s*1.224,2.163,.176),.074,1.166,edge_light)
+		for y:float in [1.547,2.784]:low.box(Vector3(s*1.224,y,.087),Vector3(.096,.049,.175),satin)
+
+func _front(g):
+	# Real south glazing each side of the emblem wall. The metal reveal has
+	# a full-depth sill and narrow transoms, with clear glass between.
+	g.box(Vector3(0,HIGH*.5,-.079),Vector3(16.72,HIGH,.158),vellum,0,true)
+	_ledge(g,W*2.,HIGH,0.,0.,.866)
+	for side:float in [-1.,1.]:
+		var x:=9.89*side
+		g.box(Vector3(x,.6,-.079),Vector3(3.06,1.2,.158),vellum,0,true)
+		g.box(Vector3(x,8.935,-.079),Vector3(3.06,1.49,.158),vellum,0,true)
+		g.box(Vector3(side*11.8975,HIGH*.5,-.079),Vector3(.955,HIGH,.158),vellum,0,true)
+		g.quad(Vector3(x,4.695,-.029),3.06,6.99,"glass")
+		g.collider(Vector3(x,4.695,-.029),Vector3(3.06,6.99,.076))
+		for s:float in [-1.,1.]:
+			g.box(Vector3(x+s*1.518,4.695,.004),Vector3(.087,7.231,.241),nickel)
+			g.box(Vector3(x+s*1.611,4.161,.052),Vector3(.133,8.322,.336),enamel)
+			g.box(Vector3(x+s*1.236,4.695,.016),Vector3(.038,6.999,.148),satin)
+		for y:float in [1.232,3.029,7.202,8.134]:
+			g.box(Vector3(x,y,.034),Vector3(3.042,.071,.174),nickel)
+		g.box(Vector3(x,1.154,.063),Vector3(3.263,.127,.395),enamel)
+		g.box(Vector3(x,4.658,.049),Vector3(.061,7.005,.15),nickel)
+		# Wings of pale stone step behind the bright copper-edged folds.
+		for j in 4:
+			var xx:=side*(5.357+.714*j)
+			g.box(Vector3(xx,4.057,.274),Vector3(.691,8.116,.563),vellum,side*.173,false,.051)
+			g.box(Vector3(xx-side*.296,4.053,.579),Vector3(.047,8.106,.074),satin)
+		g.light(Vector3(x,4.86,1.937),Color("cbe2ed"),2.183,7.326)
+	_installation(g)
 
 func _installation(g):
-	# The copper lining is an architectural relief of five folded leaves on
-	# either side. Concealed light grazes the face of each successive fold.
+	# A scaled version of the original fluted OAM elevation and disc. The
+	# high crest leaves the foundation stone visible against unbroken light.
 	for side:float in [-1.,1.]:
 		for i in 6:
 			var x:=side*(.377+i*.802)
 			var r:=.22+.057*i
 			var a:=side*(.471-.054*i)
-			var y:=1.99
-			g.box(Vector3(x,y,r),Vector3(.921,3.978,.089),opal if i%2==0 else cream,a,false,.023)
-			var fin=g.group(Vector3(x,y,r),a)
-			fin.box(Vector3(side*.412,0,.068),Vector3(.097,3.974,.059),rose,0,false,.018)
-			fin.box(Vector3(side*.361,0,.073),Vector3(.014,3.97,.033),hearth)
-		g.spot(Vector3(side*2.16,3.979,1.776),Vector3(side*2.14,1.94,.377),Color("ffead0"),3.085,4.451,41)
-	g.box(Vector3(0,.576,.752),Vector3(10.02,1.152,1.401),vellum,0,true,.133)
+			g.box(Vector3(x,4.187,r),Vector3(.921,8.368,.089),opal if i%2==0 else enamel,a,false,.023)
+			var fin=g.group(Vector3(x,4.187,r),a)
+			fin.box(Vector3(side*.412,0,.068),Vector3(.097,8.366,.059),saddle,0,false,.018)
+			fin.box(Vector3(side*.361,0,.073),Vector3(.014,8.362,.033),hearth)
+		g.spot(Vector3(side*2.167,8.265,2.109),Vector3(side*2.14,3.066,.377),Color("ffead0"),4.648,7.879,28)
+	g.box(Vector3(0,1.026,.531),Vector3(10.02,1.361,1.014),vellum,0,true,.097)
 	for j in 8:
-		g.box(Vector3(0,.299+j*.081,1.456),Vector3(9.724,.046,.06),cream)
-	g.box(Vector3(0,1.124,.747),Vector3(10.094,.057,1.516),rose,0,false,.027)
-	g.box(Vector3(0,1.19,.747),Vector3(10.136,.083,1.527),cream,0,false,.039)
-	g.box(Vector3(0,1.089,1.483),Vector3(9.853,.024,.022),hearth)
-	# A single raised, house-supplied mark with an opaque backing, fixed to the spine.
-	var seal=g.group(Vector3(0,2.611,.452))
-	for row in [[.315,1.079,.293,cream],[.468,1.061,.028,satin],[.497,1.006,.079,opal]]:
-		seal._place(g._tube(84,1.0),row[3],Basis(Vector3.RIGHT,HALF).scaled_local(Vector3(row[1],row[2],row[1])),Vector3(0,0,row[0]))
-	seal.logo(Vector3(0,0,.538),1.176)
-	g.spot(Vector3(0,3.873,2.24),Vector3(0,2.414,.989),Color("fff3de"),3.58,3.76,34)
+		g.box(Vector3(0,.858+j*.081,1.038),Vector3(9.724,.046,.06),enamel)
+	g.box(Vector3(0,1.676,.536),Vector3(10.094,.057,1.067),saddle,0,false,.027)
+	g.box(Vector3(0,1.744,.536),Vector3(10.136,.083,1.109),enamel,0,false,.039)
+	g.box(Vector3(0,1.641,1.057),Vector3(9.853,.024,.022),hearth)
+	var seal=g.group(Vector3(0,4.927,.413))
+	for row in [[.315,1.788,.339,enamel],[.496,1.732,.086,satin],[.568,1.655,.081,opal]]:
+		seal._place(g._tube(104,1.0),row[3],Basis(Vector3.RIGHT,HALF).scaled_local(Vector3(row[1],row[2],row[1])),Vector3(0,0,row[0]))
+	seal.logo(Vector3(0,0,.616),1.946)
+	g.spot(Vector3(0,7.869,3.203),Vector3(0,4.751,.989),Color("fff3de"),5.783,6.12,34)
 
-func _room(g):
-	# Clear north/south and east/west aisles, with a second set of diagonal
-	# aisles between banks. No risers at the rows, for unimpeded standing.
-	g.cyl(Vector3(0,.002,0),7.822,.006,tint(g,"carpet","ded5c9",.778),false,144)
-	g.cyl(Vector3(0,.006,0),4.916,.006,"tile",false,144)
-	for radius:float in [4.145,4.207,4.91,7.802,7.863]:
-		g.ring(Vector3(0,.008,0),radius,.009,rose if radius<5. else satin)
-	for i in 8:
-		var a:=TAU*(i+.5)/8.
-		_stalls(g,5.489,a,1.021,3,cashmere,cream,rose)
-		_stalls(g,6.954,a,.967,4,hide,cream,satin)
-		for row in [[.083,.155,bronze_dark,7.448],[.328,.362,vellum,7.577],[.522,.033,rose,7.601],[.566,.052,cream,7.622]]:
-			g.arc(Vector3(0,row[0],0),7.39,row[3],row[1],a-.277,a+.277,row[2])
-		_bench_back(g,a)
-		var loc:=_circle(5.78,a,3.367)
-		g.light(loc,Color("fff1dd"),1.949,6.425)
-	g.light(Vector3(.533,3.357,.427),Color("ffead6"),2.462,6.86)
-	g.spot(Vector3(-1.006,3.791,-1.471),Vector3(0,1.537,0),Color("fff2da"),6.838,4.774,32).light_specular=.66
-	g.spot(Vector3(1.332,3.841,.943),Vector3(0,1.655,0),Color("ffdaac"),4.415,4.771,31).light_specular=.61
+func _platform(g):
+	g.box(Vector3(0,RISE*.5,2.068),Vector3(15.834,RISE,4.136),"tile",0,true,.029)
+	var run:=1.677
+	var pitch:=atan2(RISE,run)
+	for j in 4:
+		var h:=RISE*(4.-j)/4.
+		var w:=15.973+.221*j
+		var z:=4.136+run*(j+.5)*.25
+		g.box(Vector3(0,h*.5-.004,z),Vector3(w,h-.008,run*.25),vellum,0,false,.023)
+		g.box(Vector3(0,h-.029,z),Vector3(w+.008,.058,run*.25+.009),"tile",0,false,.018)
+		g.box(Vector3(0,h-.024,z+.214),Vector3(w-.043,.044,.024),satin)
+		g.box(Vector3(0,h-.081,z+.211),Vector3(w-.039,.021,.009),hearth)
+	g.collider(Vector3(0,RISE*.5-cos(pitch)*.073,4.136+run*.5-sin(pitch)*.073),Vector3(16.544,.146,Vector2(run,RISE).length()+.016),Vector3(pitch,0,0))
+	for z in [3.828,3.914]:g.box(Vector3(0,RISE+.001,z),Vector3(15.534,.004,.018),saddle)
+	for s:float in [-1.,1.]:
+		g.spot(Vector3(s*1.303,5.397,4.611),Vector3(0,1.761,2.717),Color("ffefdb"),6.761,6.19,24.).light_specular=.83
 
-func _bench_back(g,a:float):
-	for i in 5:
-		var t:=a+.112*(i-2)
-		g.collider(_circle(7.507,t,.29),Vector3(.848,.577,.191),Vector3(0,t,0))
+func _banks(b,s:float):
+	# A level 3.12 m processional path between two raked seating banks.
+	# Parallel stepped aisles on both sides of each bank lead down to the
+	# cross-aisle and up from the entrance. All collision pitches <= .325.
+	var deck=tint(b,"carpet","d0c7b8",.863)
+	var mid:=6.152*s
+	for j in 6:
+		var z:=ROW-SPAN*j
+		var y:=.014+j*RAKING
+		var h:=y+.019
+		b.box(Vector3(mid,y-h*.5,z),Vector3(6.896,h,SPAN),deck,0,true)
+		b.box(Vector3(mid,y-.036,z+SPAN*.5),Vector3(6.902,.062,.024),satin)
+		for k in 7:
+			var x:=mid+.955*(k-3)
+			_stall(b,Vector3(x,y,z),0.,cashmere if j%2==0 else hide,enamel,satin)
+		# The back rail conceals the stepped upstands under the chairs.
+		b.box(Vector3(mid,y+.191,z-.421),Vector3(6.865,.389,.083),canvas,0,false,.039)
+		b.box(Vector3(mid,y+.387,z-.421),Vector3(6.887,.033,.097),satin,0,false,.016)
+	var height:=.014+5.*RAKING
+	for x:float in [2.131,10.181]:
+		for j in 6:
+			var z:=ROW-SPAN*j
+			var y:=.014+j*RAKING
+			b.box(Vector3(x*s,(y-.016)*.5,z),Vector3(1.142,y+.016,SPAN),vellum)
+			b.box(Vector3(x*s,y-.017,z),Vector3(1.144,.037,SPAN),enamel)
+			if j==0:continue
+			b.box(Vector3(x*s,y-.023,z-SPAN*.5+.021),Vector3(1.134,.032,.051),satin)
+			b.box(Vector3(x*s,y-.069,z-SPAN*.5+.003),Vector3(1.06,.018,.013),hearth)
+			b.box(Vector3(x*s,y-.038,z+SPAN*.5),Vector3(1.142,.024,.015),satin)
+			for q:float in [-1.,1.]:
+				b.box(Vector3(x*s+q*.398,y-.076,z+SPAN*.5),Vector3(.289,.016,.019),edge_light)
+		var slope:=atan2(RAKING,SPAN)
+		var run:=5.*SPAN
+		b.collider(Vector3(x*s,(height+.014)*.5-.08*cos(slope),ROW-.5*run-.08*sin(slope)),Vector3(1.15,.16,Vector2(run,height-.014).length()+.012),Vector3(slope,0,0))
+		b.collider(Vector3(x*s,height-.079,BACK+SPAN*.25),Vector3(1.151,.158,SPAN*.5+.015))
+		var rise:=height
+		var climb:=2.153
+		var rot:=atan2(rise,climb)
+		for j in 5:
+			var z:=BACK-climb*(j+.5)/5.
+			var y:=rise*(5-j)/5.
+			b.box(Vector3(x*s,y*.5,z),Vector3(1.149,y,.43),vellum)
+			b.box(Vector3(x*s,y-.022,z),Vector3(1.153,.044,.433),enamel,0,false,.011)
+			b.box(Vector3(x*s,y-.052,z-.219),Vector3(1.137,.016,.021),hearth)
+		b.collider(Vector3(x*s,rise*.5-.064*cos(rot),BACK-climb*.5+.064*sin(rot)),Vector3(1.151,.128,Vector2(climb,rise).length()+.012),Vector3(-rot,0,0))
+	# Solid fascias finish the raked banks against the reception lobby.
+	b.box(Vector3(mid,.754,BACK-.119),Vector3(6.93,1.503,.251),vellum,0,true,.068)
+	for k in 8:
+		b.box(Vector3(mid,.314+k*.094,BACK-.244),Vector3(6.667,.041,.079),enamel,0,false,.018)
+	b.box(Vector3(mid,1.477,BACK-.116),Vector3(6.972,.046,.311),satin,0,false,.021)
+	b.box(Vector3(mid,1.529,BACK-.116),Vector3(6.986,.077,.347),enamel,0,false,.032)
+	for x:float in [1.438,1.496]:
+		b.box(Vector3(s*x,.002,-2.027),Vector3(.016,.005,12.472),satin)
+	b.box(Vector3(s*1.467,.002,-8.273),Vector3(.079,.005,.051),satin)
 
-func _crown(g):
-	# Layered, stepped reflector. The overhead profile is shallow and does
-	# not intrude into the level above. Every shadow gap has a return.
-	for row in [[.034,1.976,4.485,.216,cream],[1.989,2.044,4.358,.156,rose],[2.059,2.147,4.447,.258,edge_light],[2.16,2.266,4.342,.184,satin],[2.27,3.601,4.468,.252,vellum],[3.599,3.719,4.369,.231,rose],[3.789,3.859,4.52,.128,hearth],[3.87,4.322,4.402,.373,cream],[4.242,4.314,4.216,.051,satin],[4.387,5.849,4.518,.137,cream]]:
-		g.arc(Vector3(0,row[2],0),row[0],row[1],row[3],0,TAU,row[4])
-	g.cyl(Vector3(0,4.399,0),.739,.097,opal,false,84)
-	g.ring(Vector3(0,4.357,0),.74,.028,rose)
-	for i in 20:
-		var t:=TAU*i/20
-		g.downlight(_circle(3.237,t,4.339),.085)
-		if i%2==0:g.downlight(_circle(1.65,t,4.374),.079)
-	for i in 8:
-		var a:=(i+.5)*TAU/8.
-		for j in 5:g.downlight(_circle(5.753,a+.118*(j-2),4.444),.073)
-	g.ring(Vector3(0,4.413,0),5.918,.046,hearth)
-	g.ring(Vector3(0,4.423,0),6.018,.052,rose)
+func _lantern(b):
+	# Graduated, multifaceted soffits carry broad diffusers. No secondary
+	# circular auditorium remains around the processional floor.
+	for side:float in [-1.,1.]:
+		for j in 4:
+			var x:=side*(1.233+2.457*j)
+			var y:=9.391-.223*j
+			var height:=HIGH-y+.047
+			b.box(Vector3(x,y+height*.5,2.951),Vector3(2.328,height,14.054),enamel,0,false,.113)
+			b.box(Vector3(x-side*1.033,y+.019,2.948),Vector3(.171,.059,13.954),satin,0,false,.024)
+			b.box(Vector3(x-side*1.039,y-.021,2.948),Vector3(.086,.031,13.923),edge_light)
+			for n in 7:
+				b.downlight(Vector3(x,y,1.932*n-2.918),.108)
+		for z in [-1.83,3.839,7.476]:
+			b.light(Vector3(side*5.858,5.949,z),Color("fff0dc"),4.263,9.06)
+	# Suspended, faceted luminous bars over the centre of the lecture floor.
+	for j in 5:
+		var z:=-2.703+j*2.452
+		var y:=7.991+.178*j
+		var length:=7.258+1.167*j
+		for s:float in [-1.,1.]:
+			var x:=s*(length*.5-.769)
+			b.beam(Vector3(x,y,z),Vector3(x,9.66,z),.013,satin)
+		var span=b.group(Vector3(0,y,z))
+		_race(span,Vector3(0,.166,0),length,.561,.073,satin)
+		_race(span,Vector3(0,.047,0),length-.061,.513,.174,opal)
+		_race(span,Vector3(0,-.064,0),length,.569,.061,satin)
+		_race(span,Vector3(0,-.099,0),length-.164,.446,.041,edge_light)
+	b.light(Vector3(0,4.686,2.453),Color("fff4e5"),2.976,8.972)
+	b.light(Vector3(0,6.263,-1.686),Color("fff0d6"),3.013,8.913)
 
 func _pedestal(g):
-	# The oval stand is in three pieces: turned stone shoe, a copper-ribbed
-	# waisted shaft and a slim velvet bed with individual saddles.
-	g.collider(Vector3(0,.523,0),Vector3(1.517,1.064,.796))
-	g.shade(Vector3.ZERO,1.936,1.152)
-	_ellipse(g,1.066,.622,.047,.094,bronze_dark)
-	_ellipse(g,1.063,.619,.107,.034,rose)
-	_ellipse(g,1.012,.579,.156,.074,vellum)
-	_ellipse(g,.933,.534,.199,.03,hearth)
-	var curve=[]
-	for i in 25:
-		var t:=i/24.
-		var weight:=pow(absf(2.*t-1.),2.317)
-		curve.append([.564+.284*weight,.921-.708*t,.305+.173*weight])
-	_turned(g,curve,opal,84)
-	for i in 20:
-		var a:=TAU*i/20.
-		var odd:=i%2==1
-		for j in 12:
-			var u:Array=curve[j*2]
-			var v:Array=curve[j*2+2]
-			g.beam(Vector3(u[0]*sin(a),u[1],u[2]*cos(a)),Vector3(v[0]*sin(a),v[1],v[2]*cos(a)),.0086 if odd else .0141,rose)
-	_ellipse(g,.876,.481,.917,.044,rose)
-	_ellipse(g,.893,.51,.947,.022,amber)
-	_ellipse(g,.949,.56,.991,.077,vellum)
-	_ellipse(g,.948,.559,1.043,.029,rose)
-	_ellipse(g,.866,.489,1.061,.016,tint(g,"fabric","453830",.744))
-	_ellipse(g,.691,.346,1.076,.017,bronze_dark)
-	# The transverse face plane lies slightly off the pedestal's centre.
-	# Radii are circumradii, hence total length ~.9695 m along the common axis.
+	# A luminous oval drum, champagne-metal lip and two discrete copper
+	# cradles. Each cup supports the low vertex and the two adjacent faces.
+	g.collider(Vector3(0,.565,0),Vector3(1.847,1.131,.908))
+	g.shade(Vector3.ZERO,2.349,1.274)
+	for row in [[1.161,.651,.052,.104,bronze_dark],[1.146,.636,.121,.037,satin],
+			[1.09,.593,.172,.074,enamel],[.939,.51,.22,.028,hearth]]:
+		_ellipse(g,row[0],row[1],row[2],row[3],row[4])
+	_turned(g,[[1.032,1.062,.57],[.937,.994,.506],[.853,.889,.454],[.773,.463,.407],[.795,.331,.421],[.914,.231,.509]],opal,112)
+	for i in 6:
+		var rx:=.794+.008*i
+		_turned(g,[[rx,.343-.017*i,.428+.005*i],[rx-.006,.337-.017*i,.424+.005*i]],satin)
+	for row in [[1.027,.549,1.051,.036,hearth],[1.099,.604,1.083,.041,saddle],
+			[1.118,.615,1.14,.077,enamel],[1.069,.591,1.185,.021,satin],[.993,.533,1.208,.029,slate]]:
+		_ellipse(g,row[0],row[1],row[2],row[3],row[4])
+	for i in 2:
+		var r:=.888-.047*i
+		_turned(g,[[r,1.224,r*.51],[r+.009,1.224,(r+.009)*.51]],satin)
 	var ratio:=sqrt((5.+2.*sqrt(5.))/15.)
-	var seam:=Vector3(-(.34-.27)*ratio,1.431,0.)
+	var seam:=Vector3(-(.34-.27)*ratio,1.636,0.)
 	for s:float in [-1.,1.]:
 		var radius:=.34 if s>0 else .27
 		var p:=seam+Vector3.RIGHT*(s*ratio*radius)
 		_dodecahedron(g,p,s,radius,ratio)
-		var centre:=p.x-s*.18759247*radius
-		var delta:=p.y-.98224695*radius-1.084
-		g.cyl(Vector3(centre,1.084+.5*delta,0),.067,delta,rose,false,24,.042)
-		g.cyl(Vector3(centre,1.087+delta,0),.051,.018,bronze_dark,false,24)
+		var x:=p.x-s*.18759247*radius
+		var delta:=p.y-.98224695*radius-1.224
+		g.cyl(Vector3(x,1.235,0),radius*.586,.026,saddle,false,56,radius*.495)
+		g.cyl(Vector3(x,1.254,0),radius*.461,.017,satin,false,56)
+		g.cyl(Vector3(x,1.239+.5*delta,0),.083,delta-.031,saddle,false,36,.034)
+		g.cyl(Vector3(x,1.226+delta,0),.038,.013,bronze_dark,false,24)
 		for j:float in [-1.,1.]:
 			var corner:=p+Vector3(s*.18759247,-.79465447,j*.57735027)*radius
-			var base:=Vector3(corner.x,1.084,corner.z)
-			g.beam(base,corner,.013,satin)
-			g.ball(corner,Vector3.ONE*.033,bronze_dark)
-	g.collider(Vector3(0,1.34,0),Vector3(1.035,.582,.557))
+			var base:=Vector3(x,1.254,.041*j)
+			g.beam(base,corner,.011,satin)
+			g.ball(corner,Vector3.ONE*.029,bronze_dark)
+	g.collider(Vector3(0,1.53,0),Vector3(1.035,.582,.557))
 
 func _dodecahedron(g,p:Vector3,sign_x:float,r:float,k:float):
 	# Four regular rings perpendicular to the common axis. Their relative
@@ -308,16 +355,24 @@ func _facet(g,points,centre:Vector3):
 		var edge:=xf.basis*(n+((a+c)*.5-mid).normalized()*.475).normalized()
 		_quad(bevel,xf*a,xf*aa,xf*cc,xf*c,edge,edge)
 
+
 func _rostrum(g):
-	g.shade(Vector3.ZERO,.738,.605)
-	g.collider(Vector3(0,.52,0),Vector3(.59,1.042,.476))
-	_ellipse(g,.404,.28,.026,.052,bronze_dark,48)
-	_ellipse(g,.399,.277,.063,.022,rose,48)
-	_turned(g,[[.381,1.029,.239],[.361,.996,.231],[.23,.791,.127],[.175,.511,.115],[.222,.189,.151],[.368,.072,.234]],cream,56)
+	g.shade(Vector3.ZERO,1.192,.788)
+	g.collider(Vector3(0,.558,0),Vector3(.962,1.113,.587))
+	for row in [[.621,.372,.043,.084,bronze_dark],[.611,.369,.097,.032,satin],[.583,.345,.128,.033,enamel],[.546,.321,.156,.026,hearth]]:
+		_ellipse(g,row[0],row[1],row[2],row[3],row[4],64)
+	_turned(g,[[.538,1.057,.284],[.498,.986,.259],[.412,.791,.214],[.381,.511,.198],[.392,.297,.209],[.483,.166,.276]],vellum,68)
 	for s:float in [-1.,1.]:
-		g.beam(Vector3(s*.178,.074,-.13),Vector3(s*.108,.512,-.094),.013,rose)
-		g.beam(Vector3(s*.108,.512,-.094),Vector3(s*.222,1.017,-.176),.013,rose)
-	_ellipse(g,.417,.276,1.041,.037,rose,56)
-	_ellipse(g,.408,.27,1.072,.027,slate,56)
-	_microphone(g,Vector3(-.244,1.088,-.109),.343,true)
-	_tablet(g,Vector3(.039,1.087,.05),0.)
+		var wing=g.group(Vector3(.389*s,0,0))
+		wing.block(Vector3(.036*s,.548,.016),Vector3(.081,.799,.321),satin,Vector3(-.037,0,.187*s))
+		wing.block(Vector3(.068*s,.553,.016),Vector3(.051,.797,.285),enamel,Vector3(-.037,0,.187*s))
+		wing.block(Vector3(.091*s,.558,.017),Vector3(.027,.796,.059),edge_light,Vector3(-.037,0,.187*s))
+	for i in 9:
+		var y:=.388+i*.048
+		g.box(Vector3(0,y,-.203),Vector3(.571,.021,.061),enamel,0,false,.01)
+	g.logo(Vector3(0,.852,-.238),.189,PI)
+	for row in [[.561,.337,1.038,.051,satin],[.595,.349,1.079,.047,enamel],[.583,.336,1.109,.019,hearth],[.622,.372,1.136,.046,bronze_dark],[.61,.359,1.166,.024,slate]]:
+		_ellipse(g,row[0],row[1],row[2],row[3],row[4],64)
+	for s:float in [-1.,1.]:
+		_microphone(g,Vector3(s*.336,1.181,-.167),-s*.511,true)
+	_tablet(g,Vector3(0,1.178,.083),0.)

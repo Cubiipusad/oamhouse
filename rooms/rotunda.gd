@@ -25,13 +25,12 @@ func entry(b):
 	for side in [-1,1]:
 		var q=b.group(Vector3(side*7,0,23.1),-side*PI/2)
 		q.h=6.71
-		I.wall(q,10.36,"stone",3.6 if side>0 else 0.)
+		I.wall(q,10.36,"stone",3.6)
 		if side>0:
 			q.letters(Vector3(0,3.953,.002),"Security office",.178,3.8)
 			q.plant(Vector3(3.57,0,.83),1.968)
 		else:
-			q.art(Vector3(.3,2.54,.034),3.996,1.784,0,1)
-			q.sofa(Vector3(.32,0,.79),3.6)
+			q.letters(Vector3(0,3.953,.002),"Visitor information",.178,4.146)
 			q.plant(Vector3(-3.57,0,.83),2.05)
 		for a in [-1,1]:
 			q.spot(Vector3(a*1.18,5.3,1),Vector3(a*.96,2.4,.08),PEARL,5.6,5,27)
@@ -61,7 +60,7 @@ func entry(b):
 	for s in [-1,1]:
 		b.box(Vector3(s*2.033,2.016,18.1),Vector3(.118,4.032,.274),"bronze")
 		b.box(Vector3(s*2.038,2.009,18.251),Vector3(.033,4.009,.044),"brass")
-		# Floor-mounted card readers stand just outside the clear passage.
+		# Floor-mounted presence sensors stand just outside the clear passage.
 		b.box(Vector3(s*1.734,.038,18.866),Vector3(.356,.076,.42),"bronze",0,false,.03)
 		b.box(Vector3(s*1.734,.358,18.866),Vector3(.177,.59,.205),"chrome",0,true,.054)
 		b.box(Vector3(s*1.734,.626,18.866),Vector3(.241,.058,.3),"brass",0,false,.027)
@@ -100,7 +99,7 @@ func entry(b):
 		g.box(Y*3.76,Vector3(3.438,.028,.099),"glow")
 		g.light(Y*3.11,PEARL,1.17,4.39)
 	b.box(Vector3(0,3.634,9.75),Vector3(3.82,.671,.259),"navy",0,true)
-	b.letters(Vector3(0,3.701,9.882),"Access check",.068,2.512,"sign_light")
+	b.letters(Vector3(0,3.701,9.882),"Security scan",.068,2.512,"sign_light")
 	D.circle(b,Z*13.764,1.179)
 	for s in [-1,1]:b.box(Vector3(2.96*s,3.122,9.599),Vector3(.679,6.244,.16),"stone",0,true)
 	b.box(Vector3(0,5.051,9.55),Vector3(6.1,2.519,.24),"stone",0,true)

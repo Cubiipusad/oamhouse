@@ -6,6 +6,7 @@ var results=[]
 var cursor=0
 var scroll=0
 var tab_pos=1.
+var view_index=0
 const LIMIT=11
 const ALIAS={
 	"office":"weard principal executive","waiting1":"west reception","waiting2":"east reception",
@@ -14,10 +15,15 @@ const ALIAS={
 	"guard":"security check","tea":"tea coffee cafe espresso","ceremony":"lodge misraim",
 	"atlas":"world earth hologram","train":"rail gardens station","apartment":"bedroom",
 	"files":"records terminal","goetheanum":"dornach garden line","data":"servers",
-	"sanctum":"lodge","treasury":"finance","lounge":"dining bar"
+	"sanctum":"lodge","treasury":"finance","lounge":"dining bar",
+	"checkroom":"checkroom cloakroom coat luggage", "cinema":"films movies", "readyroom":"speaker green room",
+	"coursepacks":"course packs textbooks", "information":"help desk", "operations":"watch control",
+	"staffhub":"staff communications", "foundation":"stone ceremonial clearance", "well":"purification"
+
 }
 
 func reset_search():
+	view_index=0
 	typing=false
 	query=""
 	cursor=0
@@ -25,25 +31,50 @@ func reset_search():
 	results.clear()
 	nav=""
 
+func _listed(id):
+	var group=id.get_slice("/",0)
+	return group=="stairs" or group in game.site.plan.level_ids[game.site.plan.floor_for(group)]
+
+func _ranked(id):
+	var room=game.site.plan.rooms.get(id.get_slice("/",0),{})
+	return room.get("access","")=="rank"
+
+func _match_text(value):
+	return value.strip_edges().to_lower().replace("é","e").replace("’","").replace("'","").replace("-"," ")
+
 func _find():
 	cursor=0
 	scroll=0
+	view_index=0
 	nav=""
 	results.clear()
-	if query.strip_edges()=="":return
-	var needle=query.strip_edges().to_lower()
+	var needle=_match_text(query)
+	if needle=="":return
 	var matches=[]
-	for group in P.TITLES.keys()+["stairs"]:
+	# Floor listings are authoritative. A room can exist in the 3D scene
+	# without having a public tile, a label or a searchable destination.
+	var groups=["stairs"]
+	for level in game.site.plan.level_ids:groups.append_array(level)
+	for group in groups:
 		var all=[group] if group!="stairs" else []
 		for i in P.SUITES.get(group,[]).size():all.append(group+"/"+str(i))
 		for id in all:
-			var title=P.title(id).to_lower()
-			var rank=0 if title.begins_with(needle) else (1 if needle in title else 2)
-			if rank<2 or (id==group and needle in ALIAS.get(group,"")) or (group=="stairs" and needle in "stairs"):
-				matches.append([rank,id])
+			var title=_match_text(P.title(id))
+			var rank=0 if title==needle else 1 if title.begins_with(needle) else 2 if needle in title else 3
+			var extra=ALIAS.get(group,"") if id==group else ("stairs" if group=="stairs" else "")
+			if rank<3 or needle in extra:matches.append([rank,id])
 	matches.sort_custom(func(a,b):return a[0]<b[0] if a[0]!=b[0] else P.title(a[1])<P.title(b[1]))
 	for item in matches:results.append(item[1])
 	if results:plane=game.site.plan.floor_for(results[0])
+
+func select_view(id):
+	var index=int(id.right(1))
+	if index<0 or index>3 or plane==0:return false
+	view_index=index
+	nav=""
+	hover=""
+	typing=false
+	return true
 
 func entry(id):
 	return ("visit:" if "/" in id else "to:")+id
@@ -53,9 +84,12 @@ func search_key(event,k):
 		reset_search()
 		return true
 	if k==KEY_TAB:return false
+	if not typing and plane!=0 and k in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
+		return select_view("view:"+str(posmod(view_index+(1 if k==KEY_BRACKETRIGHT else -1),4)))
 	if k in [KEY_UP,KEY_DOWN]:
 		var seq=game.site.plan.level_ids[plane] if query.strip_edges()=="" else results
 		if seq.size()>0:
+			view_index=0
 			cursor=posmod((cursor if nav!="" or typing else (-1 if k==KEY_DOWN else 0))+(1 if k==KEY_DOWN else -1),seq.size())
 			hover=""
 			nav=entry(seq[cursor])
@@ -74,7 +108,7 @@ func search_key(event,k):
 		if k==KEY_SLASH or (k==KEY_F and event.ctrl_pressed):
 			typing=true
 			return true
-		if k in [KEY_M,KEY_P,KEY_R]:return false
+		if k in [KEY_M,KEY_N,KEY_P,KEY_R]:return false
 	if k==KEY_BACKSPACE:
 		query=query.left(-1)
 		_find()
@@ -91,9 +125,10 @@ func _room_rect(id):
 	if plan.rooms.has(id):
 		var r=plan.rooms[id]
 		var p=r.xf.origin
-		var d=Vector2(r.size.x,r.size.z)
-		if r.side==0:d=Vector2(d.y,d.x)
-		return Rect2(Vector2(p.x,p.z)-d*.5,d)
+		var b=r.xf.basis
+		# An entrance on a cross passage does not imply a quarter turn.
+		var size_xz=Vector2(absf(b.x.x)*r.size.x+absf(b.z.x)*r.size.z,absf(b.x.z)*r.size.x+absf(b.z.z)*r.size.z)
+		return Rect2(Vector2(p.x,p.z)-size_xz*.5,size_xz)
 	match id:
 		"court":return Rect2(-26.5,28.36,53,30)
 		"reception":return Rect2(-9.7,-9.7,19.4,19.4)
@@ -101,32 +136,37 @@ func _room_rect(id):
 		"security":return Rect2(-3.68,9.73,7.36,8.21)
 		"gallery","atrium":return Rect2(-14,-37,28,27.04)
 		"train":return Rect2(-61,3.18,122,11.26)
-		"gardens":return Rect2(67,-70,78,66)
-		"goetheanum":return Rect2(161,-113,58,91)
+		"gardens":return Rect2(P.STOPS[3]-21,-43,42,43)
+		"goetheanum":return Rect2(P.STOPS[4]-29,-117,58,95)
 	return Rect2()
 
-# Across floors the same labels sit inside the spaces they describe.
-# The train map is schematic. The house plan uses actual architectural coordinates.
 const SHORT={
 	"waiting1":"West waiting\nsalon","waiting2":"East waiting\nsalon","tea":"Atrium\ncafé",
 	"wardrobe":"Mirror\nroom","study":"Reading\nroom","library":"Library","class":"Public\nclassroom",
 	"keynote":"Keynote hall","ceremony":"Ceremonial\nhall","bookshop":"Bookshop",
-	"press":"Press\nbriefing","guard":"Security office","entrance":"Entrance",
+	"press":"Press\nbriefing","guard":"Security\noffice","entrance":"Entrance",
 	"meeting1":"Meeting\nroom I","meeting2":"Meeting\nroom II","office1":"Office I",
 	"office2":"Office II","class1":"Seminar\nroom I","class2":"Seminar\nroom II",
 	"training":"Staff\nbriefing","office":"WEARD’s\noffice","apartment":"Private\nresidence",
 	"atlas":"World\ntable","plant":"Plant & power","assembly":"Circular\nassembly","data":"Data\ncentre",
 	"storage":"Reserve\nstorage","treasury":"Treasury","sanctum":"Private\ntemple",
-	"council":"Council\nchamber","files":"File\narchive"
+	"council":"Council\nchamber","files":"File\narchive","commons":"Community\nrooms",
+	"cinema":"Member\ncinema","well":"Purification\nwell","visiting":"Visiting\nstaff",
+	"readyroom":"Speaker’s\nlounge","estates":"Head of\nestates","international":"International\nlinks",
+	"staffhub":"Staff\ncommunications","watchhall":"Watch\nceremonial hall","checkroom":"Visitor\nlockers",
+	"information":"Visitor\ninformation","dispatch":"Security\nsupport"
 }
+const BAY_KEY=["coursepacks","checkroom","information","security","dispatch","guard"]
+const FIELD=Rect2(49,219,1234,449)
+const VIEWS=["Full floor","West wing","Centre","East wing"]
+const MAP_INK=Color("354444")
+const PASSAGE=Color("ded9cc")
+const BOUND=Color("cbc6bb")
+const MAP_BG=Color("f0eee7")
+const RESTRICTED=Color("fcf8ef")
 var anchor=Vector2.ZERO
 var scale_plan=Vector2.ONE
 var rail_x=[0.,0.,0.,0.,0.]
-const MAP_INK=Color("354444")
-const PASSAGE=Color("e0dcd0")
-const BOUND=Color("cdc8bc")
-const MAP_BG=Color("f1efe8")
-const RESTRICTED=Color("fcf8ef")
 
 func _highlight():
 	var ref=hover if hover!="" else nav
@@ -134,9 +174,30 @@ func _highlight():
 	if query!="" and results.size()>0:return results[cursor]
 	return game.route.target
 
+func _layout_plan():
+	anchor=[Vector2(488,412),Vector2(591,369),Vector2(713,443),Vector2(713,429)][plane]
+	scale_plan=[Vector2(5.48,6.6),Vector2(6.08,4.05),Vector2(7.48,6.05),Vector2(7.48,6.61)][plane]
+	if view_index and plane!=0:
+		# Overlapping frames preserve context through each wing change.
+		var extent=[Rect2(),Rect2(-88,-37,88,74),Rect2(-37,-38,74,76),Rect2(0,-37,79,74)][view_index]
+		scale_plan=FIELD.size/extent.size
+		anchor=FIELD.position-extent.position*scale_plan
+	rail_x=[anchor.x-55*scale_plan.x,anchor.x,anchor.x+55*scale_plan.x,1038.,1199.]
+
+func _xy(p):
+	var out=anchor+p*scale_plan
+	# Only the long end of the theatre and arrival court use a compressed
+	# depth. Marks, doors, players and paths share this exact projection.
+	if not view_index and plane==1 and p.y>28.1:out.y-=(p.y-28.1)*1.67
+	return out
+
+func _project_rect(rect):
+	var p=_xy(rect.position)
+	return Rect2(p,_xy(rect.end)-p)
+
 func _project(p:Vector3):
-	var point=anchor+Vector2(p.x,p.z)*scale_plan
-	if plane==0 and p.z>3.1 or plane==0 and p.x>80:
+	var point=_xy(Vector2(p.x,p.z))
+	if plane==0 and (p.z>3.1 or p.x>80):
 		if p.x>76 or p.z>9.58:
 			point.y=579.
 			for k in range(1,5):
@@ -146,86 +207,229 @@ func _project(p:Vector3):
 			if p.x>118 and p.z<7.1:
 				point.y=636.
 				point.x=rail_x[4 if p.x>(P.STOPS[3]+P.STOPS[4])*.5 else 3]
-		else:
-			point.y=lerpf(anchor.y+3.1*scale_plan.y,579.,clampf(inverse_lerp(3.1,9.57,p.z),0.,1.))
+		else:point.y=lerpf(anchor.y+3.1*scale_plan.y,579.,clampf(inverse_lerp(3.1,9.57,p.z),0.,1.))
 	return point
 
+func _fill_rect(rect,c,r=0):
+	box(rect.position.x,rect.position.y,rect.size.x,rect.size.y,c,r)
+
 func _lift_mark(x,y,i):
-	box(x-13,y-10,26,20,SOFT,4)
-	draw_text(x,y+5,["A","B","C","D"][i],15,WHITE,font,.5)
+	if not FIELD.grow(-14.).has_point(Vector2(x,y)):return
+	box(x-12,y-9,24,18,SOFT,4)
+	draw_text(x,y+5,["A","B","C","D"][i],14,WHITE,font,.5)
+
+func _threshold(id):
+	var room=game.site.plan.rooms[id]
+	var rect=_room_rect(id)
+	var door=Vector2(room.door.x,room.door.z)
+	var diff=(door-rect.get_center()).abs()-rect.size*.5
+	var side=room.side==0 and absf(diff.x)<absf(diff.y)
+	var centre=_xy(door)
+	var size2=Vector2(4.6,clampf(room.width*scale_plan.y,7.,40.)) if side else Vector2(clampf(room.width*scale_plan.x,7.,48.),4.6)
+	return Rect2(centre-size2*.5,size2)
+
+func _notch(id):
+	# Actual lift wells and the curved reception take a corner of six rooms.
+	if id in ["international","commons","staffhub","well"]:
+		var west=id in ["international","commons"]
+		return Rect2(-72 if west else 65.04,-7.94,6.96,5.2)
+	if id in ["dispatch","checkroom"]:return Rect2(-10.72 if id=="checkroom" else 4.,7.8,6.72,2.92)
+	return Rect2()
+
+func _bay_label(id,mid,selected):
+	var i=BAY_KEY.find(id)
+	var bg=GLINT if selected else (GOLD if P.private(id) else TEAL)
+	var ink=DEEP if selected else WHITE
+	box(mid.x-10,mid.y-7.8,20,15.6,bg,4)
+	draw_text(mid.x,mid.y+4.8,"%02d"%(i+1),12,ink,number,.5)
+
+# Names are laid out over the final projected path. Keep dots and room
+# names separate even when a counter and its entrance are only metres apart.
+var _names=[]
+var _dots=[]
+var _segments=[]
+const LABEL_SHIFTS=[Vector2.ZERO,Vector2(0,-.38),Vector2(0,.38),Vector2(-.38,0),Vector2(.38,0),
+			Vector2(0,-.68),Vector2(0,.68),Vector2(-.68,0),Vector2(.68,0),
+			Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,
+			Vector2(-1,-1),Vector2(1,-1),Vector2(-1,1),Vector2(1,1)]
+var _widths={}
+
+func _label_width(text:String,px:int) -> float:
+	# Only static room titles use this cache. The address and directory
+	# search field are never stored here.
+	if not _widths.has(px):_widths[px]={}
+	var row:Dictionary=_widths[px]
+	if not row.has(text):row[text]=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	return row[text]
+
+func _possible_box(area:Rect2,extent:Vector2):
+	if extent.x>area.size.x+.1 or extent.y>area.size.y+.1:return []
+	var centre=area.get_center()
+	if not _segments and (not _dots or _dots.size()==1 and not area.intersects(_dots[0])):return [centre,false]
+	var delta=(area.size-extent)*.5
+	var parts=[]
+	for line_bounds in _segments:
+		if area.intersects(line_bounds,true):parts.append(line_bounds)
+	var best=INF
+	var spot=Vector2.ZERO
+	var crossed=false
+	for axis in LABEL_SHIFTS:
+		var shift=axis*delta
+		var at=centre+shift
+		var label=Rect2(at-extent*.5,extent)
+		var blocked=false
+		for mark in _dots:
+			if label.intersects(mark):
+				blocked=true
+				break
+		if blocked:continue
+		var crossing=false
+		var outside=label.grow(2.1)
+		for leg in parts:
+			if outside.intersects(leg,true):
+				crossing=true
+				break
+		if not crossing and (axis==Vector2.ZERO or shift.length()<18.):return [at,false]
+		var rank=shift.length()+(1000. if crossing else 0.)
+		if rank<best:
+			best=rank
+			spot=at
+			crossed=crossing
+	return [] if is_inf(best) else [spot,crossed]
+
+func _room_letters(id,area,tone,detail,fill):
+	var d=area.size
+	var title=SHORT.get(id,P.title(id))
+	var rotated=d.y>59 and (d.x<48 or id in ["cloister","sunwalk","winter","music"])
+	if rotated:
+		d=Vector2(d.y,d.x)
+		if d.x>85:title=title.replace("\n"," ")
+	var preferred=18 if d.x>=119. else (16 if d.x>75. else 15)
+	if id=="reception":preferred=17
+	var words=title.split("\n")
+	var best=[]
+	var rank=_ranked(id) and d.x>155.
+	var subtitle="Ceremonial clearance" if rank else ""
+	for px in range(preferred,11,-1):
+		var width=0.
+		for word in words:width=maxf(width,_label_width(word,px))
+		if rank:width=maxf(width,_label_width(subtitle,13))
+		var text_size=Vector2(width,px*(.98+1.09*(words.size()-1))+(21. if rank else 0.))
+		if rotated:text_size=Vector2(text_size.y,text_size.x)
+		var gap=(area.size-text_size)*.34
+		var mx=clampf(gap.x,1.85,8.5)
+		var my=clampf(gap.y,.15,6.)
+		var inset=area.grow_individual(-mx,-my,-mx,-my)
+		var place=_possible_box(inset,text_size)
+		if not place:continue
+		if not best or not place[1]:
+			best=[place[0],place[1],px,width]
+		if not place[1] or px<best[2]-1:break
+	# Very small occupied cells retain the position symbol. Current room
+	# and destination are also given in full above and below the plan.
+	if not best:return false
+	var mid=best[0]
+	var size_px=best[2]
+	var y=-(words.size()-1)*size_px*.56+size_px*.34-(10.5 if rank else 0.)
+	if rotated:draw_set_transform((origin+mid).round(),-PI*.5)
+	for word in words:
+		var w=_label_width(word,size_px)
+		var at=(Vector2.ZERO if rotated else origin+mid)+Vector2(-w*.5,y)
+		if best[1]:draw_string_outline(font,at.round(),word,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px,3,fill)
+		draw_string(font,at.round(),word,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px,tone)
+		y+=size_px*1.11
+	if rotated:draw_set_transform(Vector2.ZERO)
+	if rank:
+		if best[1]:
+			var x=mid.x-_label_width(subtitle,13)*.5
+			draw_string_outline(font,(origin+Vector2(x,mid.y+15)).round(),subtitle,HORIZONTAL_ALIGNMENT_LEFT,-1,13,3,fill)
+		draw_text(mid.x,mid.y+15,subtitle,13,GLINT if tone==WHITE else GOLD,font,.5)
+	if detail and not rotated and area.end.x>mid.x+best[3]*.5+19:chev(area.end.x-11,mid.y,tone,1.,3.7)
+	return true
+
+func _labels():
+	for label in _names:
+		if label.size()==3:
+			var p=_possible_box(label[1],Vector2(20,minf(16.,label[1].size.y)))
+			if p:_bay_label(label[0],p[0],label[2])
+		else:_room_letters(label[0],label[1],label[2],label[3],label[4])
 
 func _room(id,selected):
 	var plan=game.site.plan
 	var item=_room_rect(id)
-	var mid=anchor+item.get_center()*scale_plan
-	var d=item.size*scale_plan-Vector2(4,3)
-	var is_detail=P.SUITES.has(id)
-	var c=SOFT
+	var raw=_project_rect(item)
+	var rect=raw.intersection(FIELD).grow(-1.55)
+	if rect.size.x<14 or rect.size.y<11:return
+	var mid=rect.get_center()
+	var d=rect.size
+	var pt=rect.position
 	var group=selected==id
-	var accessed=P.private(id)
 	var here=game.where==id
-	var door=plan.rooms.get(id)
-	var r=5
-	if id=="reception":
-		d.x-=5.
-		d.y+=.3
-		r=34
-	var pt=mid-d*.5
-	var f=zone(pt.x,pt.y,d.x,d.y,entry(id),false)
-	var fill=RESTRICTED if accessed else WHITE
-	if here:fill=Color("e0eeec")
-	if group:fill=DEEP
+	var restricted=P.private(id)
+	var fill=DEEP if group else (Color("dbece8") if here else RESTRICTED if restricted else WHITE)
 	var tone=WHITE if group else (TEAL if here else MAP_INK)
+	var rim=TEAL if group or here else BOUND
+	var r=mini(34,int(minf(d.x,d.y)*.5)) if id=="reception" else 4
 	box(pt.x,pt.y,d.x,d.y,fill,r)
-	edge(pt.x,pt.y,d.x,d.y,TEAL if group or here else BOUND,r)
+	edge(pt.x,pt.y,d.x,d.y,rim,r)
 	if group:edge(pt.x-1,pt.y-1,d.x+2,d.y+2,TEAL,r)
-	if door:
-		var at=anchor+Vector2(door.door.x,door.door.z)*scale_plan
-		if door.side==0:box(at.x-2.42,at.y-8,5,16,TEAL if group else PASSAGE,2)
-		else:box(at.x-12,at.y-2,24,5,TEAL if group else PASSAGE,2)
-	if id in ["keynote","assembly","ceremony","gallery","atrium","lounge","treasury","relations","council","sanctum","court"]:
-		var accent=Color(1,1,1,.364) if group else Color("d9d4ca")
-		match id:
-			"gallery","atrium":
-				edge(pt.x+10,pt.y+10,d.x-20,d.y-20,accent,4)
+	var label=rect
+	var cut=_project_rect(_notch(id)).intersection(rect)
+	if cut.has_area():
+		var left=cut.get_center().x<mid.x
+		var north=cut.get_center().y<mid.y
+		var x=cut.end.x if left else cut.position.x
+		var y=cut.end.y if north else cut.position.y
+		_fill_rect(cut.grow(.25),MAP_BG)
+		line(x,cut.position.y,x,cut.end.y,rim)
+		line(cut.position.x,y,cut.end.x,y,rim)
+		var top=rect.position.y if not north else y
+		zone(pt.x,top,d.x,d.y-cut.size.y,entry(id),false)
+		zone(x if left else pt.x,cut.position.y,d.x-cut.size.x,cut.size.y,entry(id),false)
+		if d.y-cut.size.y>=30:label=Rect2(pt.x,top,d.x,d.y-cut.size.y)
+	else:zone(pt.x,pt.y,d.x,d.y,entry(id),false)
+	if plan.rooms.has(id):
+		var aperture=_threshold(id).intersection(FIELD)
+		_fill_rect(aperture,TEAL if group else PASSAGE,2)
+	var accent=Color(1,1,1,.31) if group else Color("ded9ce")
+	var whole=FIELD.encloses(raw)
+	match id:
+		"gallery","atrium":
+			if whole:
+				edge(pt.x+8,pt.y+8,d.x-16,d.y-16,accent,4)
 				for k in [-1,1]:
-					for j in 5:box(mid.x+k*(d.x*.5-20)-6,mid.y-10+j*5,12,1.6,accent,1)
-			"keynote":
-				mid.y=pt.y+52.
+					for j in 5:box(mid.x+k*(d.x*.5-18)-5,mid.y-10+j*5,10,1.6,accent,1)
+		"keynote":
+			if whole:
+				label=Rect2(pt.x,pt.y,d.x,91.)
 				for i in 7:
-					circle(mid.x,pt.y+d.y-40,85+12*i,accent,2.1,PI*1.199,PI*1.485)
-					circle(mid.x,pt.y+d.y-40,85+12*i,accent,2.1,PI*1.515,PI*1.801)
-				box(mid.x-76,pt.y+d.y-69,152,30,accent,5)
-				draw_text(mid.x,pt.y+d.y-49,"Stage",15,tone,number,.5)
-			"ceremony","lounge","treasury","relations","council","sanctum":
+					circle(mid.x,pt.y+d.y-36,78+12*i,accent,2.,PI*1.199,PI*1.485)
+					circle(mid.x,pt.y+d.y-36,78+12*i,accent,2.,PI*1.515,PI*1.801)
+				box(mid.x-76,pt.y+d.y-66,152,26,accent,5)
+				draw_text(mid.x,pt.y+d.y-48,"Stage",15,tone,number,.5)
+			else:
+				label=Rect2(pt.x,pt.y+d.y*.5-32,d.x,29.)
+				draw_text(mid.x,mid.y+16,"Seats and galleries",15,GLINT if group else SOFT,font,.5)
+		"ceremony","lounge","treasury","relations","council","sanctum","watchhall":
+			if d.x>115 and d.y>70:
 				for j in [-1,1]:
 					for k in 5:box(mid.x+j*(d.x*.5-10)-2,mid.y+(k-2)*d.y*.154,4,6,accent,1)
-			"assembly":circle(mid.x,mid.y,minf(d.x,d.y)*.427,accent,1.6)
-			"court":
+		"assembly":circle(mid.x,mid.y,minf(d.x,d.y)*.427,accent,1.6)
+		"court":
+			if d.y>=50 and d.x>=180:
 				for i in 3:
-					for j in [-1,1]:
-						dot(mid.x+j*(d.x*.5-23),pt.y+d.y*.23+i*32,8.3,accent)
-	var title=SHORT.get(id,P.title(id))
-	if id=="guard":
-		box(mid.x-3,mid.y-3,6,6,GOLD,3)
-		line(mid.x+6,mid.y,mid.x+36,mid.y,BOUND,1.4)
-		zone(mid.x+32,mid.y-19,144,38,entry(id),false)
-		icon(mid.x+50,mid.y,"lock",GOLD)
-		draw_text(mid.x+63,mid.y+5,title,16,TEAL if group else SOFT,font)
+					for j in [-1,1]:dot(mid.x+j*(d.x*.5-23),pt.y+d.y*(.225+i*.275),5.8,accent)
+	if plane==1 and view_index==0 and id in BAY_KEY:
+		_names.append([id,label,group])
 		return
-	var px=18 if d.x>=105. else (16 if d.x>66 else 14)
-	if id=="security":px=13
-	if id=="reception":px=17
-	var words=title.split("\n")
-	var y=mid.y-(words.size()-1)*px*.565+px*.34
-	var widest=0.
-	for word in words:
-		while font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>d.x-5 and px>12:px-=1
-		draw_text(mid.x,y,word,px,tone,font,.5)
-		widest=maxf(widest,font.get_string_size(word,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
-		y+=px*1.113
-	if accessed and d.y>76 and d.x>80:icon(pt.x+14,pt.y+12,"lock",GLINT if group else GOLD)
-	if is_detail and d.x>widest+31:chev(pt.x+d.x-10,mid.y,tone,1.,3.7)
+	if restricted and label.size.y>51 and d.x>58 and id not in ["winter","music"]:
+		var compact=label.size.y<72 and d.x<110
+		icon(mid.x if compact else label.position.x+11,label.position.y+10,"lock",GLINT if group else GOLD)
+		if compact:
+			label.position.y+=15.
+			label.size.y-=15.
+	if d.x<23 and d.y<54:return
+	_names.append([id,label,tone,P.SUITES.has(id),fill])
 
 func _rail_plan(picked):
 	for i in 5:
@@ -246,87 +450,166 @@ func _rail_plan(picked):
 	for k in 4:box(car_x-12+k*7,574,4.4,7,WHITE,1)
 	cap(1035,521,"Garden line",GOLD)
 	draw_text(1035,551,"Select a station for directions",16,SOFT)
-	draw_text(71,694,"Call the train with E. Once on board, press R to ride or walk to a desk to drive.",17,SOFT)
+	draw_text(71,701,"Call the train with E. On board, press R to ride or walk to a desk to drive.",17,SOFT)
+
+func _leg(a,b):
+	var delta=b-a
+	var lower=0.
+	var upper=1.
+	for k in 2:
+		if absf(delta[k])<.01:
+			if a[k]<FIELD.position[k] or a[k]>FIELD.end[k]:return
+		else:
+			var begin=(FIELD.position[k]-a[k])/delta[k]
+			var end=(FIELD.end[k]-a[k])/delta[k]
+			lower=maxf(lower,minf(begin,end))
+			upper=minf(upper,maxf(begin,end))
+	if lower>=upper:return
+	var first=a+delta*lower
+	var last=a+delta*upper
+	if first.distance_squared_to(last)<.006:return
+	_segments.append(Rect2(first,last-first).abs().grow(.6))
+	line(first.x,first.y,last.x,last.y,Color(.014,.49,.63,.92),3.08)
+
+func _shown_here():
+	return game.where in ["east","west","stairs"] or _listed(game.where)
 
 func _path():
 	var target=game.route.target
 	var here=house_level()
 	var trail=game.route.points
-	if here==plane and not game.site.train.aboard:
+	var applicable=target!="" and _listed(target)
+	if applicable and _shown_here() and here==plane and not game.site.train.aboard:
 		for i in range(1,trail.size()):
-			var q=_project(trail[i-1])
-			var r=_project(trail[i])
-			if q.distance_squared_to(r)>.06 and q.distance_to(r)<540:
-				line(q.x,q.y,r.x,r.y,Color(.071,.55,.675,.85),3.12)
-	if target!="" and game.site.plan.floor_for(target)==plane:
+			var p=trail[i-1]
+			var q=trail[i]
+			if absf(p.y-P.LEVELS[plane])>1.8 or absf(q.y-P.LEVELS[plane])>1.8:
+				if not (plane==1 and p.x>44 and p.z>=3.2) and not (plane==0 and p.x>118):continue
+			_leg(_project(p),_project(q))
+	if applicable and game.site.plan.floor_for(target)==plane:
 		var end=_project(game.site.plan.goal(target))
-		circle(end.x,end.y,7.1,TEAL,2.)
-		dot(end.x,end.y,3.7,TEAL)
-	if here==plane:
-		var pos=game.player.position
-		var m=_project(pos)
+		var room=_project_rect(_room_rect(target.get_slice("/",0))).intersection(FIELD)
+		# Tiny rooms use the dark destination tile itself as the route end.
+		# A second symbol would displace the name at normal window sizes.
+		var clear_name=not room.has_area() or room.size.x>224. or (room.size.x>105. and room.size.y>58.) or (room.size.y>102. and room.size.x>64.)
+		if clear_name and FIELD.grow(-7.5).has_point(end):
+			_dots.append(Rect2(end-Vector2(10,10),Vector2(20,20)))
+			dot(end.x,end.y,8.8,WHITE)
+			circle(end.x,end.y,7.,TEAL,2.)
+			dot(end.x,end.y,3.4,TEAL)
+	if here==plane and _shown_here():
+		var m=_project(game.player.position)
+		if not FIELD.grow(-12.).has_point(m):return
 		var look=game.player.rotation.y
 		var dir=Vector2(-sin(look),-cos(look))
 		var v=dir.orthogonal()
 		var a=origin+m
+		_dots.append(Rect2(m-Vector2(13.3,13.3),Vector2(26.6,26.6)).expand(m+dir*22.))
 		draw_colored_polygon(PackedVector2Array([a,a+dir*22.-v*11.,a+dir*22.+v*11.]),Color(.057,.531,.57,.379))
 		dot(m.x,m.y,9,WHITE)
 		dot(m.x,m.y,6.6,TEAL)
 		circle(m.x,m.y,12+sin(t*2.8)*1.7,Color(.04,.41,.48,.55),1.24)
 
+func _views(selection):
+	if plane!=0:
+		for i in VIEWS.size():
+			var x=54+i*118
+			var k="view:"+str(i)
+			var selected=view_index==i
+			var f=zone(x,173,113,38,k,false)
+			box(x,173,113,38,DEEP if selected else PAPER.lerp(WHITE,f),6)
+			if not selected:edge(x,173,113,38,LINE.lerp(TEAL,f),6)
+			draw_text(x+56.5,198,VIEWS[i],17,WHITE if selected else MAP_INK,font,.5)
+	else:
+		cap(66,197,"Service floor",SOFT)
+		icon(222,192,"lock",GOLD)
+		draw_text(238,198,"Watch access",15,GOLD,font)
+	if selection!="" and _listed(selection):
+		var x=1205
+		var title=P.title(selection)
+		var access="Ceremonial clearance" if _ranked(selection) else ("Watch access" if P.private(selection) else "")
+		if access:
+			var w=font.get_string_size(access,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+			draw_text(x,198,access,15,GOLD,font,1.)
+			icon(x-w-14,192,"lock",GOLD)
+			x-=w+43
+		draw_text(x,199,title,18,TEAL,font,1.,403)
+	var c=Vector2(1258,201)
+	line(c.x,c.y+6,c.x,c.y-7,SOFT,1.5)
+	line(c.x-4,c.y-2,c.x,c.y-8,SOFT,1.5)
+	line(c.x+4,c.y-2,c.x,c.y-8,SOFT,1.5)
+	draw_text(c.x,c.y-11,"N",13,SOFT,font,.5)
 
-func plan_view():
-	anchor=[Vector2(488,412),Vector2(579,349),Vector2(696,430),Vector2(696,454)][plane]
-	scale_plan=[Vector2(5.48,6.6),Vector2(6.16,3.62),Vector2(7.854,6.72),Vector2(7.934,7.22)][plane]
-	rail_x=[anchor.x-55*scale_plan.x,anchor.x,anchor.x+55*scale_plan.x,1038.,1199.]
-	var plan=game.site.plan
-	var selection=_highlight()
-	var body=selection.get_slice("/",0)
+func _bay_key(selection):
+	# Small ground-floor bays have a second, full-width target in free
+	# space beside the forecourt. Each references the same room ID.
+	cap(63,522,"Room key",GOLD,0.,13)
+	for i in BAY_KEY.size():
+		var id=BAY_KEY[i]
+		if not _listed(id):continue
+		var x=54+floori(i/3.)*180.
+		var y=532+(i%3)*40.
+		var on=selection==id
+		var f=zone(x,y,175,38,entry(id),false)
+		if on or f>.001:box(x,y,175,38,DEEP if on else WHITE,5)
+		_bay_label(id,Vector2(x+18,y+19),on)
+		draw_text(x+36,y+24,P.title(id),14,WHITE if on else MAP_INK,font,0.,138)
+
+func _plan_base(selection):
+	var hall=Rect2(-72,-3.15,157 if plane==1 else 144,6.3)
+	_fill_rect(_project_rect(hall).intersection(FIELD),PASSAGE,2)
+	var passages=[]
+	if plane==2:passages=[Rect2(-2.7,-10,5.4,8),Rect2(-42.25,3.12,2.25,10.75)]
+	if plane==1:passages=[Rect2(5,22,6,2),Rect2(-2,8,4,23)]
+	for r in passages:_fill_rect(_project_rect(r).intersection(FIELD),PASSAGE)
+	var stair_key="stairs/"+str(plane)
 	var x=anchor.x-72*scale_plan.x
 	var y=anchor.y
-	var a=scale_plan
-	var dx=157 if plane==1 else 144
-	box(35,165,1262,563,MAP_BG,6)
-	box(x,y-3.15*a.y,dx*a.x,6.3*a.y,PASSAGE,2)
-	if plane==2:box(anchor.x-2.7*a.x,y-10*a.y,5.4*a.x,8*a.y,PASSAGE)
-	if plane==1:
-		box(anchor.x+5*a.x,y+22*a.y,6*a.x,2*a.y,PASSAGE)
-		box(anchor.x-2*a.x,y+8*a.y,4*a.x,23*a.y,PASSAGE)
-	var stair_key="stairs/"+str(plane)
-	var from=x-50.
-	var active_stair=selection==stair_key
-	box(from,y-26,52,52,DEEP if active_stair else PAPER,4)
-	edge(from,y-26,52,52,BOUND,4)
-	zone(from-7,y-32,65,82,"visit:"+stair_key,false)
-	for i in 5:
-		var left=from+8+i*6
-		line(left,y+11-i*5,left+6,y+11-i*5,GLINT if active_stair else GOLD,2.)
-		if i<4:line(left+6,y+11-i*5,left+6,y+6-i*5,GLINT if active_stair else GOLD,2.)
-	draw_text(from+26,y+45,"Stairs",15,MAP_INK,font,.5)
-	var compass=Vector2(1252,206)
-	line(compass.x,compass.y+11,compass.x,compass.y-4,SOFT,1.5)
-	line(compass.x-4,compass.y+1,compass.x,compass.y-5,SOFT,1.5)
-	line(compass.x+4,compass.y+1,compass.x,compass.y-5,SOFT,1.5)
-	draw_text(compass.x,compass.y-11,"N",13,SOFT,font,.5)
+	var from=x-51.
+	if from>FIELD.position.x+2 and x<=FIELD.end.x:
+		var on=selection==stair_key
+		box(from,y-23,52,46,DEEP if on else PAPER,4)
+		edge(from,y-23,52,46,BOUND,4)
+		zone(from-4,y-25,55,76,"visit:"+stair_key,false)
+		for i in 5:
+			var left=from+10+i*6
+			line(left,y+10-i*5,left+6,y+10-i*5,GLINT if on else GOLD,2.)
+			if i<4:line(left+6,y+10-i*5,left+6,y+5-i*5,GLINT if on else GOLD,2.)
+		draw_text(from+26,y+41,"Stairs",14,MAP_INK,font,.5)
 	if plane==0:_rail_plan(selection)
-	for id in plan.level_ids[plane]:
+	for id in game.site.plan.level_ids[plane]:
 		if id in ["train","gardens","goetheanum"]:continue
-		_room(id,body)
+		_room(id,selection.get_slice("/",0))
 	for i in 4:
 		var lr=P.LIFTS[i]
-		_lift_mark(anchor.x+lr*a.x,anchor.y+P.lift_side(lr)*maxf(5.55*a.y,24),i)
+		_lift_mark(anchor.x+lr*scale_plan.x,anchor.y+P.lift_side(lr)*5.55*scale_plan.y,i)
+
+func _legend():
+	if plane==0:return
+	dot(69,697,5,TEAL)
+	draw_text(83,702,"You",16,SOFT)
+	box(144,689,18,17,SOFT,3)
+	draw_text(153,702,"A",13,WHITE,font,.5)
+	draw_text(174,702,"Lift",16,SOFT)
+	icon(246,696,"lock",GOLD)
+	draw_text(263,702,"Watch access",16,SOFT)
+	if plane==1 and view_index==0:_bay_key(_highlight().get_slice("/",0))
+	var floor_nav="Select a wing to enlarge" if view_index==0 else "Select Full floor for the whole level"
+	draw_text(1265,702,floor_nav,16,SOFT,light_font,1.)
+
+func plan_view():
+	_layout_plan()
+	var plan=game.site.plan
+	var selection=_highlight()
+	box(35,165,1262,563,MAP_BG,6)
+	_views(selection)
+	_names.clear()
+	_dots.clear()
+	_segments.clear()
+	_plan_base(selection)
 	_path()
-	if plane!=0:
-		dot(69,697,5,TEAL)
-		draw_text(83,702,"You",16,SOFT)
-		box(144,689,18,17,SOFT,3)
-		draw_text(153,702,"A",13,WHITE,font,.5)
-		draw_text(174,702,"Lift",16,SOFT)
-		icon(246,696,"lock",GOLD)
-		draw_text(263,702,"Watch access",16,SOFT)
-		if plane==1 and not hover.begins_with("to:") and not hover.begins_with("visit:"):
-			cap(210,218,"West wing",SOFT,.5,12)
-			cap(989,219,"East wing",SOFT,.5,12)
+	_labels()
+	_legend()
 	if query.strip_edges()!="":
 		var count=results.size()
 		var h=maxi(116,mini(count,LIMIT)*50+51)
@@ -347,21 +630,22 @@ func plan_view():
 				var level=plan.floor_for(id)
 				box(882,v,369,48,PALE if i==cursor or active(entry(id)) else WHITE.lerp(MIST,f),4)
 				draw_text(902,v+31,P.CODES[level],17,TEAL,number)
-				draw_text(944,v+31,name,18,INK,font,0.,257)
+				var group=id.get_slice("/",0)
+				var extra=P.title(group) if "/" in id and group!="stairs" else P.NAMES[level]
+				if _ranked(id):extra="Ceremonial clearance"
+				draw_text(944,v+21,name,17,INK,font,0.,257)
+				draw_text(944,v+39,extra,14,SOFT,light_font,0.,257)
 				if P.private(id):icon(1220,v+24,"lock",GOLD)
 			if count>LIMIT:
 				box(1254,146,3,50*LIMIT,MIST)
 				box(1254,146+(50*LIMIT*scroll/float(count)),3,(50*LIMIT*LIMIT)/float(count),GOLD)
-	else:
-		var s=hover.get_slice(":",1)
-		if s!="" and s not in ["stairs","lift"]:draw_text(68,204,P.title(s),18,TEAL,font,0.,287)
 
 func directory():
 	var w=page_size.x
 	draw_texture_rect(logo,Rect2(origin+Vector2(35,24),Vector2(34,38)),false,GOLD)
 	draw_text(87,55,"Directory",33,INK,light_face)
 	dot(285,44,4.25,TEAL)
-	draw_text(302,51,P.title(game.where),18,TEAL,font,0.,290)
+	draw_text(302,51,P.title(game.where) if _shown_here() else P.NAMES[house_level()],18,TEAL,font,0.,290)
 	if game.watch:
 		icon(689,43,"tick",TEAL)
 		draw_text(707,50,"Watch card active",17,SOFT,font)
@@ -395,7 +679,7 @@ func directory():
 	box(36+315*tab_pos,151,315,3,TEAL,2)
 	plan_view()
 	var path=game.route
-	if path.target=="":
+	if path.target=="" or not _listed(path.target):
 		draw_text(36,785,"Choose a room to light the way.",19,SOFT)
 	else:
 		dot(45,779,4.5,TEAL)

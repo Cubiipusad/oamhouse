@@ -8,6 +8,7 @@ const Audio=preload("res://acoustics.gd")
 const Displays=preload("res://information.gd")
 const Amenities=preload("res://amenities.gd")
 var services
+var facilities
 var benches={}
 var information
 signal building_ready
@@ -35,6 +36,8 @@ var chosen_seat=Vector3.INF:
 		if site and site.parts.has("keynote") and site.parts.keynote.has_meta("seat_lights"):
 			site.parts.keynote.get_meta("seat_lights").mark(value)
 var identity
+var visitors
+var ceremonial=true
 var show_device=false
 var automated=false
 
@@ -67,9 +70,15 @@ func _ready():
 	services=Amenities.new()
 	add_child(services)
 	services.attach(self)
+	facilities=preload("res://facilities.gd").new()
+	add_child(facilities)
+	facilities.attach(self)
 	if site.parts.wardrobe.has_meta("mirror"):
 		identity=site.parts.wardrobe.get_meta("mirror")
 		identity.bind(player,automated)
+	visitors=preload("res://visitors.gd").new()
+	add_child(visitors)
+	visitors.bind(self)
 	load_preferences()
 	_index_seats()
 	player.footfall.connect(_step)
@@ -145,6 +154,13 @@ func _input(event):
 		else:ui.open("help" if ui.page=="" else "")
 		return
 	if not focused:return
+	if k==KEY_N:
+		ui.open("" if ui.page=="visits" else "visits")
+		return
+	if k==KEY_Y and ui.page=="":
+		visitors.wave()
+		ui.alert("You waved",1.2)
+		return
 	if k in [KEY_M,KEY_TAB]:
 		ui.open("" if ui.page=="map" else "map")
 		return
@@ -181,16 +197,16 @@ func _input(event):
 	if k==KEY_SPACE:pending_jump=true
 	elif k==KEY_E:interact()
 	elif k==KEY_L and context=="door" and subject.mode=="lock":
-		ui.alert(subject.toggle(watch,true))
+		ui.alert(subject.toggle(_allowed(subject),true))
 		audio.play("click")
 
 func choose(id):
 	if id=="":return
 	audio.play("click")
 	if ui.page=="theatre" and ui.desk_action(id):return
-	if services.action(id):return
+	if facilities.action(id) or services.action(id):return
 	if ui.select(id):return
-	if id in ["close","help","map","phone"]:
+	if id in ["close","help","map","phone","visits"]:
 		ui.open("" if id=="close" else id)
 	elif id.begins_with("elev"):
 		var dest=int(id.right(1))
@@ -243,6 +259,12 @@ func choose(id):
 		site.sun.shadow_enabled=quality
 		site.skylight.shadow_enabled=quality
 		get_viewport().scaling_3d_scale=1.0 if quality else .84
+	elif id=="ceremonial":
+		if where in ["regalia","reserve","foundation"]:
+			ui.alert("Leave the inner rooms before changing clearance")
+			return
+		ceremonial=not ceremonial
+		ui.alert("Ceremonial clearance active" if ceremonial else "Standard Watch access")
 	elif id in ["guest","watch"]:
 		if id=="guest" and (P.private(where) or where in ["stairs","east","west"] and P.near_level(player.position.y) in [0,3] or in_watch_lift()):
 			ui.alert("Return to a public floor before switching cards")
@@ -306,10 +328,11 @@ func interact(point:bool=false):
 	# or the visitor may have turned to a neighbouring seat since the HUD tick.
 	_context(player.position)
 	match context:
+		"facility":facilities.use()
 		"identity":_change_model(1)
 		"door":
-			ui.alert(subject.toggle(watch),1.45)
-			audio.play("deny" if subject.access and not watch else "click")
+			ui.alert(subject.toggle(_allowed(subject)),1.45)
+			audio.play("deny" if subject.access and not _allowed(subject) else "click")
 		"lift":
 			if subject.phase=="idle":
 				if subject.cabin.to_local(player.position).z<.799:ui.alert("Step fully inside the lift")
@@ -355,6 +378,9 @@ func interact(point:bool=false):
 				chosen_seat=Vector3.INF
 				if route.target.begins_with("keynote/seat_"):route.set_destination("")
 			cooldown=0
+
+func _allowed(door):
+	return watch and (door.rank==0 or ceremonial)
 
 func _context(p):
 	context=""
@@ -450,8 +476,13 @@ func _context(p):
 		match site.check_phase:
 			"enter":ui.hint="Stand in the circle"
 			"seal":ui.hint="Doors closing"
-			"scan":ui.hint=("Watch card" if watch else "Visitor pass")+"    /    Verifying   "+str(mini(99,int(site.check_time/2.58*100)))+"%"
-			"open":ui.hint="Exit cleared" if site.check_dir<0 else ("Watch access   ·   Proceed" if watch else "Public access   ·   Proceed")
+			"scan":ui.hint="Security scan    /    "+str(mini(99,int(site.check_time/2.58*100)))+"%"
+			"open":ui.hint="Exit cleared" if site.check_dir<0 else "Scan complete   ·   Proceed"
+		return
+	var local_action=facilities.prompt(where,p)
+	if local_action!="":
+		context="facility"
+		ui.hint="E    "+local_action
 		return
 	var service=services.locate(where,p)
 	if service!="":
@@ -463,6 +494,7 @@ func _context(p):
 		if door.mode=="gate" and door.distance(p)<3.25:
 			ui.hint="Watch card verified" if watch else "Watch card required    ·    P    Device"
 			return
+		if door.mode=="hidden" and (not _allowed(door) or door.distance(p)>1.681):continue
 		if door.manual and door.distance(p)<2.33:
 			# Opposite arches can both be reachable. Prefer the one we
 			# are looking at, and let someone pass a parked pair quietly.
@@ -474,7 +506,7 @@ func _context(p):
 				subject=door
 	if subject:
 		context="door"
-		ui.hint=subject.hint(watch)
+		ui.hint=subject.hint(_allowed(subject))
 		return
 	if where=="files" and site.parts.files.has_meta("archive"):
 		var archive=site.parts.files.get_meta("archive")
@@ -532,6 +564,7 @@ func _index_seats():
 func _physics_process(dt):
 	if not loaded:return
 	services.tick(dt)
+	facilities.tick(dt)
 	var p=player.position
 	var can_move=focused and ui.page==""
 	var carry=false
@@ -555,13 +588,14 @@ func _physics_process(dt):
 	player.walk(dt,can_move and not site.train.driver,pending_jump,carry)
 	pending_jump=false
 	if identity:identity.tick(dt)
+	if visitors:visitors.tick(dt)
 	p=player.position
 	var gate_state=site.check_phase
 	if site.scan(dt,p,watch):audio.play("verify")
 	if gate_state!="scan" and site.check_phase=="scan":audio.play("sweep",1.0,-11.)
 	for door in site.doors:
 		if door.amount==0 and not door.target and door.position.distance_squared_to(p)>77:continue
-		door.update(dt,p,watch)
+		door.update(dt,p,_allowed(door))
 		if door.target!=door.sound_open:
 			door.sound_open=door.target
 			if door.distance(p)<5:audio.play("open",1.12 if door.target else .97)

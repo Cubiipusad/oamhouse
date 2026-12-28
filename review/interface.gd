@@ -112,6 +112,60 @@ func run():
 	await shot("gallery","seats")
 	for page in ["phone","climate","access","sound"]:await shot(page,"phone")
 	await shot("guide","help")
+	if want(["command","matrix","officelinks","cameras_live"]):
+		await pose("operations",Vector3(0,1.71,1.497),Vector3(0,2.261,-7.))
+		for i in 12:
+			h.facilities.tick(.12)
+			await process_frame
+		await shot("matrix")
+		await shot("command","command")
+		for i in 8:
+			if not want(["cameras_live"]):break
+			h.facilities.security.aim(1,i)
+			for j in 3:
+				h.facilities.tick(.161)
+				await process_frame
+			await shot("cameras_live","command")
+			DirAccess.rename_absolute(out.path_join("ui_cameras_live.png"),out.path_join("cam_%d.png"%i))
+		await pose("operations",Vector3(6.45,1.81,5.187),Vector3(.0,1.605,-3.92))
+		await shot("officelinks")
+	if want(["cinema","training_course","screen_live","relay_course","screen_seats"]):
+		await pose("cinema",Vector3(3.07,1.674,6.438),Vector3(0,2.361,-7.))
+		for i in 12:
+			h.facilities.tick(.12)
+			await process_frame
+		await shot("training_course")
+		await shot("cinema","cinema")
+		h.facilities.projector.action("live")
+		h.facilities.projector.action("dim")
+		for i in 19:
+			h.services.tick(.12)
+			h.facilities.tick(.12)
+			h.site.update_environment(.25,p.position)
+			await process_frame
+		await shot("screen_live","cinema")
+		await shot("relay_course")
+		var seat=h.site.parts.cinema.seats[6]
+		await pose("cinema",seat[0]+Vector3.UP*1.19,Vector3(0,2.361,-7.))
+		# A seated player's body remains on the floor, below the eye.
+		p.position.y=h.site.parts.cinema.to_global(seat[0]).y
+		p.eye.global_position=h.site.parts.cinema.to_global(seat[0]+Vector3.UP*1.19)
+		h.where=h.site.plan.location(p.position)
+		h.site.cull(p.position)
+		for j in 4:
+			h.services.tick(.12)
+			h.facilities.tick(.12)
+			await process_frame
+		await shot("screen_seats")
+		p.eye.position.y=1.661
+		h.facilities.projector.action("slides")
+		h.facilities.projector.action("dim")
+	if want(["welcome"]):
+		await pose("information",Vector3(-1.336,1.662,-.2),Vector3(-2.14,1.56,-2.645))
+		await shot("welcome","welcome")
+	if want(["course"]):
+		await pose("coursepacks",Vector3(-2.11,1.662,.1),Vector3(-2.14,1.563,-1.6))
+		await shot("course","course")
 	if want(["tea","tea-room"]):
 		await pose("tea",Vector3(0,1.67,4.45),Vector3(.548,1.49,-2.31))
 		await shot("tea-room")

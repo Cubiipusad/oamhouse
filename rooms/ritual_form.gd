@@ -16,7 +16,7 @@ var opal:StandardMaterial3D
 var slate:StandardMaterial3D
 var smoke:StandardMaterial3D
 
-func _prepare_room(b):
+func _prepare_room(b,make_floor:=true):
 	prepare(b)
 	rose=tint(b,"brass","cf8762",.276)
 	satin=tint(b,"brass","ddc6a2",.293)
@@ -36,7 +36,7 @@ func _prepare_room(b):
 	opal.emission_texture=opal.albedo_texture
 	opal.emission_energy_multiplier=.518
 	b.get_meta("hall_lamps").append([opal,.518])
-	b.box(Vector3(0,-.102,0),Vector3(b.w+.05,.204,b.d+.05),"tile",0,true)
+	if make_floor:b.box(Vector3(0,-.102,0),Vector3(b.w+.05,.204,b.d+.05),"tile",0,true)
 
 func _wall(g, width:float, height:float, door_x:float=0., opening:float=0., lintel:float=0., finish_mat="stone"):
 	if opening<=0.0:
@@ -124,32 +124,6 @@ func _turned(g,profile:Array,material,n:=96,hard:=false,start:=0.,span:=TAU):
 func _ellipse(g,rx:float,rz:float,y:float,h:float,material,n:=96):
 	_turned(g,[[.0001,y+.5*h,.0001],[rx,y+.5*h,rz],[rx,y-.5*h,rz],[.0001,y-.5*h,.0001]],material,n,true)
 
-func _dais(g,r:float,rise:float,qty:int,tread:float,metal,face):
-	# The continuous circular walk surface has a gentle slope up to a level
-	# platform. Small, full-width turned nosings conceal the change of pitch.
-	var run:=tread*qty
-	var outer:=r+run
-	var h:=rise/qty
-	for i in qty:
-		var rad:=outer-(i+.5)*tread
-		var y:=h*(i+1.)
-		g.cyl(Vector3(0,y-.5*h-.003,0),rad+tread*.5,h-.006,face,false,132)
-		g.cyl(Vector3(0,y-.04,0),rad+tread*.5+.024,.072,"tile",false,132)
-		g.ring(Vector3(0,y-.044,0),rad+tread*.5+.025,.009,metal)
-		g.ring(Vector3(0,y-.087,0),rad+tread*.5+.002,.008,amber)
-		g.ring(Vector3(0,y,0),rad+tread*.5-.048,.007,metal)
-	var slab:=CylinderShape3D.new()
-	slab.radius=r
-	slab.height=rise
-	var col:=CollisionShape3D.new()
-	col.shape=slab
-	col.transform=g.xf*Transform3D(Basis.IDENTITY,Vector3(0,rise*.5,0))
-	g.root.shell.add_child(col)
-	var pitch:=atan2(rise,run)
-	for i in 64:
-		var a:=TAU*i/64
-		g.collider(_circle(r+run*.5+sin(pitch)*.063,a,rise*.5-cos(pitch)*.063),Vector3(2.*outer*tan(PI/64)+.01,.126,Vector2(run,rise).length()+.016),Vector3(pitch,a,0))
-	g.ring(Vector3(0,rise,0),r-.054,.008,metal)
 
 func _stall(b,p:Vector3,yaw:float,tone:Material,shell:Material,metal:Material):
 	# One deep, rolled shell per person, nested onto a shared architectural rail.

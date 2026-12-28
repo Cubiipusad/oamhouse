@@ -41,7 +41,7 @@ func build(b):
 		_wing(b,garden,s)
 	_gallery(b,garden)
 	_landscape(b,garden)
-	preload("res://rooms/range.gd").plant(b,65.,1.)
+	preload("res://rooms/range.gd").plant(b,125.,1.)
 
 func _cut(g,width,bottom,top,z,axis,y,w,h):
 	# Cladding around an actual clear opening in the room behind this wall.
@@ -176,8 +176,12 @@ func _wing(b,garden,s):
 	for i in range(12):
 		garden._foliage(b,"azalea" if i%3 else "grass",Vector3(s*(17.511+i*.816),1.29,31.59),Vector3(1.094,.629,1.37),i)
 	var upper=b.group(Vector3(s*30.,0.,34.24))
-	if s>0:_cut(upper,26.147,6.209,11.387,.299,0.,8.813,4.091,2.264)
-	else:upper.box(Vector3(0,8.789,.298),Vector3(26.147,5.148,.244),"stone")
+	if s<0:
+		for k in [-1.,1.]:
+			_cut(upper.group(Vector3(6.533*k,0,0)),13.066,6.209,17.362,.281,3.357*k+.125,11.215,3.051,6.99)
+		upper.box(Vector3(0,17.611,.15),Vector3(26.15,.347,2.414),"stone",0,false,.124)
+		return
+	_cut(upper,26.147,6.209,11.387,.299,0.,8.813,4.091,2.264)
 	upper.box(Vector3(0,14.256,.046),Vector3(26.174,6.129,.661),"stone")
 	for k in range(4):
 		var x=(k-1.5)*6.27
@@ -193,7 +197,8 @@ func _wing(b,garden,s):
 	# Conceal the side return behind the end pier and tie it into the crown.
 	upper.box(Vector3(-12.857*s,11.917,-1.718),Vector3(.284,11.436,4.563),"stone")
 	# The east edge abuts the actual auditorium and the west edge the lodge.
-	var side=b.group(Vector3(43.5 if s>0 else -42.689,0,54.9),-s*HALF)
+	if s<0:return
+	var side=b.group(Vector3(43.5,0,54.9),-s*HALF)
 	var height=35.3 if s>0 else 10.493
 	side.box(Y*height*.5,Vector3(100.,height,.424),"stone")
 	for i in 14:
@@ -202,7 +207,7 @@ func _wing(b,garden,s):
 		side.box(Vector3(x,height*.5,.716),Vector3(.115,height,.105),"bronze")
 	side.box(Y*height,Vector3(101.17,.528,1.68),"ivory",0,false,.132)
 	for i in range(7):
-		var p=Vector3(35.594*s,0,42.396+4.43*i)
+		var p=Vector3(35.594*s,0,44.196+4.43*i)
 		garden._foliage(b,"thicket",p,Vector3(11.491,9.512+3.3*sin(i*.924),10.784),i*1.94)
 
 func _landscape(b,garden):
@@ -245,7 +250,7 @@ func _landscape(b,garden):
 		b.box(Vector3(s*SIDE,1.187,44.112),Vector3(.697,2.418,30.651),"stone",0,true)
 		b.box(Vector3(s*SIDE,2.422,44.112),Vector3(.839,.126,30.651),"ivory")
 		for j in range(8):
-			var p=Vector3(s*24.89,0,35.935+j*3.196)
+			var p=Vector3(s*24.89,0,40.45+j*2.844)
 			garden.tree(b,p,6.382+absf(sin(j*19.471))*4.62,j+3)
 			garden._foliage(b,"hedge",p+Y*.339,Vector3(3.331,.622,3.283),0)
 			for k in 3:garden._foliage(b,"snowbell" if k==1 else "grass",p+Vector3(-1.11*s,.721,k-1),Vector3(1.,.613,.999),k)

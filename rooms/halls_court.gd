@@ -6,16 +6,22 @@ var bench_leather: Material
 var gallery_leather: Material
 var rug: Material
 var bronze: Material
+var opal: ShaderMaterial
 
 func build(b):
-	prepare(b,0.683)
+	prepare(b,0.722)
+	opal=ShaderMaterial.new()
+	opal.shader=preload("res://rooms/halls_court_lining.gdshader")
+	glazings.clerestory=opal
 	chief=tint(b,"ivory","877567",0.392)
 	bench_leather=tint(b,"ivory","b8aba1",0.386)
 	gallery_leather=tint(b,"ivory","cfc2b1",0.491)
-	rug=tint(b,"carpet","aeb6b5",0.877)
+	rug=tint(b,"carpet","c5bfb9",0.877)
 	bronze=tint(b,"bronze","937b61",0.281)
 	_apse(b)
+	_chair_mark(b)
 	_sides(b)
+	_returns(b)
 	_vault(b)
 	_bench(b)
 	_jury(b)
@@ -67,6 +73,9 @@ func _bench(b):
 	b.arc(mid+Vector3(0,1.079,0),R-0.436,R-0.359,0.017,PI-ARC,PI+ARC,nickel)
 	for j in range(-3,4):
 		var a := 0.109*j
+		var label_pos:=mid+_circle(R-.449,PI+a,.438)
+		var title:String=["I","II","III","Chair","IV","V","VI"][3-j]
+		b.letters(label_pos,title,.081,.994,champagne,a,.218)
 		var place = b.group(mid+_circle(R,PI+a),a)
 		_president(place,Vector3(0,0,-0.976),0,1.743 if j==0 else 1.429,0.973 if j==0 else 0.881,chief if j==0 else bench_leather)
 		_microphone(place,Vector3(0.501,0.886,0.056),PI)
@@ -155,13 +164,13 @@ func _rostrum(b):
 
 func _jury(b):
 	# Two rows of six jurors, oriented across the axis. Open access at the rear.
-	b.box(Vector3(9.084,0.168,-1.677),Vector3(3.879,0.336,7.426),"stone",0,true)
-	b.box(Vector3(9.084,0.339,-1.677),Vector3(3.838,0.016,7.391),"carpet")
-	_ramp(b,Vector3(9.347,0,2.897),1.723,0.338,0.865,2,"tile",PI)
+	b.box(Vector3(8.889,0.168,-1.677),Vector3(3.489,0.336,7.426),"stone",0,true)
+	b.box(Vector3(8.889,0.339,-1.677),Vector3(3.448,0.016,7.391),"carpet")
+	_ramp(b,Vector3(9.143,0,2.897),1.723,0.338,0.865,2,"tile",PI)
 	_panelled_rail(b,Vector3(7.283,0.346,-1.674),7.405,HALF,0.814)
-	_panelled_rail(b,Vector3(9.036,0.346,-5.31),3.562,0,0.814)
+	_panelled_rail(b,Vector3(8.844,0.346,-5.31),3.178,0,0.814)
 	for j in 6:
-		for x in [8.373,9.939]:
+		for x in [8.193,9.683]:
 			_seat(b,Vector3(x,0.347,-4.361+j*0.992),-HALF,bench_leather,true)
 	# A separate witness position and a transcription desk opposite the jury.
 	var witness = b.group(Vector3(-8.569,0,-6.097),0.631)
@@ -186,10 +195,10 @@ func _apse(b):
 	# A concave wall in real plan, with the seven places following its arc.
 	# Broad sheets of backlit alabaster are recessed between travertine reveals.
 	const R:=12.861
-	const A:=0.956
+	const A:=0.937
 	var centre:=Vector3(0,0,0.421)
-	var stone=_opal(b,12.621,0.294,5.926,0.378,"ffe8bf")
-	var glass=_opal(b,12.557,0.194,5.946,0.218,"d9e3e2")
+	var stone=_opal(b,12.621,0.294,5.926,0.292,"f7ecd9")
+	var glass=_opal(b,12.557,0.194,5.946,0.166,"d2d6cd")
 	b.arc(centre+Vector3.UP*4.689,R,R+0.327,9.379,PI-A,PI+A,limestone,true)
 	b.arc(centre+Vector3.UP*0.777,R-0.144,R+0.147,1.552,PI-A,PI+A,flint)
 	b.arc(centre+Vector3.UP*1.517,R-0.168,R-0.108,0.073,PI-A,PI+A,champagne)
@@ -202,7 +211,7 @@ func _apse(b):
 			var needle:float=PI+s*seam
 			b.box(centre+_circle(R-0.29,needle,4.831),Vector3(0.065,6.428,0.159),champagne,needle)
 		var outer:float=PI+s*0.6616
-		b.arc(centre+Vector3.UP*4.703,R-0.23,R-0.069,6.636,outer-0.283,outer+0.283,limestone)
+		b.arc(centre+Vector3.UP*4.703,R-0.23,R-0.069,6.636,outer-0.272,outer+0.272,limestone)
 		for j in 4:
 			var angle:float=PI+s*(0.394+j*0.169)
 			b.box(centre+_circle(R-0.247,angle,4.728),Vector3(0.047,6.438,0.076),champagne,angle)
@@ -220,19 +229,16 @@ func _apse(b):
 
 func _sides(b):
 	for s in [-1.0,1.0]:
-		# The daylight band begins below eye height on the bench. Each reveal
-		# follows the same continuous return into the ceiling.
+		# Upper acoustic reliefs share a continuous reveal with the vault.
 		for j in 4:
 			var z:float=-5.883+j*4.314
-			var g=b.group(Vector3(s*11.818,0,z),-s*HALF)
+			var g=b.group(Vector3(s*11.866,0,z),-s*HALF)
 			g.box(Vector3(0,3.841,0.016),Vector3(4.307,7.681,0.128),limestone,0,true)
 			g.box(Vector3(0,0.52,0.104),Vector3(4.303,1.041,0.136),lignum)
 			g.box(Vector3(0,1.068,0.154),Vector3(4.302,0.068,0.088),champagne)
 			g.box(Vector3(0,1.74,0.098),Vector3(4.308,1.233,0.105),limestone)
 			g.box(Vector3(0,2.391,0.133),Vector3(4.303,0.074,0.191),nickel)
-			_pane(g,Vector3(0,4.564,0.138),4.148,4.227,3,0.831,0.864)
-			for k in [-1,1]:
-				g.box(Vector3(k*0.959,4.553,0.164),Vector3(0.033,4.261,0.058),nickel)
+			_acoustic_bay(g,Vector3(0,4.564,0.126),4.157,4.227)
 			g.box(Vector3(0,6.731,0.148),Vector3(4.293,0.1,0.189),champagne)
 			_bend(g,Vector3(0,6.81,0.152),4.309,1.842,0.243,PEARL)
 			_bend(g,Vector3(0,6.863,0.187),4.304,0.043,0.039,honey)
@@ -257,10 +263,8 @@ func _sides(b):
 		back.box(Vector3(0,4.017,0.16),Vector3(5.374,0.085,0.207),nickel)
 		back.box(Vector3(0,7.705,0.213),Vector3(5.372,0.13,0.311),limestone)
 		back.box(Vector3(0,7.784,0.224),Vector3(5.373,0.051,0.129),honey)
-		_pane(back,Vector3(0,5.838,0.173),5.317,3.568,3,0.831,0.864)
-		for i in range(-2,3):
-			back.box(Vector3(i*1.307,5.841,0.226),Vector3(0.053,3.581,0.088),nickel)
-		b.plant(Vector3(s*9.728,0,10.49),1.946)
+		_acoustic_bay(back,Vector3(0,5.838,0.173),5.317,3.568)
+		b.plant(Vector3(s*7.919,0,11.967),1.946)
 		b.light(Vector3(s*3.333,4.416,-7.024),Color("ffefce"),1.398,8.397)
 		b.light(Vector3(s*5.191,5.611,3.791),Color("ffe9d5"),1.371,8.925)
 
@@ -272,9 +276,7 @@ func _sides(b):
 	entrance.box(Vector3(0,4.018,0.173),Vector3(6.102,0.089,0.213),nickel)
 	entrance.box(Vector3(0,7.705,0.215),Vector3(6.145,0.131,0.313),limestone)
 	entrance.box(Vector3(0,7.784,0.227),Vector3(6.108,0.054,0.131),honey)
-	_pane(entrance,Vector3(0,5.838,0.148),6.024,3.568,3,0.831,0.864)
-	for i in range(-2,3):
-		entrance.box(Vector3(i*1.479,5.841,0.197),Vector3(0.058,3.589,0.079),nickel)
+	_acoustic_bay(entrance,Vector3(0,5.838,0.148),6.024,3.568)
 
 
 func _oval(b,p:Vector3,radius:Vector2,w:float,h:float,m):
@@ -329,3 +331,71 @@ func _vault(b):
 	for s in [-1.0,1.0]:
 		var direction:=Vector3(s*3.628,7.901,-1.682)
 		b.spot(direction,Vector3(0,1.024,-2.338),Color("fff0da"),4.581,9.244,25)
+
+func _acoustic_bay(g,p:Vector3,width:float,height:float):
+	# Shallow fluted porcelain is acoustically backed. The clerestory is a
+	# continuous solid wall, so it admits no sightline into adjoining rooms.
+	var moulding := SurfaceTool.new()
+	moulding.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half:=Vector3.UP*height*.5
+	var ribs:=roundi(width/.241)
+	var count:=ribs*12
+	var f:=TAU*ribs
+	for j in count:
+		var x0:=float(j)/count
+		var x1:=float(j+1)/count
+		var start:=Vector3(width*(x0-.5),0,.037-.037*cos(f*x0))
+		var stop:=Vector3(width*(x1-.5),0,.037-.037*cos(f*x1))
+		var n0:=Vector3(-.037*f*sin(f*x0)/width,0,1).normalized()
+		var n1:=Vector3(-.037*f*sin(f*x1)/width,0,1).normalized()
+		var u:=[x0,x0,x1,x1]
+		var pts:=[start-half,start+half,stop+half,stop-half]
+		for k in [0,1,2,0,2,3]:
+			moulding.set_normal(n0 if k<2 else n1)
+			moulding.set_uv(Vector2(u[k],1. if k==0 or k==3 else 0.))
+			moulding.add_vertex(pts[k])
+	moulding.index()
+	g._place(moulding.commit(),opal,Basis.IDENTITY,p)
+	for s in [-1.,1.]:
+		var edge:Vector3=p+Vector3(s*(width*.5-.028),0,.072)
+		g.box(edge,Vector3(.056,height,.139),nickel)
+		var rail:Vector3=p+Vector3(0,s*(height*.5-.038),.073)
+		g.box(rail,Vector3(width,.092,.163),champagne,0.,false,.021)
+		g.box(rail+Vector3(0,-s*.041,.016),Vector3(width-.12,.024,.042),pearl_light)
+
+
+func _chair_mark(b):
+	# Project the supplied relief only as far as is needed to stand proud
+	# of the concave wall. A concealed light warms the central stone.
+	var base:=Vector3(0,4.418,-12.024)
+	var gilding=tint(b,"brass","edb15e",.263)
+	gilding.metallic=.727
+	gilding.emission_enabled=true
+	gilding.emission=Color("f6b14b")
+	gilding.emission_energy_multiplier=.151
+	b._place(OAM,gilding,Basis.from_scale(Vector3.ONE*2.207),base)
+	for s in [-1.,1.]:
+		b.spot(Vector3(s*.814,6.981,-10.03),base+Vector3(s*.425,-.226,0),Color("ffdf9b"),2.123,5.317,27.6)
+		var bay:float=PI+s*.264
+		for j in 5:
+			var t:float=bay+s*(j-2)*.017
+			var size:=Vector3(.026,3.103+1.364*cos((j-2)*.814),.043)
+			b.box(_circle(12.504,t,4.654)+Vector3(0,0,.421),size,champagne,t)
+
+func _returns(b):
+	# Close the service void behind the curved bench without covering either
+	# existing route to the gallery. The lowered ceiling marks the transition.
+	for s in [-1.,1.]:
+		var c:=Vector3(11.12*s,0,-10.079)
+		b.box(c+Vector3(-.806*s,2.061,0),Vector3(.18,4.122,5.784),limestone,0,true)
+		b.box(c+Vector3(-.687*s,.104,0),Vector3(.069,.204,5.777),bronze)
+		b.box(c+Vector3(-.687*s,1.068,0),Vector3(.057,.068,5.754),champagne)
+		b.box(c+Vector3(-.698*s,.567,0),Vector3(.041,.939,5.771),limestone)
+		b.box(c+Vector3(.058*s,4.033,0),Vector3(1.642,.297,5.856),PEARL)
+		b.box(c+Vector3(.058*s,4.027,2.927),Vector3(1.667,.339,.066),nickel,0,false,.012)
+		for side in [-1.,1.]:
+			b.box(c+Vector3(.054*s+side*.613,3.896,0),Vector3(.094,.079,5.841),champagne)
+			b.box(c+Vector3(.054*s+side*.613,3.848,0),Vector3(.047,.027,5.814),pearl_light)
+		for z in [-1.698,0.,1.698]:
+			b.downlight(c+Vector3(.048*s,3.882,z),.069)
+		b.light(c+Vector3(0,2.827,0),Color("ffebcd"),1.088,4.7)

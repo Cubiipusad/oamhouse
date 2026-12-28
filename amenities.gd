@@ -47,7 +47,7 @@ func locate(where:String,world:Vector3) -> String:
 	match where:
 		"guard":
 			if p.distance_to(room.get_meta("console"))<1.261:return "camera"
-		"tea","lounge":
+		"tea","lounge","lantern":
 			if room.has_meta("bar") and p.distance_to(room.get_meta("bar"))<1.7:return "tea"
 		"files":
 			if p.distance_to(room.get_meta("catalogue"))<1.52:return "catalogue"
@@ -60,7 +60,11 @@ func locate(where:String,world:Vector3) -> String:
 	return ""
 
 func tick(dt:float):
-	broadcast.tick(dt,game.player.position,game.ui.page=="theatre" and game.ui.show_tab==3)
+	var relay=game.facilities!=null and game.facilities.projector.wants_live()
+	if game.site.relay_live!=relay:
+		game.site.relay_live=relay
+		game.site.cull(game.player.position)
+	broadcast.tick(dt,game.player.position,relay or game.ui.page=="theatre" and game.ui.show_tab==3)
 	if drink>=0:
 		remaining=maxf(remaining-dt,0)
 		if remaining<=0:

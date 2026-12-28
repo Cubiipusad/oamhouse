@@ -107,6 +107,7 @@ func install(p):
 	_west_stair()
 	_station()
 	_suites()
+	P.Sites.links(self)
 	for lvl in 4:
 		for side in SIDES:
 			var marks=[]
@@ -142,7 +143,7 @@ func _corridors():
 		if id in ["relations","treasury"]:continue
 		var dest=node(id,r.goal)
 		terminal(id,dest)
-		link(sill,dest,id)
+		if id not in P.Sites.BENDS:link(sill,dest,id)
 
 func _rotunda():
 	var all=[]

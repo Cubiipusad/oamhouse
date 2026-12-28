@@ -1,6 +1,9 @@
-extends "res://interface/controls.gd"
+extends "res://interface/room_desk.gd"
 ## Diegetic destinations, transient prompts and the house directory share one keyboard focus.
 const PANELS={
+	"command":Vector2(680,784),"cinema":Vector2(513,728),
+	"welcome":Vector2(609,727),"course":Vector2(609,709),
+	"visits":Vector2(628,648),
 	"seats":Vector2(682,790),"map":Vector2(1332,830),"phone":Vector2(608,670),"help":Vector2(670,752),
 	"rail":Vector2(562,620),"lift":Vector2(536,548),"tea":Vector2(620,724),
 	"catalogue":Vector2(757,698),"assembly":Vector2(740,687),"theatre":Vector2(492,788)
@@ -52,6 +55,7 @@ func open(kind,lift=null):
 	var former=page
 	nav=""
 	page=kind
+	if kind=="visits":begin_visit()
 	if page=="seats":_seat_focus()
 	if page=="map":
 		reset_search()
@@ -78,6 +82,7 @@ func open(kind,lift=null):
 	queue_redraw()
 
 func key(event,k):
+	if page=="visits" and visit_key(event,k):return true
 	if page=="seats" and seat_keystroke(k):return true
 	if page=="map":return search_key(event,k)
 	if page=="phone":
@@ -100,6 +105,8 @@ func key(event,k):
 	return false
 
 func select(id):
+	if id.begins_with("lan:"):return visit_action(id)
+	if page=="map" and id.begins_with("view:"):return select_view(id)
 	if page=="seats" and seat_action(id):return true
 	if id=="show_controls" and game.watch and game.where=="keynote":
 		open("theatre")
@@ -202,7 +209,7 @@ func _draw():
 			if life>0:_notice(mx-107,64)
 			return
 		var desk=current=="theatre"
-		var console=current in ["assembly","theatre"]
+		var console=current in ["assembly","theatre","cinema","command"]
 		box(0,0,size.x,size.y,Color(.044,.059,.066,(.016 if desk else (.183 if console else .37))*transition))
 		var pos=Vector2(size.x-width-(28 if desk else 52) if console else mx-width*.5,my-height*.5)
 		pos+=Vector2(41,0)*(1.-transition) if console else Vector2(0,31)*(1.-transition)
@@ -219,7 +226,12 @@ func _draw():
 			"department":department_view()
 			"lift":lift_page()
 			"help":menu_page()
+			"visits":visits_page()
 			"rail":station_page()
+			"command":command_page()
+			"welcome":welcome_page()
+			"course":course_page()
+			"cinema":cinema_page()
 			"tea":cafe_page()
 			"catalogue":records_page()
 			"assembly":walls_page()

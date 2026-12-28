@@ -90,10 +90,24 @@ static func build(b,id:String):
 	if id not in ["atlas","lounge"]:b.box(Vector3(0,b.h+.08,0),Vector3(b.w+.16,.16,b.d+.16),colors[2],0,true)
 	var opening=5.6 if b.h>6 else (6.0 if id in ["bookshop","tea"] else 3.6)
 	var windows=kit.windows(id) if kit and kit.has_method("windows") else []
-	if id!="ceremony":_elevation(b.group(Vector3(0,0,-b.d/2)),b.w,colors[0],"rear",windows)
+	if id in ["board","council"]:
+		var wall_rear=b.group(Vector3(0,0,-b.d*.5))
+		var off=6.72 if id=="board" else 11.12
+		var clear=2.21 if id=="board" else 1.40
+		for s in [-1,1]:
+			var x=s*b.w*.25
+			wall(wall_rear.group(Vector3(x,0,0)),b.w*.5,colors[0],clear,s*off-x)
+			wall_rear.letters(Vector3(s*off,3.687,.009),"Board research" if id=="board" else "Council gallery",.106,clear+.21)
+	elif id!="ceremony":_elevation(b.group(Vector3(0,0,-b.d/2)),b.w,colors[0],"rear",windows)
 	wall(b.group(Vector3(0,0,b.d/2),PI),b.w,colors[0],opening)
 	for s in [-1,1]:
-		_elevation(b.group(Vector3(s*b.w/2,0,0),-s*PI*.5),b.d,colors[0],"right" if s>0 else "left",windows,3.6 if id=="office" else 0,-s*2)
+		var gap=[3.60,-s*2.0] if id=="office" else [0.,0.]
+		if id=="lounge":gap=[2.45,-s*3.479]
+		if s==-1:
+			if id=="bookshop":gap=[2.08,-3.011]
+			elif id=="training":gap=[1.82,3.375]
+			elif id=="guard":gap=[2.03,2.12]
+		_elevation(b.group(Vector3(s*b.w/2,0,0),-s*PI*.5),b.d,colors[0],"right" if s>0 else "left",windows,gap[0],gap[1])
 	var boost=1.0 if b.h<6 else 1.45
 	for x in [-1,1]:
 		for z in [-1,1]:

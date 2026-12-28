@@ -1,4 +1,4 @@
-extends "res://interface/stage_desk.gd"
+extends "res://interface/visits.gd"
 ## Instrument panels. Each row is a single target for pointer and keyboard selection.
 const FLOOR_DETAILS=["Garden line, records, assembly","Reception, public halls, library","Meeting rooms, public affairs","WEARD, council, treasury"]
 const DRINKS=preload("res://amenities.gd").DRINKS
@@ -76,7 +76,7 @@ func lift_page():
 		if j<3:line(36,y+84,500,y+84)
 
 func cafe_page():
-	header("Atrium café" if game.where=="tea" else "Members’ lounge","Drinks","Choose one drink. A new order replaces the previous effect.")
+	header({"tea":"Atrium café","lantern":"The Lantern"}.get(game.where,"Members’ lounge"),"Drinks","Choose one drink. A new order replaces the previous effect.")
 	for j in DRINKS.size():
 		var d=DRINKS[j]
 		var y=176+79*j
@@ -164,12 +164,22 @@ func walls_page():
 func menu_page():
 	header("OAM House","Visitor guide")
 	var rows=[
-		["W A S D    /    Mouse","Walk and look around"],["Shift    /    Space","Sprint and jump"],["E   or   Click","Use a control, open a door or sit"],["L","Lock or unlock the nearest private door"],["M    /    P","Find a room or adjust the house controls"],["R    on board","Ride to a stop on automatic"],["E    at a desk","Drive the train or hand back control"],["W    /    S    /    Wheel","Set throttle or brake. Space to coast."],["X    at a desk","Switch between docking and passing stops"],["H    /    F11","Hide the interface or toggle full screen"]]
+		["W A S D    /    Mouse","Walk and look around"],["Shift    /    Space","Sprint and jump"],["E   or   Click","Use a control, open a door or sit"],["L","Lock or unlock the nearest private door"],["M    /    P","Find a room or adjust the house controls"],["R    on board","Ride to a stop on automatic"],["E    at a desk","Drive the train or hand back control"],["W   /   S   /   Wheel","Set throttle or brake. Space to coast."],["X    at a desk","Switch between docking and passing stops"],["H    /    F11","Hide the interface or toggle full screen"]]
 	for i in rows.size():
-		var y=137+39*i
+		var y=133+35*i
 		draw_text(38,y+28,rows[i][0],18,TEAL,font)
 		draw_text(234,y+28,rows[i][1],17,INK)
-		line(36,y+38,637,y+38)
+		line(36,y+35,637,y+35)
+	var f=zone(35,491,600,44,"lan:open")
+	box(35,491,600,44,PALE.lerp(Color("d1e3e2"),f),6)
+	draw_text(49,519,"N",18,TEAL,font)
+	draw_text(83,519,"Visit together",18,DEEP,font)
+	draw_text(254,519,"Y",17,TEAL,font)
+	draw_text(280,519,"Wave",17,DEEP,light_font)
+	var online="visitors" in game and game.visitors and game.visitors.connected
+	var state="Offline" if not online else "%d of 8 here"%game.visitors.count
+	draw_text(593,519,state,16,TEAL if online else SOFT,font,1.)
+	chev(615,513,TEAL)
 	switcher(36,547,"sound","Sound",not game.audio.muted,260)
 	switcher(352,547,"motion","Interface motion",motion,282)
 	switcher(36,593,"bob","Walking motion",game.player.bob,260)

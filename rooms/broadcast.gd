@@ -42,6 +42,7 @@ func _make_camera():
 	eye.near=.23
 	eye.far=69.
 	eye.set_cull_mask_value(TV_LAYER,false)
+	eye.set_cull_mask_value(2,false) # The audience camera is always inside the bowl.
 	eye.set_cull_mask_value(17,false)
 	eye.current=true
 	output.add_child(eye)

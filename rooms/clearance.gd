@@ -105,7 +105,7 @@ func build(b):
 	motor.finish()
 	step("idle",1,0.,true,0.)
 
-func step(phase,direction,fraction,watch,dt):
+func step(phase,direction,fraction,_watch,dt):
 	if phase=="idle" and active=="idle" and is_equal_approx(motor.position.z,16.831):return
 	active=phase
 	var scanning=phase=="scan"
@@ -117,7 +117,7 @@ func step(phase,direction,fraction,watch,dt):
 	var caption="ENTER" if direction>0 else "EXIT"
 	if phase=="seal":caption="SEALING"
 	if scanning:
-		caption=("WATCH CARD" if watch else "VISITOR PASS") if value<.489 else "VERIFYING"
+		caption="SCANNING" if value<.62 else "CHECKING"
 	if verified:caption="CLEARED"
 	front.text=caption if direction>0 else ("ENTRY CLOSED" if locked else "ENTER")
 	back.text=caption if direction<0 else ("DOORS CLOSED" if locked else "EXIT")

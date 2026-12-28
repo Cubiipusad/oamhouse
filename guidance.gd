@@ -53,6 +53,9 @@ func attach(site):
 func share_path(peer:int,points:PackedVector3Array):
 	if trail:trail.share_path(peer,points)
 
+func share_batch(changes:Dictionary):
+	if trail:trail.share_batch(changes)
+
 func clear_shared():
 	if trail:trail.clear_shared()
 
@@ -333,7 +336,7 @@ func refresh(dt,p):
 	var id=target.get_slice("/",0)
 	var detail=id!=target
 	var goal=plan.goal(target)
-	var service=id in ["guard","tea"]
+	var service=id in ["guard","tea"] or (id in plan.rooms and plan.rooms[id].get("precise_goal",false))
 	var seat=target.begins_with("keynote/seat_")
 	# Neighbouring seat centres are only 63.4 cm apart. Use a smaller
 	# arrival zone and check it more often during the last couple of metres.

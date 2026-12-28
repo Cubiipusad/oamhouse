@@ -64,25 +64,36 @@ func clear():
 	_compose(true)
 
 func share_path(peer:int,line:PackedVector3Array):
-	if peer<=0:return
-	if line.is_empty():
-		if shared.erase(peer):_compose(false)
-		return
-	if line.size()<2 or line.size()>MAX_POINTS:return
+	if _replace(peer,line):_compose(false)
+
+func share_batch(changes:Dictionary):
+	# Several people may join or leave in the same frame. Release stale
+	# slots first, then allocate the new guides and relight the floor once.
+	var dirty=false
+	for peer in changes:
+		if changes[peer].is_empty() and shared.erase(peer):dirty=true
+	for peer in changes:
+		if not changes[peer].is_empty() and _replace(peer,changes[peer]):dirty=true
+	if dirty:_compose(false)
+
+func _replace(peer:int,line:PackedVector3Array) -> bool:
+	if peer<=0:return false
+	if line.is_empty():return shared.erase(peer)
+	if line.size()<2 or line.size()>MAX_POINTS:return false
 	if shared.has(peer):
-		if shared[peer].polyline==line:return
-	elif shared.size()>=MAX_PEERS:return
+		if shared[peer].polyline==line:return false
+	elif shared.size()>=MAX_PEERS:return false
 	# Only pedestrian legs reach the renderer. Ignore malformed or extreme
 	# positions before any projection or allocation of visual resources.
 	var distance=0.
 	for i in line.size():
 		var p=line[i]
-		if not p.is_finite() or p.length_squared()>16777216.:return
+		if not p.is_finite() or p.length_squared()>16777216.:return false
 		if i>0:distance+=line[i-1].distance_to(p)
-		if distance>4096.:return
-	if distance<.02:return
+		if distance>4096.:return false
+	if distance<.02:return false
 	shared[peer]=Lens.survey(line.duplicate(),room,stock)
-	_compose(false)
+	return true
 
 func clear_shared():
 	if shared.is_empty():return

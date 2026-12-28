@@ -747,6 +747,20 @@ func _map_table(b):
 	# A bank of edge-lit glass vanes, capped by a white crystal work surface.
 	var center = v(0, 0.914, 0.54)
 	var width = 5.66
+	var mount=b.root
+	var indicator=preload("res://build.gd").new()
+	b.add_child(indicator)
+	indicator.init(.48,.48,.25)
+	for pair in [[.20,.036],[.155,.049],[.093,.192]]:
+		indicator.ring(v(0,pair[1],0),pair[0],.009,"!ffe497")
+	indicator.finish()
+	indicator.visible=false
+	var targets=[]
+	for city in CITIES:targets.append(center+_chart(city,width,false))
+	mount.set_meta("cities",CITIES)
+	mount.set_meta("targets",targets)
+	mount.set_meta("beacon",indicator)
+	if b==mount:mount.set_meta("briefing",v(0,0,2.936))
 	var top = center - v(0, 0.064, 0)
 	b.shade(v(0, 0, 0.54), 6.41, 3.468)
 	b.box(v(0, 0.071, 0.54), v(5.186, 0.131, 2.324), "chrome", 0, true, 0.061)
@@ -1986,13 +2000,14 @@ func _board(b):
 			gallery.light(v(y, 3.297, 2.279), AMBER, 1.133, 5.254)
 			_canopy(gallery, y, 2.13, 4.773, 3.525)
 		if s < 0:
-			gallery.sofa(v(-3.343, 0, 0.604), 4.279, 0, "leather")
-			gallery.art(v(-3.343, 2.261, -0.168), 3.982, 1.497, 0, 4)
-			_low_table(gallery, v(-3.284, 0, 2.574), 0.609, "ivory")
-			_folio(gallery, v(-3.189, 0.446, 2.571))
-			_screen(gallery.group(v(-3.382, 0, 4.399), PI), v(0, 2.144, -0.041), 2.764, 1.554, 2)
+			gallery.sofa(v(-2.659, 0, 0.604), 4.279, 0, "leather")
+			gallery.art(v(-2.659, 2.261, -0.168), 3.982, 1.497, 0, 4)
+			# Leave the through route at gallery Z = 2.507 clear to research.
+			_low_table(gallery, v(-2.679, 0, 1.734), 0.361, "ivory")
+			_folio(gallery, v(-2.643, 0.446, 1.726))
+			_screen(gallery.group(v(-2.395, 0, 4.384), PI), v(0, 2.144, -0.041), 2.443, 1.374, 2)
 			gallery.books(v(2.291, 0, 0.28), 4.573, 2.983)
-			_round_meeting(gallery, v(5.819, 0, 1.941), 0.806, 4, "ivory", false)
+			_round_meeting(gallery, v(6.227, 0, 1.124), 0.481, 4, "ivory", false)
 			_lamp(gallery, v(-6.291, 0, 0.848))
 		else:
 			_files(gallery, v(-3.446, 0, 0.467), 6.604, 0, 4)
@@ -2003,10 +2018,10 @@ func _board(b):
 			for j in 7:
 				_cup(gallery, v(1.282 + 0.287 * j, 0.864, 0.589))
 			_armillary(gallery, v(5.197, 0.863, 0.502), 0.295)
-			gallery.desk(v(0.83, 0, 3.769), 2.837, 0.945, PI, "ivory")
-			gallery.monitor(v(1.367, 0.76, 3.91), PI, 2)
-			gallery.chair(v(1.336, 0, 2.84), 0, "leather")
-			_paper(gallery, v(0.39, 0.762, 3.635), PI)
+			gallery.desk(v(0.83, 0, 3.314), 2.837, 0.704, 0, "ivory")
+			gallery.monitor(v(1.367, 0.76, 3.171), 0, 2)
+			gallery.chair(v(1.336, 0, 4.031), PI, "leather")
+			_paper(gallery, v(0.39, 0.762, 3.326), 0)
 		b.light(v(s * 1.162, 3.014, -0.298), WARM, 1.394, 6.81)
 	# Narrow integrated tracks in the central ceiling replace hanging lights.
 	b.box(v(0, 4.504, 0), v(5.879, 0.174, 17.856), "ivory")
@@ -3301,7 +3316,8 @@ func _lounge(b):
 	for s in SIDES:
 		for z in [-3.479, 0.737]:
 			_restaurant_table(b, s * 4.071, z)
-			_booth(b, 11.843 * s, z, -s * HALF)
+			if z>0:_booth(b, 11.843 * s, z, -s * HALF)
+			else:b.letters(v(11.993*s,3.647,z),"Winter garden" if s==1 else "Listening room",.119,2.435,"sign",-s*HALF)
 		var x = 6.943 * s
 		b.cyl(v(x, 2.28, -1.391), 0.282, 4.553, "stone", true, 48)
 		b.cyl(v(x, 4.102, -1.391), 0.29, 0.885, "stone", false, 48, 0.775)
@@ -3374,6 +3390,9 @@ func _training(b):
 	for s in SIDES:
 		for j in 6:
 			var z = (j - 2.5) * 2.25
+			if s==-1 and j==1:
+				b.letters(v(-7.889,3.488,z),"Speaker’s lounge",.09,1.819,"sign",HALF)
+				continue
 			var bay = b.group(v(s * 7.725, 0, z), -s * HALF)
 			bay.box(v(0, 3.025, 0.083), v(2.173, 0.435, 0.327), "stone", 0, false, 0.097)
 			bay.box(v(0, 2.811, 0.204), v(1.911, 0.028, 0.087), "glow")

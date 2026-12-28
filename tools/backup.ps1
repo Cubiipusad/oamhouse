@@ -16,7 +16,7 @@ $stamp=[DateTime]::UtcNow.ToString('yyyy-MM-dd HHmmss')
 $file=Join-Path $folder ("OAM House $stamp UTC - $Label.zip")
 $items=@(Get-ChildItem -LiteralPath $project -Force -File | Where-Object {$_.Extension -in '.gd','.gdshader','.godot','.md','.uid','.tscn','.cfg','.tres','.res','.gdextension' -or $_.Name -eq '.gitignore'})
 foreach ($subfolder in @('art','rooms','interface','tools','review')) {
-    $items+=Get-ChildItem -LiteralPath (Join-Path $project $subfolder) -Recurse -Force -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' }
+    $items+=Get-ChildItem -LiteralPath (Join-Path $project $subfolder) -Recurse -Force -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and $_.Extension -notin '.log','.tmp','.bak','.pyc' }
 }
 foreach ($relative in @('Windows\.gdignore','Windows\Notices.txt','Edition 03\.gdignore')) {
     if(Test-Path -LiteralPath (Join-Path $project $relative)) {$items+=Get-Item -LiteralPath (Join-Path $project $relative) -Force}
