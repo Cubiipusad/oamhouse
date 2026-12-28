@@ -99,6 +99,7 @@ func tick(_dt,p):
 			course.clear()
 			reroute=0.
 		else:refresh(1.,p)
+	if not paused:trail.follow(p)
 
 func _grid_exit(id,from:Vector3,to:Vector3):
 	# Static plan projection lets the trail turn around desks and seating islands on the way out.
@@ -161,7 +162,9 @@ func _audience(p:Vector3,inside:bool):
 	var local=b.to_local(p)
 	var goal="exit"
 	var entry=b.to_local(plan.goal("keynote"))
-	if not inside and local.z>=entry.z and local.y<.3:
+	# Only the opening itself is already on the way out. Ticketing and the
+	# cloakroom return all the way to the same rear wall as the doorway.
+	if not inside and local.z>=entry.z and local.y<.3 and absf(local.x)<=2.692:
 		_add(p)
 		return
 	if inside:
@@ -263,9 +266,11 @@ func _rail_leg(p,path,index):
 
 func _lift_leg(p,edge,index):
 	active_lift=edge.lift
+	_lift_prompt(p,network.point(index))
+
+func _lift_prompt(p,q):
 	var car=campus.lifts[active_lift]
 	var floor_number=plan.floor_for(target)
-	var q=network.point(index)
 	var level=P.near_level(q.y)
 	var code="Lift "+car.code
 	var mark="Level "+P.CODES[floor_number]
@@ -286,6 +291,7 @@ func _finish():
 	next_leg=instruction
 	_distance()
 	trail.render(lit)
+	trail.follow(previous)
 
 func _stair_hint(where):
 	var ahead=0.
@@ -305,6 +311,7 @@ func _stair_hint(where):
 
 func _orient(where):
 	instruction=next_leg
+	if active_lift>=0 and not course.is_empty():_lift_prompt(previous,course[-1])
 	var way=_stair_hint(where)
 	if way:instruction=way
 	elif where=="security":
@@ -314,21 +321,38 @@ func _orient(where):
 	elif where=="keynote" and target.begins_with("keynote/seat_"):
 		instruction="Follow the lit aisle to your row"
 
+func _beside_pair(a:Vector3,b:Vector3,p:Vector3,where:String):
+	# Each pair belongs to one clear aisle. Walking between them or to
+	# the opposite edge does not constitute a detour. Preserve the selected
+	# side right up to the junction, but never extend it past a doorway.
+	if absf(p.y-a.y)>.99 or absf(a.y-b.y)>.014:return false
+	if absf(a.z-b.z)<.001 and absf(absf(a.z)-Network.L)<.001:
+		return where in ["east","west","stairs"] and absf(p.z)<=3.01 and p.x>=minf(a.x,b.x)-.24 and p.x<=maxf(a.x,b.x)+.24
+	if absf(a.x-b.x)>.001 or absf(a.x)>1.33 or p.z<minf(a.z,b.z)-.24 or p.z>maxf(a.z,b.z)+.24:return false
+	if absf(absf(a.x)-Network.L)<.001 and p.z<0.:
+		return where in ["east","west","atrium","gallery","reception"] and absf(p.x)<2.74
+	return absf(absf(a.x)-Network.A)<.001 and where in ["entrance","security","reception"] and absf(p.x)<2.11
+
 func _follow(p,where):
 	# A moving visitor chooses a new circuit only on a genuine detour. In a
 	# doorway, the zone label may change metres before the next junction.
 	# Keep the selected route there, and project progress onto its exact shape.
 	if course.size()<2:return false
-	if (active_lift>=0 or active_stop>=0) and course[-1].distance_to(p)<6.85:return false
-	var best=2.87
+	if active_stop>=0 and course[-1].distance_to(p)<6.85:return false
+	var best=INF
 	var index=-1
 	var near=Vector3.ZERO
-	var axis=Vector3(1.,2.7,1.)
 	for i in range(1,course.size()):
 		var a=course[i-1]
 		var b=course[i]
 		var q=Geometry3D.get_closest_point_to_segment(p,a,b)
-		var rank=((q-p)*axis).length_squared()
+		# Keep a short jump on the same storey, with a stronger vertical
+		# preference once above the apex of an ordinary stride.
+		var delta=p-q
+		delta.y+=signf(delta.y)*1.7*maxf(0.,absf(delta.y)-.82)
+		var rank=delta.length_squared()
+		if rank>best+.0001:continue
+		if rank>2.87 and not _beside_pair(a,b,p,where):continue
 		if rank<best+.0001:
 			best=rank
 			near=q

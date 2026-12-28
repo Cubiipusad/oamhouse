@@ -96,10 +96,12 @@ func _garden_safety():
 	check(g.seats.size()>=48 and g.get_child_count()>90,"Garden furnishings and landscape loaded")
 	for s in [-1,1]:
 		await _put(g,Vector3(s*2.055,0,-2.408),PI)
-		await _move(KEY_W,454)
+		# Four flights with level landings are slightly longer on foot.
+		# Test the flat floor beyond the bottom riser in both lanes.
+		await _move(KEY_W,474)
 		var q = g.to_local(p.position)
-		check(absf(q.y+10.8)<0.18 and q.z>21.61,"Down garden stair side %d at %s" % [s,str(q)])
-		await _move(KEY_S,468)
+		check(absf(q.y+10.8)<0.07 and q.z>22.24 and p.is_on_floor(),"Down garden stair side %d at %s" % [s,str(q)])
+		await _move(KEY_S,488)
 		q = g.to_local(p.position)
 		check(absf(q.y)<0.07 and q.z< -0.717,"Up garden stair side %d at %s" % [s,str(q)])
 		await _put(g,Vector3(s*13.634,0,-1.617))

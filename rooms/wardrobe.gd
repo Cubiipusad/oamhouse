@@ -1,5 +1,5 @@
 extends RefCounted
-## Four display bays share the same colour order as the moving characters.
+## Three folded suits and a fourth bay for the original companions.
 const Mirror=preload("res://rooms/wardrobe_mirror.gd")
 const Actor=preload("res://rooms/wardrobe_actor.gd")
 const WARM=Color(1,.918,.806)
@@ -147,7 +147,7 @@ func _bay(g,mirror,i):
 	g.ring(center+Y*1.267,.362,.009,"glow")
 	g.ring(center+Y*1.267,.405,.006,"brass")
 	g.box(Vector3(0,2.996,.394),Vector3(2.151,.346,.339),"stone",0,false,.042)
-	g.letters(Vector3(0,2.997,.573),Actor.LABELS[i],.114,1.541,"sign",0,.158)
+	g.letters(Vector3(0,2.997,.573),Mirror.BAY_NAMES[i],.114,1.541,"sign",0,.158)
 	g.box(Vector3(0,2.786,.444),Vector3(1.803,.028,.048),rim)
 	g.cyl(center+Y*3.212,.509,.103,"bronze",false,48)
 	g.cyl(center+Y*3.149,.458,.035,"glow",false,48)
@@ -156,8 +156,8 @@ func _bay(g,mirror,i):
 		g.box(Vector3(.851*j,1.787,.342),Vector3(.011,.528,.013),rim)
 	g.spot(Vector3(.193,3.052,1.646),Vector3(0,1.882,.861),WARM,1.193,3.51,39.)
 	var specimen=Actor.new()
-	specimen.name=Actor.LABELS[i]
+	specimen.name=Mirror.BAY_NAMES[i]
 	g.add_child(specimen)
 	specimen.position=Vector3(0,1.5,.981)
-	specimen.preview(0.,i,false)
+	specimen.preview(0.,Mirror.BAYS[i],false)
 	mirror.previews.append(specimen)

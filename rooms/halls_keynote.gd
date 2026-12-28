@@ -33,6 +33,7 @@ func build(b):
 		_floor(b,tier)
 		_boxes(b,tier)
 	_entry(b)
+	preload("res://rooms/foyer.gd").new().line(b,self)
 	_stairs(b)
 	_gallery(b)
 	_upper_stairs(b)
@@ -240,13 +241,22 @@ func _concourse(b,s:float):
 		var g=kiosk.group(Vector3(sin(at),0,cos(at))*3.923)
 		g.cyl(Vector3.UP*.043,.39,.086,pewter,true)
 		g.cyl(Vector3.UP*.577,.108,1.071,pewter,true,20,.153)
-		g.cyl(Vector3.UP*1.078,.681,.064,bronze)
-		g.cyl(Vector3.UP*1.112,.679,.072,pearl,true,36)
-		g.cyl(Vector3.UP*1.231,.089,.165,bronze,false,14,.104)
+		g.cyl(Vector3.UP*.106,.247,.042,bronze,false,36,.154)
+		g.cyl(Vector3.UP*1.069,.682,.054,bronze,false,48)
+		g.cyl(Vector3.UP*1.119,.674,.064,pearl,true,48)
+		# A low porcelain bud vase with a turned brass lip.
+		g.cyl(Vector3.UP*1.18,.077,.064,bronze,false,24,.1)
+		g.cyl(Vector3.UP*1.266,.099,.111,porcelain,false,24,.042)
+		g.cyl(Vector3.UP*1.34,.043,.045,bronze,false,24)
 		for j in 3:
-			var x:float=(j-1)*.084
-			g.beam(Vector3(0,1.284,0),Vector3(x,1.478+x,x*.42),.007,"#617059")
-			g.ball(Vector3(x,1.5+x,x*.42),Vector3(.108,.139,.122),porcelain)
+			var x:float=(j-1)*.078
+			var stem=Vector3(x,1.484+x,x*.46)
+			g.beam(Vector3(0,1.3,0),stem,.004,"#62735f")
+			g.ellipsoid(stem-Vector3(.021,.039,.009),Vector3(.059,.086,.032),"#6c8065",Vector3(.2,0,.74))
+			for petal in 5:
+				var bud=g.group(stem,petal*TAU/5.)
+				bud.ellipsoid(Vector3(.022,.016,.012),Vector3(.037,.076,.031),porcelain,Vector3(.18,0,-.57))
+			g.ball(stem+Vector3.UP*.031,Vector3(.026,.029,.026),champagne)
 	_practical(kiosk,Vector3(0,4.972,0),2.731,8.4)
 
 

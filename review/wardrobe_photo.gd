@@ -36,20 +36,20 @@ func run():
 	h.ui.visible=false
 	guest=Actor.new()
 	s.add_child(guest)
-	guest.fit(2)
+	guest.fit(5)
 	guest.visible=false
 	await shot("door",Vector3(0,0,2.692),Vector3(0,1.927,-3.192),58.,77)
-	await shot("mirror",Vector3(0,0,-1.892),Vector3(0,1.413,-3.102),43.)
+	await shot("mirror",Vector3(0,0,-1.892),Vector3(0,1.354,-3.102),49.)
 	studio.cycle(1)
 	await shot("profile",Vector3(-.872,0,-1.691),Vector3(-.669,1.328,-3.102),47.)
 	studio.cycle(1)
 	await shot("near",Vector3(.113,0,-2.197),Vector3(.131,1.489,-3.102),47.)
-	studio.cycle(1)
+	studio.cycle(-2)
 	guest.visible=true
-	await shot("greeting",Vector3(-.473,0,-1.787),Vector3(-.208,1.464,-3.102),43.,32,true)
+	await shot("greeting",Vector3(-.473,0,-1.787),Vector3(-.208,1.357,-3.102),46.,32,true)
 	guest.visible=false
 	await shot("studio",Vector3(.572,0,-1.119),Vector3(-3.875,1.986,-.011),51.)
-	studio.cycle(1)
+	studio.cycle(2)
 	h.ui.visible=true
 	await shot("prompt",Vector3(0,0,-1.804),Vector3(0,1.457,-3.102),68.,48)
 	quit()

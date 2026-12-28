@@ -16,6 +16,7 @@ var centre
 var front
 var back
 var bars=[]
+var displays=[]
 var lamp:StandardMaterial3D
 var active:String=""
 
@@ -43,13 +44,18 @@ func build(b):
 		b.arc(hub+Y*.017,.821,.873,.008,a-.014,a+.014,"brass")
 	for s in [-1,1]:
 		b.box(Vector3(1.829*s,1.765,9.952),Vector3(.054,2.797,.039),lamp)
+	# An eye-height repeater is still readable as the visitor reaches
+	# the glass and the overhead indicator leaves their field of view.
+	for s in [-1,1]:
+		_repeater(b,Vector3(s*2.44,1.62,9.923),0.,1)
+		_repeater(b,Vector3(s*2.502,1.62,17.749),PI,-1)
 	# Each face looks toward a person standing between the two interlocks.
 	for sign_dir in [1,-1]:
 		var rear=sign_dir<0
 		var g=b.group(Vector3(0,3.49 if not rear else 3.485,17.391 if rear else 9.93),PI if rear else 0.)
 		if rear:
 			for j in [-1,1]:g.box(Vector3(j*1.015,.301,0),Vector3(.046,.35,.046),"chrome")
-			g.letters(Vector3(0,0,-.072),"Stand in the circle",.087,2.067,"sign",PI)
+			g.letters(Vector3(0,0,-.072),"Step into the circle",.084,2.105,"ivory",PI)
 		g.box(Vector3.ZERO,Vector3(2.362,.336,.129),"bronze",0,false,.049)
 		g.box(Vector3(0,.012,.064),Vector3(2.315,.27,.042),"ink",0,false,.02)
 		g.box(Vector3(0,-.109,.084),Vector3(2.274,.016,.006),"teal")
@@ -57,7 +63,8 @@ func build(b):
 		title.position=Vector3(0,.016,.09)
 		title.font=B.sign_face(.087,485)
 		title.font_size=76
-		title.pixel_size=.00191
+		title.pixel_size=.00248
+		title.double_sided=false
 		title.outline_size=0
 		title.text="EXIT" if rear else "ENTER"
 		g.add_child(title)
@@ -105,6 +112,33 @@ func build(b):
 	motor.finish()
 	step("idle",1,0.,true,0.)
 
+func _repeater(b,p,yaw,dir):
+	var g=b.group(p,yaw)
+	g.box(Vector3.ZERO,Vector3(.771,1.072,.086),"bronze",0,false,.042)
+	g.box(Z*.043,Vector3(.738,1.036,.048),"ivory",0,false,.023)
+	g.box(Y*.024+Z*.066,Vector3(.68,.921,.019),"#203339",0,false,.009)
+	g.letters(Y*.368+Z*.076,"Screening",.046,.534,"ivory",0.,.154)
+	g.box(Y*.276+Z*.078,Vector3(.541,.009,.005),"bronze")
+	g.ring(Y*.066+Z*.086,.128,.012,lamp,Vector3(PI*.5,0,0))
+	var value=Label3D.new()
+	value.position=Y*.065+Z*.091
+	value.font=B.sign_face(.025,530)
+	value.font_size=68
+	value.pixel_size=.00143
+	value.outline_size=0
+	value.double_sided=false
+	g.add_child(value)
+	var label=Label3D.new()
+	label.position=Y*(-.227)+Z*.088
+	label.font=B.sign_face(.026,494)
+	label.font_size=54
+	label.pixel_size=.00124
+	label.outline_size=0
+	label.double_sided=false
+	g.add_child(label)
+	g.box(Vector3(0,-.371,.081),Vector3(.337,.017,.009),lamp)
+	displays.append([dir,value,label])
+
 func step(phase,direction,fraction,_watch,dt):
 	if phase=="idle" and active=="idle" and is_equal_approx(motor.position.z,16.831):return
 	active=phase
@@ -128,6 +162,23 @@ func step(phase,direction,fraction,_watch,dt):
 		bars[i].visible=width>.007
 		bars[i].scale.x=maxf(.005,width)
 		bars[i].position.x=(width-2.266)*.5
+	for item in displays:
+		var facing=item[0]==direction
+		var label="Stand on the circle" if facing else "Exit" if item[0]<0 else "Entry"
+		var mark="01"
+		if phase=="seal" or scanning:
+			mark=str(roundi(value*100.))+"%"
+			label="Scanning" if scanning else "Please wait"
+		elif verified:
+			mark="02"
+			label=("To reception" if direction>0 else "To exit") if facing else "Pass through"
+		elif phase=="reset" or phase=="idle":
+			mark="O"
+			label="Ready"
+		if item[1].text!=mark:item[1].text=mark
+		if item[2].text!=label:item[2].text=label
+		item[1].modulate=color
+		item[2].modulate=Color("f3eee5")
 	centre.set_shader_parameter("completion",value)
 	centre.set_shader_parameter("signal_color",color)
 	centre.set_shader_parameter("forward",float(direction))

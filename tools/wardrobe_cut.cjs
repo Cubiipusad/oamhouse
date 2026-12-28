@@ -168,7 +168,8 @@ for(const [k,label] of V.entries()){
  const edge=(t,p=.71)=>pow(max(.0001,sin(t*PI)),p);
  const ramp=(base,shade,low=.28)=>((u,v)=>blend(shade,base,smooth(0,low,v)));
  const lightArc=(o,r,a,b,col,joint)=>arc(o,Z,r,.31,a,b,col,light(1.06),joint);
- const glint=(o,w,h,d,j)=>ellipse(o,[w,h,d],"f9f5e7",light(.806),j,17,9,rotZ(.37));
+ // The four companions share the same two luminous ovals as the fitted suits.
+ const eye=(o,w,j)=>ellipse(o,[w,w*2.03,w*.527],"fffbea",light(1.92),j,26,16);
  function shellBand(o,rx,ry,rz,expo,thickness,dye,m,b){
   let pts=[];for(let i=0;i<=64;i++){
    let a=TAU*i/64;
@@ -188,8 +189,7 @@ for(const [k,label] of V.entries()){
     [123,29.5,.55,24.37],[132,31.233,.16,25.68],[142,30.5,0,25.56],
     [151,27.01,-.82,23.247],[158,21.711,-1.296,19.274],[163,13.631,-1.856,12.819],[165.714,.063,-2.24,.08]],
     (u,v)=>tint(pearl,.83+.17*smooth(.04,.51,v)),porcelain,head,64,3);
-  // Nested spherical optic. A stopped iris and an offset lens are animated
-  // independently from the rim, exposing the satin copper recess below.
+  // A dark convex face inside a satin copper rim.
   for(let [z,r,h,dye,m] of [[18.246,22.978,4.373,"cfbd9e",porcelain],[20.597,22.312,3.621,gold,alloy],
     [22.287,21.834,3.12,ink,enamel],[23.37,20.917,2.453,sea,alloy],[24.53,20.366,2.155,black,glass]]){
    disk([0,136,z],Z,r,h,dye,m,head,72,.047);
@@ -203,20 +203,7 @@ for(const [k,label] of V.entries()){
   arc([0,136,27.302],Z,16.715,.253,3.42,4.217,"64909b",light(.394),head);
   arc([0,136,27.625],Z,15.213,.14,3.643,4.886,"3a6b70",enamel,head);
   const pupil="Spark1";
-  disk([0,136,28.728],Z,11.537,1.851,"164751",glass,optic,60);
-  disk([0,136,29.718],Z,10.64,.613,"10373f",glass,optic,56);
-  ring([0,136,30.127],Z,10.75,.256,lagoon,alloy,optic,60);
-  for(let j=0;j<20;j++){
-   let a=TAU*j/20;
-   ellipse([9.825*sin(a),136+9.825*cos(a),30.059],[.206,.66,.197],tint(aqua,.527+.159*(j%3)),glass,optic,7,5,rotZ(-a-.248));
-  }
-  ellipse([0,136,30.036],[9.443,9.443,1.42],lens,glass,pupil,48,28);
-  ring([0,136,31.186],Z,7.735,.748,aqua,light(1.607),pupil,56);
-  ring([0,136,31.367],Z,6.78,.296,cool,light(1.72),pupil,56);
-  ellipse([0,136,31.013],[6.699,6.699,1.267],"05141b",glass,pupil,44,29);
-  glint([2.698,139.315,31.978],1.713,1.429,.32,pupil);
-  glint([.313,141.361,31.82],.535,.459,.173,pupil);
-  glint([-4.271,133.713,31.984],.679,.573,.261,pupil);
+  for(let s of sides)eye([s*7.612,136,28.962],2.095,pupil);
   for(let s of sides){
    let a="Fin"+s,f="Petal"+s;
    let path=[[12.484*s,151.829,-8.061],[14.251*s,157.39,-10.811],[18.982*s,164.397,-12.929],[22.583*s,171.923,-15.308],[21.366*s,178.578,-18.481]];
@@ -337,8 +324,7 @@ for(const [k,label] of V.entries()){
   // A living pair of rounded columns behind the protective bezel.
   for(let s of sides){
    let lit="Spark"+s;
-   shell([10.675*s,136.917,25.101],[3.287,7.025,.731],"f49e4e",light(1.261),lit,.872,21,24);
-   shell([10.675*s,136.917,25.471],[2.412,6.345,.544],"ffe7a7",light(1.561),lit,.894,19,24);
+   eye([10.675*s,136.917,25.062],2.883,lit);
    for(let j=0;j<3;j++)shell([s*(18.354+j*1.533),129.223,24.952],[.392,1.42-j*.332,.192],copper,light(.626),head,.699,8,8,rotZ(-.34));
    let ear="Fin"+s,dir=[s,0,0],o=[s*34.166,137.133,-3.461];
    disk(o,dir,10.639,4.726,ink,enamel,ear);
@@ -404,8 +390,7 @@ for(const [k,label] of V.entries()){
    (u,v,[x,y,z])=>blend("0c2728","2c514a",.273+.51*smooth(125,144,y)),glass,head,.893,52,33);
   for(let s of sides){
    let spark="Spark"+s;
-   ellipse([8.312*s,132.716,28.92],[3.682,3.978,1.617],"dcecb2",light(1.128),spark,25,15);
-   ellipse([8.006*s,133.191,30.294],[2.131,2.352,.57],"fbf5d0",light(1.479),spark,21,12);
+   eye([8.312*s,132.716,28.92],2.281,spark);
    for(let j=0;j<3;j++){
     let rx=11.269+j*1.835;
     ellipse([rx*s,126.72+j*.51,28.272-j*.479],[.452,.629,.421],"8ec981",light(.873),head,10,8,rotZ(-s*.471));
@@ -493,10 +478,9 @@ for(const [k,label] of V.entries()){
    let a=TAU*j/10;
    shell([8.71*sin(a),129+8.71*cos(a),25.55],[1.183,2.652,.322],j%2?"977043":gold,alloy,optic,.747,10,7,rotZ(-a-.452));
   }
-  let jewel="Spark1";
-  ring([0,129,25.799],Z,6.447,.527,warm,light(1.286),jewel,47);
-  ellipse([0,129,25.626],[5.773,5.773,3.291],(u,v)=>blend("e4994b","fff1b8",.493+.311*sin(PI*v)),light(1.451),jewel,35,21);
-  glint([2.116,131.568,28.536],1.38,.97,.417,jewel);
+  ring([0,129,25.799],Z,8.998,.334,gold,alloy,head,55);
+  ellipse([0,129,25.626],[8.979,8.979,1.689],midnight,glass,head,40,24);
+  for(let s of sides)eye([s*4.389,129,27.048],1.357,head);
   // The rear cover is made of concentric fine ribs around a winding ratchet.
   disk([0,129,-20.756],mul(Z,-1),13.624,4.167,gold,brushed,core,54);
   disk([0,129,-23.141],mul(Z,-1),11.707,1.144,midnight,glass,core,48);

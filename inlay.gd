@@ -5,8 +5,8 @@ const Stock=preload("res://inlay_stock.gd")
 const Hall=preload("res://rooms/halls_routes.gd")
 const Plan=preload("res://plan.gd")
 const UP=Vector3.UP
-const CHANNEL=.018
-const THROW=.76
+const CHANNEL=.022
+const THROW=.922
 const CLEARANCE=THROW*1.5
 # A sightline through the upper circle has a steeper rake than the stalls.
 const MAX_GRADE=(Hall.SKY_DECK-Hall.SKY_RAIL)/((Hall.SKY_ROWS-1)*Hall.PITCH)+.015
@@ -60,17 +60,50 @@ static func stair(a,b,room):
 		return absf(a.y-b.y)>MAX_GRADE*Vector2(a.x-b.x,a.z-b.z).length()
 	return true
 
-static func _branch(st,a,b,remaining,width):
-	# An unmarked threshold or final turn is lit only while in use. No
-	# secondary metalwork is embossed on the existing floor.
-	var right=UP.cross(b-a).normalized()*width
-	var drop=UP*.005
-	var end=remaining-a.distance_to(b)
+static func _plate(st,a,b,span_a,span_b,remaining,end):
 	for j in [0,1,2,1,3,2]:
 		var s=1 if j%2 else -1
 		st.set_normal(UP)
 		st.set_uv(Vector2(s,remaining if j<2 else end))
-		st.add_vertex((a if j<2 else b)+drop+right*s)
+		st.add_vertex(a+span_a*s if j<2 else b+span_b*s)
+
+static func _sill_lift(p:Vector3):
+	# The satin sill across a standard department door tops out at 10 mm.
+	# Form the spur through the saddle instead of hiding it under the trim.
+	return UP*(.005+.007*(1.-smoothstep(.078,.163,absf(absf(p.z)-3.121))))
+
+static func _joint(a:Vector3,b:Vector3):
+	var denom=1.+a.dot(b)
+	return (a+b)/denom if denom>.51 else b
+
+static func _branch(st,path,i,a,b,remaining,start,end):
+	# Only unmarked final turns and uncut thresholds need a spur. Mitre
+	# adjoining strips with a common edge to avoid overlapping triangles.
+	var line=path.polyline
+	var side=UP.cross(b-a).normalized()
+	var left=side
+	var right=side
+	if i>1 and not path.gaps[i-1] and absf(start-path.marks[i-1])<.0002:
+		left=_joint(UP.cross(a-line[i-2]).normalized(),side)
+	if i+1<line.size() and not path.gaps[i+1] and absf(end-path.marks[i])<.0002:
+		right=_joint(UP.cross(line[i+1]-b).normalized(),side)
+	var span=end-start
+	var previous=a+_sill_lift(a)
+	var station=remaining
+	var cuts=[]
+	if absf(b.z-a.z)>.01 and minf(absf(a.z),absf(b.z))<3.284 and maxf(absf(a.z),absf(b.z))>2.958:
+		for z in [-3.284,-3.199,-3.043,-2.958,2.958,3.043,3.199,3.284]:
+			var f=(z-a.z)/(b.z-a.z)
+			if f>.0001 and f<.9999:cuts.append(f)
+		if b.z<a.z:cuts.reverse()
+	for f in cuts:
+		var on=a.lerp(b,f)
+		var mid=on+_sill_lift(on)
+		_plate(st,previous,mid,left*CHANNEL,side*CHANNEL,station,remaining-span*f)
+		previous=mid
+		station=remaining-span*f
+		left=side
+	_plate(st,previous,b+_sill_lift(b),left*CHANNEL,right*CHANNEL,station,remaining-span)
 
 static func survey(line,room,stock):
 	var path=Course.new()
@@ -200,7 +233,7 @@ static func paint(paths,taken,redraw=true):
 					var a=path.polyline[i-1]
 					var dir=(path.polyline[i]-a).normalized()
 					var p=a+dir*(start-path.marks[i-1])
-					_branch(st,p,p+dir*(end-start),path.length-start,CHANNEL)
+					_branch(st,path,i,p,p+dir*(end-start),path.length-start,start,end)
 					count+=1
 	if not count:return null
 	st.index()

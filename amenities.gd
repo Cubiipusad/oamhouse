@@ -55,6 +55,8 @@ func locate(where:String,world:Vector3) -> String:
 			if room.has_meta("console") and p.distance_to(room.get_meta("console"))<1.56:return "assembly"
 		"keynote":
 			if p.distance_to(Vector3(14.36,.01,38.6))<2.18:return "tickets"
+			var stall=preload("res://rooms/foyer.gd").service(p)
+			if stall!="":return stall
 			if absf(absf(p.x)-25.216)<1.84 and absf(p.z+41.81)<1.35 and absf(p.y-1.176)<1.25:return "theatre"
 			if room.has_meta("console") and p.distance_to(room.get_meta("console"))<2.19:return "theatre"
 	return ""

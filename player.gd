@@ -10,6 +10,7 @@ var pace_multiplier=1.0
 var jump_multiplier=1.0
 var fov_bias=0.0
 var resting=Vector3.ZERO
+var resting_yaw=0.
 var step=0.0
 var jump_queued=0.0
 var floor_delay=0.0
@@ -63,6 +64,7 @@ func sit(p,face,turntable=null):
 	spin_velocity=0.0
 	resting=p if swivel else p+face*.103
 	rotation.y=atan2(-face.x,-face.z)
+	resting_yaw=global_rotation.y
 	pitch=-.039
 
 func stand():
@@ -81,6 +83,7 @@ func walk(dt,allow,jump,carried):
 			spin_velocity=move_toward(spin_velocity,axis*2.75,dt*(6.34 if axis!=0 else 3.711))
 			var pivot=eye.global_position
 			swivel.rotate_y(dt*spin_velocity)
+			resting_yaw=wrapf(resting_yaw+dt*spin_velocity,-PI,PI)
 			rotate_y(dt*spin_velocity)
 			eye.global_position=pivot
 		eye.global_position=eye.global_position.lerp(resting+Vector3.UP*1.183,minf(1,dt*11))

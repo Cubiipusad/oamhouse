@@ -1,56 +1,7 @@
-extends "res://interface/visits.gd"
+extends "res://interface/garden_line.gd"
 ## Instrument panels. Each row is a single target for pointer and keyboard selection.
 const FLOOR_DETAILS=["Garden line, records, assembly","Reception, public halls, library","Meeting rooms, public affairs","WEARD, council, treasury"]
 const DRINKS=preload("res://amenities.gd").DRINKS
-
-func station_page():
-	var train=game.site.train
-	var rolling=train.phase=="run"
-	var active_trip=rolling or train.phase=="close"
-	var suggest=game.route.active_stop
-	var pos=train.car.position.x
-	var hint_text="Choose a stop. Then take a seat or walk around."
-	if rolling:hint_text="Choose a stop ahead. The train will handle the braking."
-	header("Garden line","Automatic ride",hint_text)
-	var dx=page_size.x-36
-	line(61,212,61,496,GOLD,1.55)
-	for i in P.STOPS.size():
-		var y=179+i*71
-		var destination=active_trip and i==train.target
-		var here=not rolling and i==train.station
-		var allowed=train.can_select(i)
-		var key="ride:"+str(i)
-		var f=zone(84,y,dx-84,66,key if allowed else "")
-		var accent=allowed and (suggest==i or active(key) or destination)
-		box(85,y,dx-85,65,PALE if accent else PAPER.lerp(MIST,f),4)
-		var shade=TEAL if here or accent else (GOLD if allowed else LINE)
-		dot(61,y+33,8.7 if here else 6.64,shade)
-		if not here:dot(61,y+33,4.0,PAPER)
-		elif motion:circle(61,y+33,11.+sin(t*3.),Color(.09,.42,.49,.36),1.47)
-		draw_text(102,y+40,str(i+1),18,GOLD if allowed else SOFT,number)
-		draw_text(139,y+41,"First Goetheanum" if i==4 else P.STATIONS[i],22,TEAL if accent else (INK if allowed or here else SOFT),font)
-		if here:cap(dx-10,y+37,"Here",TEAL,1.)
-		elif not allowed:
-			var behind=(P.STOPS[i]-pos)*train.direction<0
-			draw_text(dx-11,y+39,"Passed" if behind else "Too close",16,SOFT,font,1.)
-		elif suggest==i and not destination:
-			draw_text(dx-44,y+38,"On route",16,TEAL,font,1.)
-			arrow(dx-20,y+32,TEAL)
-		else:
-			var dist="%d m"%ceili(absf(P.STOPS[i]-pos))
-			draw_text(dx-43,y+39,dist,16,TEAL if destination else SOFT,number,1.)
-			if destination:dot(dx-19,y+33,4.1,TEAL)
-			else:arrow(dx-19,y+33,TEAL)
-		if i<4:line(92,y+68,dx-8,y+68)
-	if rolling:
-		var run=P.STOPS[train.next]-P.STOPS[train.station]
-		var part=clampf((pos-P.STOPS[train.station])/run,0,1) if absf(run)>.01 else 0.
-		var current=212.+71.*lerpf(train.station,train.next,part)
-		dot(61,current,10.,PAPER)
-		dot(61,current,7.6,TEAL)
-		dot(61,current,2.5,WHITE)
-	line(35,550,dx,550)
-	draw_text(36,589,"Select a stop or press 1 – 5. Press R to return." if rolling else "Press 1 – 5 to ride, or use either end desk to drive.",17,SOFT)
 
 func lift_page():
 	header("House lifts","Lift "+menu_lift.code,"Watch card active   ·   All levels available" if game.watch else "Guest card   ·   Public levels only")
@@ -184,6 +135,7 @@ func menu_page():
 	switcher(352,547,"motion","Interface motion",motion,282)
 	switcher(36,593,"bob","Walking motion",game.player.bob,260)
 	switcher(352,593,"fast" if game.quality else "quality","Full detail",game.quality,282)
-	button(35,670,121,48,"quit","Quit",3)
-	button(170,670,219,48,"phone","House controls",0)
-	button(403,670,232,48,"close","Resume",1)
+	button(35,670,94,48,"quit","Quit",3,17)
+	button(141,670,159,48,"recover","U    Unstick",0,17)
+	button(312,670,172,48,"phone","House controls",0,17)
+	button(496,670,138,48,"close","Resume",1,17)

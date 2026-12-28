@@ -200,6 +200,8 @@ func _text(node,pos,yaw,px,value,color=Color.WHITE):
 	label.font_size=80
 	label.pixel_size=px/56.0
 	label.outline_size=0
+	label.double_sided=false
+	label.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	label.modulate=color
 	label.rotation.y=yaw
 	label.position=pos
@@ -213,51 +215,92 @@ func _console(s):
 	desk.box(Vector3(0,.449,-.088),Vector3(2.643,.913,.676),"#48555b",0,true,.138)
 	desk.box(Vector3(0,.492,.235),Vector3(2.41,.663,.086),"stone",0,false,.042)
 	desk.box(Vector3(0,.162,.268),Vector3(2.163,.029,.096),"glow")
-	desk.box(Vector3(0,.901,.047),Vector3(2.749,.113,.813),"chrome",0,false,.055)
-	desk.box(Vector3(0,.966,.047),Vector3(2.746,.082,.842),"#22313a",0,false,.04)
-	desk.box(Vector3(0,1.191,-.153),Vector3(2.193,.414,.171),"bronze",0,false,.081)
-	desk.box(Vector3(0,1.191,-.052),Vector3(2.141,.369,.053),"#0f242d",0,false,.026)
+	# One brass ribbon joins the two destination displays across the instrument binnacle.
+	desk.box(Vector3(0,.901,.047),Vector3(2.749,.113,.829),"chrome",0,false,.055)
+	desk.box(Vector3(0,.954,.047),Vector3(2.739,.039,.852),"brass",0,false,.019)
+	desk.box(Vector3(0,.979,.03),Vector3(2.741,.061,.869),"#25363a",0,false,.03)
+	desk.box(Vector3(0,1.202,-.158),Vector3(2.378,.429,.198),"chrome",0,false,.081)
+	desk.box(Vector3(0,1.198,-.085),Vector3(2.332,.418,.154),"bronze",0,false,.063)
+	desk.box(Vector3(0,1.193,-.048),Vector3(2.288,.392,.102),"#0b2024",0,false,.047)
 	for k in [-1,1]:
-		desk.box(Vector3(.394*k,1.186,-.018),Vector3(.006,.278,.024),"teal")
-		desk.box(Vector3(1.19*k,1.062,.055),Vector3(.173,.099,.637),"#57676b",0,false,.041)
+		desk.box(Vector3(.382*k,1.2,.009),Vector3(.004,.287,.005),"#90a8a9")
+		desk.box(Vector3(1.244*k,1.047,.054),Vector3(.163,.113,.728),"chrome",0,false,.056)
+		desk.box(Vector3(1.244*k,1.066,.065),Vector3(.151,.102,.687),"#485054",0,false,.048)
 		desk.beam(Vector3(1.228*k,.135,.279),Vector3(1.228*k,.837,.279),.026,"chrome")
-	var gauge=_text(desk,Vector3(-.123,1.252,.013),0,.131,"00")
-	var title=_text(desk,Vector3(-.729,1.146,.012),0,.06,"GARDENS")
-	var range_text=_text(desk,Vector3(.644,1.239,.012),0,.069,"00 m")
-	var status=_text(desk,Vector3(.573,1.114,.011),0,.039,"READY",Color("a8ebd9"))
-	desk.label(Vector3(.155,1.241,.012),"km/h",.041,"ivory")
-	desk.label(Vector3(-.717,1.283,.012),"NEXT",.039,"cyan")
-	var bars=[]
-	for j in range(12):
-		var m=car.mat("cyan" if j<10 else "goldlight").duplicate()
-		m.albedo_color=Color("24383a")
-		desk.box(Vector3((j-5.5)*.049,1.093,-.014),Vector3(.032,.046,.019),m)
-		bars.append(m)
-	boards.append([s,gauge,title,range_text,status,bars])
+		desk.box(Vector3(1.138*k,1.016,.209),Vector3(.014,.008,.337),"!dfbf84")
+	var center=Vector3(0,1.2,.01)
+	var face=QuadMesh.new()
+	face.size=Vector2(.371,.371)
+	var dial=ShaderMaterial.new()
+	dial.shader=preload("res://art/speedometer.gdshader")
+	desk._place(face,dial,Basis.IDENTITY,center)
+	var gauge=_text(desk,center+Vector3(0,.017,.011),0,.091,"00")
+	_text(desk,center+Vector3(0,-.069,.011),0,.031,"km/h",Color("b4d7d5"))
+	for side in [-1,1]:
+		_text(desk,center+Vector3(.14*side,-.137,.007),0,.022,"0" if side<0 else "60",Color("b4d7d5"))
+		for j in 5:
+			desk.box(Vector3((.222+.024*j)*side,1.199,.01),Vector3(.002,.087-.013*j,.004),"#a99271")
+	var title=_text(desk,Vector3(-.761,1.194,.012),0,.064,"GARDENS")
+	var upcoming=_text(desk,Vector3(-.761,1.306,.012),0,.033,"NEXT",Color("a8ebd9"))
+	desk.box(Vector3(-.761,1.087,.01),Vector3(.506,.006,.009),"#739999")
+	var marks=[]
+	for j in P.STOPS.size():
+		var marker=desk.mat("green").duplicate()
+		marker.albedo_color=Color("31494b")
+		desk.ball(Vector3(-.761+(j-2)*.126,1.087,.019),Vector3(.028,.028,.016),marker)
+		marks.append(marker)
+	var range_text=_text(desk,Vector3(.616,1.219,.013),0,.077,"00 m")
+	var status=_text(desk,Vector3(.616,1.108,.014),0,.039,"READY",Color("a8ebd9"))
+	_text(desk,Vector3(.616,1.326,.013),0,.029,"D I S T A N C E",Color("b8cece"))
+	boards.append([s,gauge,title,range_text,status,dial,marks,upcoming])
 	# The power handle carries a chrome yoke and a mechanical gate with detents.
-	desk.box(Vector3(.874,1.014,.198),Vector3(.327,.033,.427),"chrome",0,false,.014)
-	desk.box(Vector3(.874,1.028,.198),Vector3(.233,.016,.398),"ink")
+	desk.box(Vector3(.874,1.014,.206),Vector3(.316,.037,.423),"chrome",0,false,.018)
+	desk.box(Vector3(.874,1.033,.206),Vector3(.286,.02,.406),"ink",0,false,.009)
+	for k in [-1,1]:
+		desk.box(Vector3(.874+k*.068,1.049,.206),Vector3(.013,.014,.378),"bronze")
 	for k in range(-5,6):
-		desk.box(Vector3(1.029,1.031,.204-k*.032),Vector3(.044 if k%5==0 else .031,.014,.009),"brass" if k==0 else "ivory")
+		var z=.205-k*.0318
+		desk.box(Vector3(.874,1.047,z),Vector3(.108,.016,.023),"#455054",0,false,.006)
+		for edge in [-1,1]:
+			desk.box(Vector3(.874+edge*.111,1.047,z),Vector3(.047 if k%5==0 else .023,.01,.008),"!debc77" if k<=-1 else ("!84cec6" if k>0 else "ivory"))
 	var arm=B.new()
 	car.add_child(arm)
 	arm.position=Vector3(3.539*s,1.012,.874*s)
-	arm.init(.11,.26,.3)
-	arm.cyl(Vector3(0,.097,0),.031,.199,"chrome",false,20)
-	arm.beam(Vector3(0,.192,-.113),Vector3(0,.192,.113),.046,"leather")
-	for k in [-1,1]:arm.ball(Vector3(0,.192,.119*k),Vector3.ONE*.104,"chrome")
+	arm.init(.32,.28,.36)
+	for side in [-1,1]:
+		arm.box(Vector3(0,.122,.064*side),Vector3(.058,.201,.022),"chrome",0,false,.01)
+		arm.box(Vector3(0,.12,.077*side),Vector3(.014,.147,.007),"brass")
+	arm.box(Vector3(0,.204,0),Vector3(.11,.091,.316),"bronze",0,false,.042)
+	arm.box(Vector3(0,.212,0),Vector3(.112,.099,.253),"#2c393c",0,false,.042)
+	arm.box(Vector3(0,.263,0),Vector3(.015,.005,.171),"!ecd8ac")
+	for k in [-1,1]:
+		arm.beam(Vector3(0,.209,.126*k),Vector3(0,.209,.139*k),.051,"chrome")
+		arm.beam(Vector3(0,.209,.161*k),Vector3(0,.209,.166*k),.029,"brass")
 	arm.finish()
 	levers.append([arm,s])
-	for j in range(4):
-		var p=Vector3(-1.026+.203*j,1.018,.218)
-		desk.cyl(p,.051,.033,"chrome",false,24)
+	for j in 4:
+		var p=Vector3(-1.026+.203*j,1.019,.218)
+		desk.box(p,Vector3(.187,.034,.33),"chrome",0,false,.015)
+		desk.box(p+Y*.018,Vector3(.17,.03,.305),"#14272d",0,false,.014)
 		var pad=desk.mat(["green","goldlight","cyan","red"][j]).duplicate()
+		pad.albedo_color=Color(["479582","cda868","67979d","bd7051"][j])
 		signal_pads.append([pad,s,j])
-		desk.cyl(p+Vector3.UP*.019,.039,.025,pad,false,24)
-		var key=desk.group(Vector3(p.x,1.013,.331))
+		desk.box(p+Vector3(0,.035,-.116),Vector3(.109,.009,.021),pad)
+		var key=desk.group(p+Y*.039)
 		key.basis=Basis(Vector3.RIGHT,-PI*.5)
 		key.xf=desk.xf*key.transform
-		key.label(Vector3.ZERO,["RUN","COAST","AUTO","BRAKE"][j],.023,"ivory")
+		var sign_color="!e5e5dc"
+		# Engraved transport keys. The rocker and the lettering are one hit area.
+		if j==0:
+			for side in [-1,1]:key.beam(Vector3(-.029,.038+side*.035,0),Vector3(.027,.038,0),.006,sign_color)
+		elif j==1:
+			for side in [-1,1]:key.box(Vector3(0,.04+side*.015,0),Vector3(.062,.01,.006),sign_color)
+		elif j==2:
+			key.ring(Vector3(0,.038,0),.036,.005,sign_color,Vector3(PI*.5,0,0))
+			_text(key,Vector3(0,.039,.003),0,.034,"A")
+		else:
+			for side in [-1,1]:key.box(Vector3(side*.018,.04,0),Vector3(.013,.057,.006),sign_color)
+		_text(key,Vector3(0,-.071,0),0,.028,["RUN","COAST","AUTO","BRAKE"][j])
 	# Independent illuminated centre keys. Labels and ray targets share
 	# the same lateral coordinate, and the leading key changes with mode.
 	for j in 2:
@@ -271,13 +314,13 @@ func _console(s):
 			led.albedo_color=Color("21464c")
 			desk.box(Vector3(-.044,1.065,z+.062),Vector3(.373,.007,.008),led)
 			dock_pads.append([s,label,led])
-	var placard=desk.group(Vector3(.561,1.011,.19))
+	var placard=desk.group(Vector3(.468,1.015,.207))
 	placard.basis=Basis(Vector3.RIGHT,-PI*.5)
 	placard.xf=desk.xf*placard.transform
 	for j in 3:
-		placard.label(Vector3(0,(1-j)*.149,0),["W  POWER","0  COAST","S  BRAKE"][j],.028,"ivory")
+		placard.label(Vector3(0,(1-j)*.149,0),["W  POWER","0  COAST","S  BRAKE"][j],.032,"ivory")
 	for i in 10:
-		placard.box(Vector3(.124,(i-4.5)*.038,0),Vector3(.03,.004,.007),"chrome")
+		placard.box(Vector3(.164,(i-4.5)*.038,0),Vector3(.03,.004,.007),"chrome")
 	var sign_frame=desk.group(Vector3(0,2.497,0))
 	sign_frame.box(Vector3.ZERO,Vector3(1.857,.307,.119),"#1e363f",0,false,.048)
 	sign_frame.label(Vector3(0,-.007,.069),"E A S T B O U N D" if s>0 else "W E S T B O U N D",.081,"ivory")
@@ -671,8 +714,8 @@ func tick(dt,player,controls:bool):
 		var active=control[1]==direction and (phase=="run" or driver)
 		var handle=control[0]
 		var angle=0.0
-		if active:angle=.48*traction*direction
-		handle.rotation.z=lerpf(handle.rotation.z,-angle,minf(1.,dt*8.1))
+		if active:angle=.643*traction*direction
+		handle.rotation.z=lerpf(handle.rotation.z,-angle,1.-exp(-dt*18.))
 	return prev=="run" and phase=="open"
 
 func _update_displays():
@@ -689,7 +732,7 @@ func _update_displays():
 		mark.emission=Color("f4d694") if travelling else Color("7ce2c0")
 	for pad in signal_pads:
 		var item=3 if braking or assist else (2 if not driver else (0 if powering else 1))
-		pad[0].emission_energy_multiplier=2.94 if pad[2]==item and pad[1]==direction and (driver or travelling) else .046
+		pad[0].emission_energy_multiplier=1.87 if pad[2]==item and pad[1]==direction and (driver or travelling) else .046
 	for item in boards:
 		var signum=item[0]
 		var toward=next if (travelling or driver) and direction==signum else station+signum
@@ -705,8 +748,15 @@ func _update_displays():
 		if assist and direction==signum:state="DOCKING"
 		if phase=="close":state="DOORS"
 		item[4].text=state
-		for j in item[5].size():
-			item[5][j].emission_energy_multiplier=1.87 if km>j*5 else .031
+		var through=toward==next and (travelling or driver) and direction==signum and will_pass()
+		var light=Color("ffd392") if through else Color("93e1d7")
+		item[7].text=(("PASS" if through else "NEXT")+"    /    %02d"%(toward+1)) if dest!="TERMINUS" else "END OF LINE"
+		item[7].modulate=light
+		item[4].modulate=Color("ffd392") if state in ["DOCKING","BRAKE","DOORS"] else Color("99e4d3")
+		item[5].set_shader_parameter("velocity",speed*.06)
+		for j in item[6].size():
+			item[6][j].emission=light if j==toward else Color("e7edef")
+			item[6][j].emission_energy_multiplier=1.32 if j==toward else (.69 if j==station else .056)
 	for pad in dock_pads:
 		var is_lead=(driver or travelling) and pad[0]==direction
 		var bypass=is_lead and will_pass()

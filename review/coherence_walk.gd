@@ -26,6 +26,8 @@ func face(direction):
 	h._context(p.position)
 
 func tick(direction=Vector3.ZERO):
+	h.facilities.pumps.tick(STEP,h.watch)
+	h.facilities.exhibits.tick(STEP)
 	p.velocity=direction*3.56+Vector3.DOWN*.43
 	var old=p.global_position
 	p.move_and_slide()
@@ -114,8 +116,37 @@ func _lantern():
 	face(Vector3.LEFT)
 	check(h.context!="door","Hidden from guests")
 	h.watch=true
-	if not await door(Vector3.LEFT,"Private study"):return
-	if not walk([[-14.86,11.3],[-14.86,22.94],[0.,22.94]]):return
+	face(Vector3.LEFT)
+	check(h.context!="door","No direct release on the public side")
+	if not walk([[-8.8,11.3],[-8.8,11.95],[0.,11.95]]):return
+	face(Vector3.BACK)
+	check(h.context=="tea","Centre of the bar retains the drinks menu")
+	if not walk([[-2.47,11.95],[-2.47,12.4]]):return
+	h.watch=false
+	face(Vector3.BACK)
+	check(h.context=="facility" and h.facilities.control=="pump" and h.facilities.pumps.selected==3,"Visitor can pour Reserve")
+	h.interact()
+	for i in 241:tick()
+	face(Vector3.BACK)
+	check("Take pint" in h.ui.hint,"Glass is full")
+	for panel in h.facilities.pumps.cabinets:check(panel.amount==0.,"No opening for a guest pour")
+	h.interact()
+	for i in 74:tick()
+	h.watch=true
+	face(Vector3.BACK)
+	check(h.context=="facility" and h.facilities.control=="pump" and h.facilities.pumps.selected==3,"Reserve handle")
+	h.interact()
+	for i in 117:tick()
+	for panel in h.facilities.pumps.cabinets:check(panel.amount>.99,"Cabinet open")
+	await physics_frame
+	if not walk([[-2.47,11.95],[-8.8,11.95],[-8.8,11.3],[-10.72,11.3]]):return
+	if not walk([[-14.86,11.3],[-14.86,22.94]]):return
+	face(Vector3.LEFT)
+	check(h.context=="facility" and h.facilities.control=="exhibit","Field instrument button")
+	h.interact()
+	for i in 101:tick()
+	check(h.facilities.exhibits.slide==1.,"Reveal display")
+	if not walk([[0.,22.94]]):return
 	face(Vector3.BACK)
 	check(absf(p.position.y-7.06)<.031,"Ramp to map")
 	check(h.context=="facility" and h.facilities.control=="map","Map focus")
@@ -123,6 +154,19 @@ func _lantern():
 	var room=s.parts.oio
 	var dot=room.get_meta("beacon")
 	check(dot.visible and dot.global_position.distance_to(Vector3(0,7.98,25.252))<3.3,"Beacon on map")
-	if not walk([[14.25,22.94],[14.25,11.3],[13.21,11.3]]):return
+	if not walk([[11.91,22.94],[11.91,24.417]]):return
+	face(Vector3.BACK)
+	check(h.context=="facility" and h.facilities.control=="exhibit","Orbital model button")
+	h.interact()
+	for i in 129:tick()
+	check(h.facilities.exhibits.rise==1.,"Raise model")
+	if not walk([[11.91,22.94],[14.25,22.94]]):return
+	face(Vector3.RIGHT)
+	check(h.facilities.exhibits.command=="orbit","Control from side station")
+	if not walk([[14.25,11.3],[13.21,11.3]]):return
 	check(absf(p.position.y-6.52)<.031,"Ramp to lower floor")
+	h.watch=false
+	face(Vector3.LEFT)
+	check(h.context=="facility" and h.facilities.control=="return","Always allow exit after card change")
+	h.watch=true
 	if await door(Vector3.LEFT,"Private study"):walk([[8.8,11.3],[8.8,7.54]])

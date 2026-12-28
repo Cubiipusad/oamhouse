@@ -21,21 +21,17 @@ func _commons(b):
 	face(g,"S",-3.24,-65,-59.5,[[-62.25,3.30]])
 	_cove(g,-65.5,-13.5,12,11)
 	_cove(g,-62.25,-5.62,5.5,4.76,.143,.226)
+	# The two halves of the same hall support different kinds of meeting.
+	# Keep their shared approach free in both states of the acoustic wall.
+	_commons_salon(g.group(v(-68.427,0,-14.311)))
+	_commons_workshop(g.group(v(-62.725,0,-14.204)))
 	for s in SIDES:
-		var x=-65.5+3.0*s
-		_rug(g,x,-14.34,5.238,5.877,"carpet","brass")
-		_round_meeting(g,v(x,.014,-14.34),1.241,7,"ivory",true,true)
-		_meeting_camera(g,v(x,.788,-14.34))
-		_canopy(g,x,-14.34,4.489,4.64)
-		scallop(g,x,-14.34,1.337,4.125,.567)
-		g.light(v(x,3.281,-14.34),MILK,2.125,6.456)
-		var q=g.group(v(-65.5+s*5.927,0,-14.34),-s*HALF)
-		_cred(q,v(0,0,.318),4.177,0,"ivory","oak")
-		_whiteboard(q,v(0,2.133,.009),3.719,1.875)
-		wash(q,0,3.75,.29)
-		g.letters(v(x,3.816,-18.986),"A" if s<0 else "B",.143,.46,"bronze")
+		var x=-65.5+3.*s
 		g.plant(v(-65.5+5.135*s,0,-18.106),1.637)
+		g.light(v(x,3.158,-14.34),MILK,1.81,6.256)
 		g.downlight(v(x,4.594,-9.436))
+		g.letters(v(x,3.984,-18.878),"Salon     /     A" if s<0 else "Workshop     /     B",.119,2.419,"sign")
+		g.box(v(x,3.771,-18.876),v(1.354,.011,.018),"brass")
 	# The lobby spans the whole room so both table groups remain accessible.
 	_frame(g.group(v(-62.25,0,-8)),1.91,3.386,.431,.287)
 	for s in SIDES:
@@ -47,13 +43,107 @@ func _commons(b):
 	g.sofa(v(-60.232,0,-5.648),2.382,-HALF)
 	var host=g.group(v(-64.916,0,-5.556),HALF)
 	_cred(host,v(0,0,.326),2.622,0,"ivory")
-	host.letters(v(0,2.806,.011),"Community",.141,2.996)
-	_screen(host,v(0,1.804,.061),2.226,1.251,2)
+	host.letters(v(0,2.806,.011),"Today",.127,2.996)
+	_screen(host,v(0,1.804,.061),2.226,1.251,1)
+	_folio(host,v(-.931,.861,.318),2)
+	_portable(host,v(.689,.861,.311),-.201,2)
 	_canopy(g,-62.25,-5.617,3.514,3.082)
 	g.light(v(-62.25,3.293,-5.668),WARM,1.952,5.86)
-	g.letters(v(-62.25,3.882,-7.875),"Meeting rooms    A  /  B",.125,3.36)
+	g.letters(v(-62.25,3.882,-7.875),"Community rooms",.143,3.36)
 	var folding=preload("res://rooms/screen_wall.gd").new()
 	b.set_meta("partition",folding.install(b,local(-65.5,-18.872)))
+
+func _commons_salon(q):
+	# A. The seats turn towards one another beneath a shallow drum.
+	var linen=q.textile("cbc2b0")
+	var fern=q.textile("82948b")
+	var rug=q.mat("carpet").duplicate()
+	rug.albedo_color=Color("b6ccc9")
+	Mill.slab(q,v(0,.009,0),v(4.871,.014,5.862),1.087,rug)
+	q.sofa(v(-1.378,.014,0),3.19,HALF,"linen_d2c8ba")
+	q.sofa(v(1.379,.014,0),3.19,-HALF,"linen_cabfae")
+	for s in SIDES:
+		_club(q,v(-.077,.015,2.118*s),PI if s==1 else 0.,fern)
+		var stand=q.group(v(1.411*s,.019,2.079))
+		_low_table(stand,Vector3.ZERO,.342,"ivory")
+		_lamp(stand,v(0,.441,0),.697)
+	q.shade(v(0,.024,0),1.27,2.563)
+	Mill.slab(q,v(0,.081,0),v(.795,.075,1.969),.382,"bronze")
+	Mill.slab(q,v(0,.251,0),v(.654,.31,1.794),.325,linen)
+	Mill.slab(q,v(0,.397,0),v(.962,.021,2.176),.48,"brass")
+	Mill.slab(q,v(0,.429,0),v(.971,.05,2.188),.48,"tile",0.,.016)
+	q.collider(v(0,.237,0),v(.89,.422,1.981))
+	_folio(q,v(-.094,.456,.527),2)
+	_paper(q,v(.149,.456,-.53),HALF,LAKE)
+	_cup(q,v(-.238,.456,-.41))
+	_cup(q,v(.192,.456,.272))
+	var side=q.group(v(-2.977,0,0),HALF)
+	_lining(side,0,0,4.462,.21,3.259,"ivory")
+	side.art(v(0,2.108,.118),3.379,1.617,0,2)
+	for s in SIDES:
+		for j in 6:
+			side.box(v(s*(2.385+.066*j),1.826,.06),v(.043,3.255,.124),"stone",0,false,.017)
+		side.box(v(2.301*s,1.936,.118),v(.024,2.893,.019),HONEY)
+	wash(side,0,3.233,.16)
+	q.cyl(v(0,4.523,0),2.231,.157,"plaster",false,84)
+	q.arc(v(0,4.368,0),2.026,2.194,.119,0,TAU,"!ffebcd")
+	q.cyl(v(0,4.269,0),2.101,.112,"ivory",false,84)
+	q.ring(v(0,4.212,0),1.967,.017,"brass")
+	scallop(q,0,0,1.281,4.221,.77)
+	q.cyl(v(0,3.386,0),1.168,.036,"ivory",false,64)
+	for i in 6:
+		var a=i*PI/3.
+		q.downlight(v(.866*sin(a),3.369,.866*cos(a)),.062)
+	q.light(v(0,2.979,0),MILK,.768,4.22)
+
+func _commons_workshop(q):
+	# B. A six-place worktable, a shared presentation recess, a charging
+	# trough and a small library occupy the other meeting bay.
+	_rug(q,0,0,4.762,6.149,"carpet","brass")
+	q.shade(v(0,.023,0),1.923,4.523)
+	for t in SIDES:
+		var foot=q.group(v(0,.014,t*.984))
+		Mill.slab(foot,v(0,.041,0),v(1.063,.062,.541),.264,"chrome")
+		Mill.slab(foot,v(0,.361,0),v(.971,.615,.434),.209,"ivory")
+		Mill.slab(foot,v(0,.622,0),v(.984,.024,.449),.214,"brass")
+		foot.collider(v(0,.359,0),v(.881,.673,.41))
+	Mill.slab(q,v(0,.69,0),v(1.421,.067,3.526),.616,"bronze")
+	Mill.slab(q,v(0,.723,0),v(1.527,.023,3.651),.686,"brass")
+	Mill.slab(q,v(0,.764,0),v(1.542,.067,3.672),.695,"ivory",0.,.016)
+	q.collider(v(0,.758,0),v(1.491,.081,3.372))
+	Mill.slab(q,v(0,.799,0),v(.33,.006,2.405),.161,"chrome")
+	Mill.slab(q,v(0,.804,0),v(.29,.007,2.345),.141,"#625f55")
+	_meeting_camera(q,v(0,.809,0))
+	for s in SIDES:
+		for j in range(-1,2):
+			var a=-s*HALF-.079*j*s
+			q.chair(v(s*1.226,.016,j*1.09),a,"ivory")
+			var surface=q.group(v(s*.478,.798,1.06*j),a+PI)
+			if j*s>0:_portable(surface,Vector3.ZERO,0.,1 if j<0 else 2)
+			else:_paper(surface,Vector3.ZERO,.042,LAKE if j else "#917352")
+			if j==0:_cup(surface,v(.345,0,.056))
+	var wall=q.group(v(3.124,0,0),-HALF)
+	_cred(wall,v(0,0,.311),4.119,0.,"ivory","ivory")
+	_lining(wall,0,0,4.093,.815,2.624,"stone")
+	_screen(wall,v(0,2.112,.111),3.455,1.944,1)
+	for s in SIDES:
+		wall.books(v(2.553*s,0,.243),.924,3.417)
+		wall.box(v(s*2.076,1.739,.453),v(.029,3.383,.042),"brass")
+		wall.box(v(s*2.546,3.437,.257),v(1.001,.083,.643),"plaster")
+		wall.box(v(s*2.546,3.392,.477),v(.928,.027,.063),"glow")
+	wall.box(v(0,3.432,.264),v(4.121,.102,.651),"ivory")
+	wall.box(v(0,3.371,.481),v(4.043,.029,.061),"!fff1db")
+	_folio(wall,v(-1.635,.864,.325))
+	_folio(wall,v(1.571,.864,.374),3)
+	_canopy(q,0,0,3.751,5.641)
+	for s in SIDES:
+		for t in SIDES:
+			var p=v(s*.439,4.121,t*1.257)
+			q.beam(p,p-U*.761,.008,"chrome")
+		Mill.slab(q,v(s*.439,3.384,0),v(.133,.051,2.98),.066,"bronze")
+		Mill.slab(q,v(s*.439,3.35,0),v(.126,.021,2.969),.062,"glow")
+		q.downlight(v(s*1.094,4.122,0),.088)
+	q.light(v(0,2.954,0),MILK,.769,4.421)
 
 func _information_gallery(b):
 	# Faces the entry doors. A real connection on the north wall leads to the lockers.

@@ -524,9 +524,10 @@ func _chapel(b):
 	# processional aisle leads between two banks of upholstered pews.
 	var g=b.group(Vector3.ZERO,PI)
 	var ivory=tint(g,"tile","e8dcc8",.321)
+	var lapis_book=g.textile("45635f")
 	var plaster=tint(g,"plaster","fff6ea",.52)
-	var pew=tint(g,"oak","b19b86",.49)
-	var cloth=g.textile("c4b399")
+	var pew=tint(g,"oak","af9376",.49)
+	var cloth=g.textile("c6bdaa")
 	_slab(g,7.75,17.51,5.38,ivory,plaster)
 	_end(g,7.75,8.755,5.38,.0,3.3,3.35,stone,nickel)
 	g.box(Vector3(0,2.69,-8.676),Vector3(7.75,5.38,.158),stone,0,true)
@@ -559,8 +560,13 @@ func _chapel(b):
 			place.box(Vector3(0,.354,.017),Vector3(2.035,.104,.539),pew,0,false,.041)
 			_formed(place,Vector3(0,.304,-.251),Vector2(2.018,2.126),.634,.113,.033,-.064,pew,.197,30)
 			_formed(place,Vector3(0,.419,-.185),Vector2(1.891,1.94),.508,.113,.063,-.091,cloth,.237,30)
-			place.box(Vector3(0,.582,-.378),Vector3(1.86,.045,.171),pew,0,false,.022)
-			place.box(Vector3(0,.608,-.456),Vector3(1.854,.049,.024),champagne,0,false,.011)
+			_formed(place,Vector3(0,.417,-.325),Vector2(1.89,1.953),.435,.042,.032,-.062,cloth,.205,28)
+			place.box(Vector3(0,.553,-.379),Vector3(1.86,.045,.171),pew,0,false,.022)
+			place.box(Vector3(0,.578,-.456),Vector3(1.854,.049,.024),champagne,0,false,.011)
+			for k in [-1.,1.]:
+				place.box(Vector3(k*.749,.517,-.388),Vector3(.03,.066,.132),bronze,0,false,.009)
+				place.box(Vector3(k*.749,.605,-.39),Vector3(.191,.059,.072),lapis_book if j%2 else suede,0,false,.008)
+				place.box(Vector3(k*.749,.655,-.39),Vector3(.187,.041,.069),alabaster,0,false,.006)
 	_vault(g,-8.63,8.648,0.,plaster)
 	for j in 7:
 		var z:float=-5.175+j*2.121
@@ -571,7 +577,8 @@ func _chapel(b):
 	# A concave, stepped sanctuary. Thin warm blades behind fluted stone
 	# reflect into the reredos, opening into a double-sided radiance.
 	var sanctuary=g.group(Vector3(0,.009,-4.941))
-	for part in [[.086,.172,3.188,pew],[.182,.047,3.192,alabaster],[.222,.036,3.205,champagne]]:
+	var flagstone=tint(g,"tile","e2d4ba",.367)
+	for part in [[.086,.172,3.188,pew],[.182,.047,3.192,alabaster],[.207,.019,3.205,champagne],[.228,.024,3.198,flagstone]]:
 		g.box(Vector3(0,part[0],-6.192),Vector3(part[2]*2.,part[1],4.478),part[3],0,true)
 	_ramp(g,Vector3(0,.008,-3.353),2.197,.232,.601,2,ivory,PI)
 	for i in 27:
@@ -581,12 +588,22 @@ func _chapel(b):
 		var h:=4.939-1.223*pow(absf(t),1.36)
 		c.box(Vector3(0,(h+.15)*.5,0),Vector3(.379,h-.15,.212),stone,0,true)
 		c.box(Vector3(0,(h+.212)*.5,.106),Vector3(.339,h-.219,.215),alabaster,0,false,.077)
-		c.box(Vector3(0,h*.51,.219),Vector3(.241,h-.318,.067),linen_light if i%2==0 else stone,0,false,.03)
+		c.box(Vector3(0,h*.51,.219),Vector3(.241,h-.318,.067),linen_light if i in [0,4,8,18,22,26] else stone,0,false,.03)
 		c.box(Vector3(-.142,h*.51,.238),Vector3(.027,h-.307,.059),champagne)
-		if i%5==3:_wash(c,Vector3(0,2.822,.656),1.134,3.022,"ffd793")
+		if i%5==3:_wash(c,Vector3(0,2.822,.656),.753,3.022,"ffd793")
+	# A luminous, layered mountain horizon in a bronze lens. The central
+	# glass catches the real reading lights, and the housing masks the back.
+	var centre:=Vector3(0,2.983,-7.396)
+	g._place(g._tube(96,1.),bronze,Basis(Vector3.RIGHT,HALF).scaled_local(Vector3(1.238,.132,1.238)),centre-Vector3.BACK*.087)
+	var glass=ShaderMaterial.new()
+	glass.shader=preload("res://rooms/chapel_glass.gdshader")
+	g.quad(centre,2.386,2.386,glass)
+	g.ring(centre+Vector3.BACK*.013,1.164,.039,champagne,Vector3(HALF,0,0))
+	g.ring(centre+Vector3.BACK*.021,1.236,.043,bronze,Vector3(HALF,0,0))
+	g.spot(Vector3(0,4.522,-5.013),centre,Color("fffaee"),1.346,4.678,38.)
 	for j in 2:
-		var r:=1.182+j*.106
-		var pos:=Vector3(0,2.983,-7.511)
+		var r:=1.278+j*.096
+		var pos:=centre-Vector3.BACK*.041
 		g.ring(pos,r,.035 if j else .027,champagne if j else cove,Vector3(HALF,0,0))
 		for s:float in SIDES:
 			g.beam(pos+Vector3(s*r,0,-.023),pos+Vector3(s*r,0,-.291),.017,champagne)
@@ -606,7 +623,16 @@ func _chapel(b):
 	_race(altar,Vector3(0,.837,0),2.69,.977,.079,nickel)
 	_race(altar,Vector3(0,.898,0),2.771,1.019,.047,cove)
 	_race(altar,Vector3(0,.959,0),2.842,1.047,.114,alabaster,true)
-	_book(altar,Vector3(0,1.058,.061),0,.0)
+	_race(altar,Vector3(0,1.032,.012),.653,.441,.032,champagne)
+	_race(altar,Vector3(0,1.062,.012),.611,.409,.033,lapis_book)
+	var reading=altar.group(Vector3(0,1.079,.023))
+	reading.scale=Vector3(1.245,1.245,1.245)
+	reading.xf=altar.xf*reading.transform
+	preload("res://rooms/collection.gd").new()._open_volume(reading,Vector3.ZERO,0)
+	for q:float in SIDES:
+		for j in 6:
+			var a=q*(.595+.063*j)
+			altar.box(Vector3(a,.47,.329),Vector3(.017,.649,.023),champagne,0,false,.008)
 	_wash(altar,Vector3(0,2.928,-.337),2.079,5.872)
 	g.spot(Vector3(0,4.798,-3.053),Vector3(0,1.151,-5.279),Color("fff2d9"),2.75,6.715,31.)
 

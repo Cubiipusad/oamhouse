@@ -52,6 +52,8 @@ const CROSS := 26.4
 const DOWN := 34.23
 const FOOT := 40.58
 const FOYER_HALF := 33.964*10./52.
+const FOYER_LINK := 42.217
+const FOYER_HEAD := DOWN-.846
 const WALK := 31.47
 const START := 4.65
 const END := 24.22
@@ -192,10 +194,29 @@ static func is_stair(a:Vector3,b:Vector3) -> bool:
 
 
 static func illuminated_path(local_route:Array) -> Array:
-	# Routes retain a point on each landing. Keeping both endpoints lets
-	# the map show where the next visible segment resumes, with a gap
-	# across the stair itself.
-	return local_route
+	# A walker can approach the centre aisle anywhere between the rails.
+	# Follow the actual inserts through both openings, including the T where
+	# the stalls aisle meets the circle stairs. Keep the walking path intact.
+	var lights:Array=[]
+	for point:Vector3 in local_route:
+		var q:=point
+		var at_entrance:=q.z>=FOYER_HEAD-.01 and absf(q.x)<=FOYER_HALF
+		if q.z>=AISLE-.04 and q.y<DECK+.06 and (absf(q.x)<2.063 or at_entrance):
+			q.x=0.
+			q.y=floor_y(0.,q.z)
+			# The clear aisle from Tickets and Cloakroom is on the raised
+			# stone floor. Keep its entire branch level with that floor.
+			if absf(q.z-FOYER_LINK)<.001 and not lights.is_empty() and absf(lights[-1].x)>FOYER_HALF:q.y=.014
+		elif absf(q.z-AISLE)<.01 and absf(q.y-DECK)<.01 and absf(absf(q.x)-3.65)<.01:
+			# The walking line cuts the clear centre of the landing.
+			q.x=0.
+		if not lights.is_empty() and absf(q.y-DECK)<.01:
+			var a:Vector3=lights[-1]
+			if absf(a.y-DECK)<.01 and minf(a.z,q.z)>=AISLE-.04 and absf(a.z-q.z)>.01:
+				if absf(a.x)<.01 and absf(q.x)>.01:_point(lights,Vector3(0,DECK,q.z))
+				if absf(q.x)<.01 and absf(a.x)>.01:_point(lights,Vector3(0,DECK,a.z))
+		_point(lights,q)
+	return lights
 
 
 static func _point(a: Array, p: Vector3):
@@ -654,8 +675,8 @@ static func auditorium(p:Vector3,destination:String="exit") -> Array:
 			_point(q,Vector3(s*(19.731 if u>14.36 else 8.993),.014,p.z))
 		elif absf(u-23.681)<1.151 or absf(u-29.223)<1.151:
 			_point(q,Vector3(s*26.448,.014,p.z))
-		_point(q,Vector3(q[-1].x,.014,42.217))
-		var axis:=Vector3(0,.014,42.217)
+		_point(q,Vector3(q[-1].x,.014,FOYER_LINK))
+		var axis:=Vector3(0,.014,FOYER_LINK)
 		for next in auditorium(axis,destination):_point(q,next)
 		return q
 	var lower:=_lower(p,destination,row,seat)
@@ -815,11 +836,16 @@ static func _base_path(p:Vector3,destination:String,preferred:=1.0) -> Array:
 		if destination=="exit":
 			if p.z<DOWN:_surface(a,p.x,DOWN)
 			if p.z<FOOT:_surface(a,p.x,FOOT)
-			if p.z<OUT.z:_point(a,OUT)
+			if p.z>OUT.z and bx>2.692:_surface(a,p.x,OUT.z)
+			_point(a,OUT)
 			return a
-		if p.z>FOOT:_surface(a,0,FOOT)
+		# Close to a side flight, use that flight. Cutting diagonally to
+		# the centre flight here runs through a rounded handrail post.
+		if p.z>FOOT:_surface(a,p.x if bx>2.192 and p.z<FOYER_LINK else 0.,FOOT)
 		if p.z>DOWN:_surface(a,a[-1].x,DOWN)
-		if bx>3.86 and p.z>DOWN-.42:_surface(a,0,DOWN-.456)
+		if absf(a[-1].x)>1.736 and a[-1].z>FOYER_HEAD:
+			_surface(a,a[-1].x,FOYER_HEAD)
+			_surface(a,0,FOYER_HEAD)
 	elif inside_port:
 		# Return galleries share the rake. Stay outside the acoustic wall
 		# until centred in the opening at the correct end of the corridor.

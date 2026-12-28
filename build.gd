@@ -7,6 +7,7 @@ var root
 var xf:=Transform3D.IDENTITY
 var batch:Dictionary={}
 var fixtures:Array=[]
+var structural=false
 var seats:Array=[]
 var shell:StaticBody3D
 var terminals:Array=[]
@@ -125,13 +126,41 @@ func mat(id) -> Material:
 func _place(mesh:Mesh,m,basis:Basis,pos:Vector3):
 	var material=mat(m)
 	var key=Vector2i(mesh.get_instance_id(),material.get_instance_id())
+	# One tree behind the eye used to keep every leaf in the estate in the
+	# draw list, including the distant south orchard. Give each grove bounds
+	# of its own. Transforms remain in room coordinates for wind and shadows.
+	if root.structural and mesh is ArrayMesh and material is ShaderMaterial and root.w>40.:
+		var point=xf*pos
+		var cell=Vector2i(floori(point.x/16.),floori(point.z/16.))
+		key=Vector3i(key.x,key.y,cell.x*4096+cell.y)
 	if not root.batch.has(key):
 		root.batch[key]=[mesh,material,[]]
 	root.batch[key][2].append(xf*Transform3D(basis,pos))
 
+func _sight_screen(t:Transform3D, vertices:PackedVector3Array, indices:PackedInt32Array):
+	# Cut an occlusion surface from the *inside* of the real stonework. No
+	# guessed bounding boxes across windows, doors, arches or the balustrade.
+	var size=t.basis.get_scale().abs()
+	var axis=size.min_axis_index()
+	var a=(axis+1)%3
+	var b=(axis+2)%3
+	if size[axis]<.055 or minf(size[a],size[b])<.68 or maxf(size[a],size[b])<1.38:return
+	var u=t.basis[a]*.4999
+	var v=t.basis[b]*.4999
+	var n=vertices.size()
+	vertices.append(t.origin-u-v)
+	vertices.append(t.origin+u-v)
+	vertices.append(t.origin+u+v)
+	vertices.append(t.origin-u+v)
+	indices.append_array(PackedInt32Array([n,n+1,n+2,n,n+2,n+3]))
+
 func finish():
+	var screens=PackedVector3Array()
+	var faces=PackedInt32Array()
 	for entry in batch.values():
 		var transforms:Array=entry[2]
+		if structural and entry[0] is BoxMesh and entry[1] is StandardMaterial3D and entry[1].transparency==BaseMaterial3D.TRANSPARENCY_DISABLED:
+			for pose in transforms:_sight_screen(pose,screens,faces)
 		var node:GeometryInstance3D
 		if transforms.size()==1:
 			node=MeshInstance3D.new()
@@ -154,6 +183,12 @@ func finish():
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 	batch.clear()
+	if screens.size()>0:
+		var shape=ArrayOccluder3D.new()
+		shape.set_arrays(screens,faces)
+		var screen=OccluderInstance3D.new()
+		screen.occluder=shape
+		add_child(screen)
 
 func anchor_materials():
 	# Wall and stone continuity normally use the world origin. A moving car needs

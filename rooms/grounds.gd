@@ -7,6 +7,10 @@ const Y=Vector3.UP
 const X=Vector3.RIGHT
 const Z=Vector3.BACK
 const WARM=Color(1.,.869,.649)
+const COURT_EDGE=55.332
+const KERB_WIDTH=.422
+const LAMP_LINE=COURT_EDGE-KERB_WIDTH*.5
+const LAMP_PITCH=4.82
 var nursery=G.new()
 var lawn:ShaderMaterial
 var water:ShaderMaterial
@@ -32,8 +36,8 @@ func build(b):
 	# One ground surface, with a void below the stair and all passenger lifts.
 	# Neither the lawn nor its collision plane may bridge the lower flights.
 	for span in [[-156.5,-131.5,128.5,-15.],[-156.5,16.,128.5,183.5],
-			[-156.5,-15.,-87.98,16.],[-87.98,-15.,-71.503,-3.314],
-			[-87.98,3.314,-71.503,16.],[71.513,-15.,128.5,16.]]:
+			[-156.5,-15.,-88.045,16.],[-88.045,-15.,-71.503,-3.447],
+			[-88.045,3.447,-71.503,16.],[71.513,-15.,128.5,16.]]:
 		var centre=v((span[0]+span[2])*.5,-.236,(span[1]+span[3])*.5)
 		b.box(centre,v(span[2]-span[0],.358,span[3]-span[1]),lawn,0,true)
 	preload("res://rooms/range.gd").plant(b,-67.,-1.)
@@ -86,23 +90,51 @@ func _walk(b,i):
 		b.cyl(start-Y*.022,.133,.024,"bronze",false,24)
 		b.cyl(start-Y*.014,.101,.012,"ivory",false,24)
 
+func _arrival_verge(b):
+	# Extend the two aprons to the exact edges of the perimeter walk.
+	# The middle already has its own stone floor under the entrance benches.
+	var west=Plan.WALK.front()
+	var east=Plan.WALK.back()
+	var bend=Plan.WALK[-2].x-Plan.WIDTHS[-2]*.5
+	var start=-42.378
+	_pave(b,start,west.y+Plan.WIDTHS.front()*.5,west.x,COURT_EDGE,gravel,-.023)
+	_pave(b,east.x,east.y+Plan.WIDTHS.back()*.5,bend,COURT_EDGE,gravel,-.023)
+	var a=Vector2(start,LAMP_LINE)
+	var z=Vector2(bend,LAMP_LINE)
+	_strip(b,a,z,KERB_WIDTH,.002,.132,limestone)
+	var edge=Vector2(0.,-.158)
+	_strip(b,a+edge,z+edge,.024,.005,.016,"bronze")
+	# One line of lanterns on the garden side of the apron. Beyond the
+	# western end, continue on the same axis at half the density.
+	for s in [-1.,1.]:
+		for j in range(3 if s>0 else 5):
+			var p=v(s*(20.48+LAMP_PITCH*j),0.,LAMP_LINE)
+			b.cyl(p+Y*.022,.149,.047,"bronze",false,28,.133)
+			b.cyl(p+Y*.055,.105,.024,"brass",false,24)
+			_bollard(b,p)
+			b.collider(p+Y*.422,v(.151,.91,.151))
+	for j in range(6,15,2):
+		_bollard(b,v(-20.48-LAMP_PITCH*j,0.,LAMP_LINE))
+
 func _circuit(b):
 	for i in Plan.WIDTHS.size():_walk(b,i)
+	var west_edge=Plan.WALK.front().y-Plan.WIDTHS.front()*.5
+	var east_edge=Plan.WALK.back().y-Plan.WIDTHS.back()*.5
 	_pave(b,-91.961,-37.753,-26.54,-35.491,gravel)
 	_pave(b,13.948,-37.753,93.24,-35.458,gravel)
 	_pave(b,-75.233,-24.241,-26.532,-20.704)
 	_pave(b,26.294,-24.24,78.136,-20.704)
-	_pave(b,-79.925,4.683,-75.231,46.659)
+	_pave(b,-79.925,4.683,-75.231,west_edge)
 	_pave(b,-79.928,-35.491,-75.233,-4.601)
 	_pave(b,-75.12,4.637,-72.181,29.652,gravel)
 	_pave(b,-91.871,4.674,-79.981,8.195)
 	_pave(b,-91.815,-8.151,-79.971,-4.567)
 	_pave(b,-91.929,-4.567,-88.641,4.664,gravel)
-	_pave(b,-75.231,29.652,-42.409,46.603)
-	_pave(b,-42.409,39.611,-16.879,46.629)
-	_pave(b,16.839,39.618,43.479,46.62)
-	_pave(b,39.119,46.657,43.292,103.981,gravel)
-	_pave(b,-42.378,51.561,35.016,55.332,gravel,-.04)
+	_pave(b,-75.231,29.652,-42.409,west_edge)
+	_pave(b,-42.409,39.611,Plan.WALK.front().x,west_edge)
+	_pave(b,Plan.WALK.back().x,39.618,43.479,east_edge)
+	_pave(b,Plan.WALK[-2].x+Plan.WIDTHS[-2]*.5,east_edge,43.292,103.981,gravel)
+	_arrival_verge(b)
 	_pave(b,43.495,103.775,112.701,108.22,gravel)
 	_pave(b,112.701,3.06,115.879,108.175,gravel)
 	_pave(b,-42.994,22.371,-42.632,29.652)
@@ -112,14 +144,11 @@ func _circuit(b):
 	_pave(b,85.613,-4.005,93.261,2.761)
 	_pave(b,93.276,-.041,115.879,2.764)
 	# Air between buildings is a usable path, with lanterns every three bays.
-	for s in [-1,1]:
-		for k in range(6):_bollard(b,v(s*(21.117+2.362*k),0,52.322))
 	for i in range(8):
 		_bollard(b,v(-97.862,0,-33.681+10.793*i))
 		_bollard(b,v(120.926,0,8.558+13.719*i))
 	for i in 6:
 		_bollard(b,v(43.554+12.47*i,0,113.151))
-		_bollard(b,v(-86.432+10.973*i,0,52.779))
 	for i in 3:_bollard(b,v(92.86,0,-29.998+8.927*i))
 	for i in range(-9,10):
 		if i==0:continue
@@ -263,7 +292,9 @@ func _tree_walk(b):
 		_bed(t,Vector3.ZERO,4.116,2.572,i+1,6.618+.398*i,.462)
 		if i>0:nursery._bench(t,v(3.49,0,.004),0.)
 		nursery.tree(b,v(31.843,0,z+4.911),9.471+sin(i*1.73)*1.621,i%3)
-		nursery._foliage(b,"hedge",v(32.994,0,z+3.826),v(2.443,1.065,6.65),0.)
+		var near_end=maxf(COURT_EDGE+.11,z+.501)
+		var far_end=z+7.151
+		nursery._foliage(b,"hedge",v(32.994,0,(near_end+far_end)*.5),v(2.443,1.065,far_end-near_end),0.)
 	for i in 16:
 		var p=v(-75.431+6.733*i,0,61.728+cos(i*2.727)*2.99)
 		nursery.tree(b,p,9.011+.771*sin(i),i+2)

@@ -87,7 +87,7 @@ static func build(b,id:String):
 	if kit and kit.has_method("finishes"): colors=kit.finishes(id)
 	if id=="library":preload("res://rooms/library_floor.gd").lay(b)
 	else:b.box(Vector3(0,-.11,0),Vector3(b.w+.12,.22,b.d+.12),colors[1],0,true)
-	if id not in ["atlas","lounge"]:b.box(Vector3(0,b.h+.08,0),Vector3(b.w+.16,.16,b.d+.16),colors[2],0,true)
+	if id not in ["atlas","lounge","office"]:b.box(Vector3(0,b.h+.08,0),Vector3(b.w+.16,.16,b.d+.16),colors[2],0,true)
 	var opening=5.6 if b.h>6 else (6.0 if id in ["bookshop","tea"] else 3.6)
 	var windows=kit.windows(id) if kit and kit.has_method("windows") else []
 	if id in ["board","council"]:

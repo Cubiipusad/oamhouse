@@ -178,6 +178,13 @@ func build(b,plan,lvl:int,x0:float,x1:float):
 			if side<0:
 				I.wall(g,6.24,"stone",3.6)
 				g.letters(Vector3(0,3.921,.006),"West stair",.193,4.141)
+				# The last radial bay falls beyond the last pair of ribs.
+				var end=g.group(Vector3(0,0,2.076))
+				for s2 in [-1,1]:
+					end.downlight(Vector3(s2*2.051,4.339,0),.112)
+					end.spot(Vector3(s2*2.074,4.257,.379),Vector3(s2*2.127,1.86,-1.976),PEARL,1.84,4.79,31.)
+				end.light(Vector3(0,3.519,-.165),PEARL,2.62,6.728)
+				end.light(Vector3(0,3.468,2.061),PEARL,1.649,5.674)
 				for side_edge in [-1,1]:
 					g.box(Vector3(side_edge*1.905,1.65,.049),Vector3(.058,3.316,.098),liner)
 					g.box(Vector3(side_edge*1.951,1.65,.049),Vector3(.023,3.31,.116),"glow")
@@ -291,7 +298,17 @@ func _frame(b,x:float,s:int,width:float,id:String,fl,lvl:int):
 	var ex="brass" if lvl==1 else "chrome"
 	g.box(Vector3(0,(4.625+ht)/2,-.07),Vector3(width,4.625-ht,.139),"plaster",0,true)
 	g.box(Vector3(0,-.074,-.166),Vector3(width,.141,.369),fl,0,true)
-	g.box(Vector3(0,.004,-.121),Vector3(width,.012,.132),"chrome")
+	if id=="gallery":
+		var clear=.049
+		var lip=D.LANE+clear
+		g.box(Vector3(0,.004,-.121),Vector3((D.LANE-clear)*2,.012,.132),"chrome")
+		for s2 in [-1,1]:
+			g.box(Vector3(s2*(lip+width*.5)*.5,.004,-.121),Vector3(width*.5-lip,.012,.132),"chrome")
+	elif id=="keynote":
+		for s2 in [-1,1]:
+			g.box(Vector3(s2*(.043+width*.5)*.5,.004,-.121),Vector3(width*.5-.043,.012,.132),"chrome")
+	else:
+		g.box(Vector3(0,.004,-.121),Vector3(width,.012,.132),"chrome")
 	for k in [-1,1]:
 		g.box(Vector3(k*(width*.5+.128),ht*.5,-.043),Vector3(.258,ht,.384),"chrome" if lift else "plaster",0,false,.036)
 		g.box(Vector3(k*(width*.5+.033),ht*.5,.156),Vector3(.045,ht,.026),ex)

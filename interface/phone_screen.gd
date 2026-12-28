@@ -104,8 +104,8 @@ func _home():
 	draw_text(28,153,P.title(game.where),32,INK,light_face,0.,364)
 	_card(181)
 	var local=s.power.get(s.effective(game.where),1.0)
-	_rail(309,"Room lighting","local",(local-.1)/1.35,"%d%%"%roundi(local*100),"light")
-	_rail(409,"Building lighting","power",(s.global_power-.1)/1.35,"%d%%"%roundi(s.global_power*100),"sun")
+	_rail(309,"Room lighting","local",local/1.45,"%d%%"%roundi(local*100),"light")
+	_rail(409,"Building lighting","power",s.global_power/1.45,"%d%%"%roundi(s.global_power*100),"sun")
 	switcher(33,511,"auto","Adaptive lighting",s.automatic,348)
 	if game.where=="keynote" and game.watch:
 		button(28,565,146,56,"map","Directory",0,18)

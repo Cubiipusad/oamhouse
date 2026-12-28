@@ -3,11 +3,15 @@ extends Node3D
 ## Place the root at floor height facing -Z. Seated origins are on the floor at
 ## the chair, where player.resting is measured. Animations use no global clock.
 
-const LABELS=["Pearl","Graphite","Celadon","Champagne"]
+const Fold=preload("res://rooms/wardrobe_fold.gd")
+const LABELS=["Pearl","Graphite","Celadon","Champagne","Cascade","Mantle","Sash"]
+const FIRST=4
 const SURFACE=preload("res://rooms/wardrobe_tailoring.gdshader")
 const MODELS=[
 	preload("res://art/identity/look_0.res"),preload("res://art/identity/look_1.res"),
-	preload("res://art/identity/look_2.res"),preload("res://art/identity/look_3.res")
+	preload("res://art/identity/look_2.res"),preload("res://art/identity/look_3.res"),
+	preload("res://art/identity/fold_0.res"),preload("res://art/identity/fold_1.res"),
+	preload("res://art/identity/fold_2.res")
 ]
 const SEAT_SCALE=[.752,.668,.686,.618]
 const KEEL_Y=[.759,.681,.747,.679]
@@ -31,7 +35,9 @@ var initialized=false
 var layers=1
 var feet:MeshInstance3D
 var lean=0.
+var glance=0.
 var viewing=false
+var folded
 
 func fit(which:int,mask:int=1):
 	if not rig:
@@ -59,14 +65,20 @@ func fit(which:int,mask:int=1):
 		feet.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(feet)
 		clock=fposmod(get_instance_id()*.1321,4.1)
-	layers=mask
-	figure.layers=mask
-	feet.layers=mask
 	var index=clampi(which,0,MODELS.size()-1)
-	if index==selection:return self
+	if index==selection and layers==mask:return self
+	layers=mask
+	# The jewel alone uses the private head layer. The shader adjusts only
+	# the wearer’s view of the jacket when looking down.
+	figure.layers=1 if index>=FIRST and mask==(1<<17) else mask
+	feet.layers=figure.layers
 	selection=index
 	feet.material_override.set_shader_parameter("rolling",index==1)
+	feet.material_override.set_shader_parameter("walking",index>=FIRST)
 	initialized=false
+	if folded:
+		folded.jewel.visible=false
+		folded.jewel.skin=null
 	var mesh=MODELS[index]
 	var table=mesh.get_meta("rig")
 	bone.clear()
@@ -84,6 +96,11 @@ func fit(which:int,mask:int=1):
 	rig.reset_bone_poses()
 	figure.mesh=mesh
 	figure.skin=rig.create_skin_from_rest_transforms()
+	if index>=FIRST:
+		material.shader=Fold.FABRIC
+		if not folded:folded=Fold.new()
+		folded.prepare(self)
+	else:material.shader=SURFACE
 	return self
 
 func _rot(key,rx,ry=0.,rz=0.):
@@ -106,19 +123,26 @@ func preview(delta:float,index:int,active:bool):
 	viewing=true
 	feet.visible=false
 	rotation.y=PI+.134*sin(clock*.761)+(.351*sin(clock*.987) if active else 0.)
+	if index>=FIRST:
+		scale=Vector3.ONE*.733
+		position.y=1.276
+		_animate(delta,Vector3.ZERO,false,false)
+		return
 	var span=[1.087,1.746,1.19,1.145][index]
 	var factor=(1.259 if index==1 else .941)/span
 	scale=Vector3.ONE*factor
 	position.y=(1.291 if index==1 else 1.517)-([.759,0.,.747,.679][index]*factor)
 	_animate(delta,Vector3.ZERO,false,false)
 
-func pose(dt:float,feet_world:Vector3,yaw:float,pitch:float,velocity:Vector3,seated:bool,airborne:bool=false):
+func pose(dt:float,feet_world:Vector3,yaw:float,pitch:float,velocity:Vector3,seated:bool,airborne:bool=false,eye_turn:float=0.):
 	if not rig:fit(0)
 	global_transform=Transform3D(Basis(Vector3.UP,yaw),feet_world)
 	feet.visible=not airborne
-	feet.position.y=.464 if seated else .019
-	feet.scale=Vector3(.338,.31,1.) if seated else Vector3.ONE
+	feet.position.y=.464 if seated and selection<FIRST else .019
+	feet.scale=Vector3(.338,.31,1.) if seated and selection<FIRST else Vector3.ONE
+	feet.position.z=-.321 if seated and selection>=FIRST else 0.
 	lean=lerpf(lean,clampf(pitch,-.981,.953),1.-exp(-11.4*dt))
+	glance=lerpf(glance,clampf(eye_turn,-.93,.93),1.-exp(-12.5*dt))
 	_animate(dt,global_basis.inverse()*velocity,seated,airborne)
 
 func _animate(dt:float,motion:Vector3,seated:bool,airborne:bool):
@@ -134,6 +158,9 @@ func _animate(dt:float,motion:Vector3,seated:bool,airborne:bool):
 	attentive=lerpf(attentive,smoothstep(.05,.49,wave_left),1.-exp(-7.87*dt))
 	clock+=dt
 	initialized=true
+	if selection>=FIRST:
+		folded.animate(dt,motion)
+		return
 	var t=clock
 	var phase=sin(10.7*t)*attentive
 	var floating=sin(t*2.176)+.236*sin(t*.989)

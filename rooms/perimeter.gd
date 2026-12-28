@@ -72,12 +72,16 @@ func _north():
 		band("N",-22.454,14.09,26.41,y)
 		band("E",25.909,-22.92,-19.26,y)
 	blades(face("N",-22.454),-20.29,8.277,9.46,4.576,23,1.,stone)
+	# Bring the underside of the Watch wing all the way back to Office II.
+	# From the window the unlined gap exposed the boardroom carpet above.
+	soffit(25.901,-19.277,39.462,-13.252,11.369)
+	band("N",-19.306,25.93,39.398,11.549,false,.316)
 	# The gallery beneath the north office suite.
 	_apse()
 	_bridges()
 	# Leave an aperture for the World Table cupola. Its opening straddles
 	# the seam between the central block and the projecting northern bay.
-	cap(-71.829,-19.419,13.82,3.275,16.921)
+	preload("res://rooms/office_skylight.gd").roof(self)
 	cap(13.82,-11.72,23.66,3.275,16.921)
 	cap(23.66,-19.419,71.875,3.275,16.921)
 	var crown=base.group(v(18.74,16.869,-16.64))
@@ -91,7 +95,6 @@ func _north():
 		crown.arc(U*((start+finish)*.5),maxf(.001,4.848*cos(c)-.074),4.891*cos(a),finish-start+.024,0.,TAU,"chrome")
 	cap(-58.091,-31.39,-28.,-19.38,16.923)
 	cap(28.155,-31.14,47.083,-19.38,16.93)
-	cap(-26.968,-24.679,13.82,-19.378,16.938)
 	cap(13.82,-24.679,23.66,-21.56,16.938)
 	cap(23.66,-24.679,26.98,-19.378,16.938)
 	cap(-10.686,-26.277,10.69,-24.673,16.933)
@@ -173,16 +176,19 @@ func _bridges():
 			for k in [-1,1]:blades(wing,k*7.667,14.171,4.417,3.732,11,k,stone)
 
 func _west():
-	# West stair has two vertical channels of daylight at every upper landing.
+	# Glazing is measured from the intermediate landings, clear of the
+	# flights and the lower guard. The basement has a solid retaining wall.
 	var slots=[]
 	for s in [-1.,1.]:
-		for f in [[.588,5.721],[6.267,11.24],[11.88,15.923]]:
-			slots.append([s*2.83,(f[0]+f[1])*.5,.673,f[1]-f[0],"single"])
+		for floor in [3.26,9.22]:
+			slots.append([s*2.139,floor+2.522,1.576,3.652,"single"])
 	var end=wall("W",-88.128,-3.573,3.573,0.,17.096,slots,2.407)
-	for z in [-2.103,2.103]:pier(end,z,.486,16.819,.353,.461)
-	for j in range(-6,7):
-		end.box(v(0,8.466+.207*j,.468),v(3.412,.053,.093),pearl)
-	end.letters(v(0,10.575,.434),"West stair",.19,3.227,"sign",0,.214)
+	for z in [-1.044,1.044]:pier(end,z,.486,16.819,.298,.461)
+	for j in range(-5,6):
+		end.box(v(0,8.652+.128*j,.448),v(1.703,.054,.134),pearl)
+	end.letters(v(0,7.873,.434),"West stair",.104,1.583,"sign",0,.182)
+	blades(end,0.,2.147,5.964,3.236,23,1.,stone)
+	blades(end,0.,15.137,5.964,2.514,23,-1.,stone)
 	band("W",-88.128,-3.989,3.989,16.926,true)
 	for s in [-1.,1.]:
 		var dir="S" if s>0 else "N"
@@ -209,9 +215,11 @@ func _west():
 		if j>-2:pier(south,z-2.44-16.3905,.471,11.422,.489,.633)
 		blades(south,z-16.3905,14.383,3.661,3.354,9,1.,stone)
 	band("W",-71.703,3.629,29.5,16.939)
-	for i in range(3):
-		pier(north,-5.546+i*5.548,.478,5.711,.476,.624)
-		blades(north,-2.765+i*5.548,3.174,3.27,3.756,8,-1.,stone)
+	# Keep the last brise-soleil inside its façade bay. Its previous half
+	# pitch ran through the letter G on the inner face of the stair tower.
+	for i in range(-1,2):
+		if i!=1:pier(north,(i+.5)*5.275,.478,5.711,.476,.624)
+		blades(north,i*5.275,3.174,3.574,3.756,9,-1.,stone)
 	# Paired double-height landings at the two gallery ends.
 	wall("S",29.107,-71.782,-67.388,-.067,11.578,
 		[[-69.5,2.217,2.868,2.845],[-69.5,8.737,2.868,2.845]],0.,.21)

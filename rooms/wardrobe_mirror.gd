@@ -1,7 +1,7 @@
 extends Node
 ## Planar dressing mirror. The camera's projection plane stays on the glass.
 ## Its position follows the eye through reflection, without changing the plane
-## when the visitor turns. Only that camera sees the first-person body.
+## when the visitor turns. The crystal is excluded from the owner's eye alone.
 
 const Actor=preload("res://rooms/wardrobe_actor.gd")
 const PREFS="user://identity.cfg"
@@ -10,9 +10,13 @@ const PERSONAL=18
 const WIDTH=4.20
 const HEIGHT=2.85
 const PLANE=Vector3(0,1.504,-3.094)
-const TONES=["e6d5b6","444651","597775","bfaa86"]
+const TONES=["f4e2cb","216164","8f313f","756e64"]
+const BAYS=[4,5,6,0]
+const BAY_NAMES=["Cascade","Mantle","Sash","Archive"]
 
-var choice=0
+var choice=Actor.FIRST
+var looks=Actor.Fold.DEFAULTS.duplicate(true)
+var fitting
 var room:Node3D
 var actor
 var visitor
@@ -45,6 +49,10 @@ func install(space):
 	window.size=Vector2i(1344,912)
 	window.world_3d=get_viewport().world_3d
 	window.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	# The House uses an MSAA viewport. Give the reflected eye multisample
+	# buffers too. A single-sample target was blacking out the main image
+	# on the intervening frames between the opposite theatre camera's updates.
+	window.msaa_3d=Viewport.MSAA_2X
 	window.screen_space_aa=Viewport.SCREEN_SPACE_AA_FXAA
 	add_child(window)
 	reflected=Camera3D.new()
@@ -60,8 +68,7 @@ func install(space):
 	finish.uv1_scale=Vector3(-1.,1.,1.)
 	finish.texture_repeat=false
 	glass.material_override=finish
-	# One tone mapping pass, in the player's viewport. Avoid a second expensive
-	# screen-space reflection and its recursion artefacts on the room's tile.
+	# Tone mapping and screen-space reflection happen in the primary viewport.
 	var scene=room.get_world_3d().environment
 	if scene:
 		var env=scene.duplicate()
@@ -79,20 +86,41 @@ func bind(player,test=false):
 	visitor.eye.set_cull_mask_value(PERSONAL,false)
 	if not actor:
 		actor=Actor.new()
-		actor.name="Local companion"
+		actor.name="Local figure"
 		room.get_parent().add_child(actor)
 	if not automated:
 		var settings=ConfigFile.new()
 		if settings.load(PREFS)==OK:
-			var which=settings.get_value("person","selection",0)
-			if which is int:choice=clampi(which,0,Actor.LABELS.size()-1)
-	actor.fit(choice,1<<(PERSONAL-1))
-	_show_selection()
+			var which=settings.get_value("person","selection",Actor.FIRST)
+			if which is int and which>=0 and which<Actor.LABELS.size():choice=which
+			for i in looks.size():
+				looks[i]=Actor.Fold.validate(i,settings.get_value("patterns",str(i),Actor.Fold.DEFAULTS[i]))
+	_try_on(choice)
+	_restore_previews()
 	tick(0.)
 	return self
 
 func label():
 	return Actor.LABELS[choice]
+
+func hint():
+	return label()+"       ·       Q / E    Change look       ·       F    Tailor"
+
+func tailoring():
+	return is_instance_valid(fitting) and fitting.visible
+
+func tailor_input(event,ui):
+	if tailoring():return fitting.handle(event)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k=event.physical_keycode if event.physical_keycode else event.keycode
+		if k==KEY_F and can_change():
+			if not fitting:
+				fitting=preload("res://rooms/wardrobe_panel.gd").new()
+				ui.add_child(fitting)
+				fitting.attach(ui.game)
+			fitting.begin(self,ui)
+			return true
+	return false
 
 func can_change():
 	if not is_instance_valid(visitor) or visitor.seated or not room.is_visible_in_tree():return false
@@ -104,36 +132,63 @@ func can_change():
 
 func cycle(direction:int):
 	if not actor:return label()
-	choice=posmod(choice+direction,Actor.LABELS.size())
+	_try_on(posmod(choice+direction,Actor.LABELS.size()))
+	_remember()
+	return label()
+
+func _try_on(index):
+	choice=index
 	actor.fit(choice,1<<(PERSONAL-1))
+	if choice>=Actor.FIRST:actor.folded.dress(looks[choice-Actor.FIRST])
 	_show_selection()
+
+func _restore_previews():
+	for i in mini(looks.size(),previews.size()):previews[i].folded.dress(looks[i])
+
+func _remember():
 	if not automated:
 		var settings=ConfigFile.new()
 		settings.set_value("person","selection",choice)
+		for i in looks.size():settings.set_value("patterns",str(i),looks[i])
 		var result=settings.save(PREFS)
-		if result!=OK:push_warning("Could not save the appearance")
+		if result!=OK:
+			push_warning("Could not save the appearance")
+			return false
 	changed.emit(choice)
-	return label()
+	return true
+
+func bay():
+	return choice-Actor.FIRST if choice>=Actor.FIRST else 3
 
 func _show_selection():
 	if nameplate:nameplate.text=label().to_upper()
 	highlight=1.
+	if not previews.is_empty() and choice<Actor.FIRST:
+		previews.back().preview(0.,choice,true)
+	if previews.size()>bay() and choice>=Actor.FIRST:
+		previews[bay()].folded.dress(looks[bay()])
 	for i in swatches.size():
 		var marker=swatches[i]
-		marker.emission_enabled=i==choice
+		marker.emission_enabled=i==bay()
 		marker.emission=Color("f8dea6")
-		marker.emission_energy_multiplier=1.3 if i==choice else 0.
+		marker.emission_energy_multiplier=1.3 if i==bay() else 0.
 
 func tick(dt:float):
 	if not is_instance_valid(visitor) or not actor:return
 	var base=visitor.resting if visitor.seated else visitor.global_position
 	var speed=Vector3.ZERO if visitor.seated else visitor.velocity
 	var airborne=not visitor.is_on_floor() and absf(speed.y)>1.1
-	actor.pose(dt,base,visitor.global_rotation.y,visitor.pitch,speed,visitor.seated,airborne)
+	if tailoring():
+		if window:window.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		fitting.show_pose(dt)
+	else:
+		var yaw=visitor.resting_yaw if visitor.seated else visitor.global_rotation.y
+		var glance=angle_difference(yaw,visitor.global_rotation.y)
+		actor.pose(dt,base,yaw,visitor.pitch,speed,visitor.seated,airborne,glance)
 	if highlight>0.:
 		highlight=maxf(0.,highlight-dt*1.65)
-		if choice<swatches.size():swatches[choice].emission_energy_multiplier=1.24+1.16*highlight
-	_reflect(visitor.eye)
+		if bay()<swatches.size():swatches[bay()].emission_energy_multiplier=1.24+1.16*highlight
+	if not tailoring():_reflect(visitor.eye)
 
 func _process(dt):
 	if room.is_visible_in_tree() and (not visitor or room.global_position.distance_squared_to(visitor.global_position)<107.):

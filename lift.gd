@@ -21,6 +21,10 @@ var strips=[]
 var code=""
 var interior_lamp
 var landing_labels=[]
+var indicators=[]
+var stops=[]
+var pointers=[]
+var live_level=1
 var lanterns=[]
 var travel_marker
 var floor_letter
@@ -61,8 +65,13 @@ func install(parent,index):
 			g.box(Vector3(k*1.197,1.488,-.137),Vector3(.049,2.975,.182),"chrome")
 			g.box(Vector3(k*1.171,1.488,-.224),Vector3(.016,2.91,.021),lamp)
 		g.box(Vector3(0,3.273,.112),Vector3(4.74,.582,.123),"stone",0,true)
-		g.box(Vector3(0,3.092,-.422),Vector3(1.515,.076,.078),"sign",0,false,.018)
-		g.box(Vector3(0,3.092,-.465),Vector3(1.436,.034,.022),lamp,0,false,.01)
+		var header=g.group(Vector3(0,3.124,-.438),PI)
+		header.box(Vector3.ZERO,Vector3(2.056,.243,.096),"chrome",0,false,.032)
+		header.box(Z*.046,Vector3(2.002,.197,.043),"#203137",0,false,.021)
+		for s in [-1,1]:
+			header.box(Vector3(s*.837,0,.069),Vector3(.196,.026,.018),lamp,0,false,.009)
+		var arrival=_label(header,Z*.075,.099,"",0)
+		indicators.append(arrival)
 		var f=g.group(Vector3(-1.591,1.391,-.431),PI)
 		f.box(Vector3.ZERO,Vector3(.284,.747,.087),"chrome",0,false,.033)
 		f.box(Z*.042,Vector3(.236,.683,.032),"#212928",0,false,.012)
@@ -105,6 +114,7 @@ func install(parent,index):
 		g.box(Vector3(0,.902,.04),Vector3(3.894,.036,.098),"chrome")
 		for y in [.313,.349,.385]:g.box(Vector3(0,y,.109),Vector3(3.843,.012,.012),"bronze")
 		_handrail(g,3.417)
+		_floor_rail(g)
 		var cnr=cabin.group(Vector3(side*1.825,0,3.806),PI+side*PI*.25)
 		cnr.box(Vector3(0,1.613,-.043),Vector3(.594,3.226,.109),"chrome")
 		cnr.box(Vector3(0,1.611,.02),Vector3(.498,3.222,.037),"ivory")
@@ -172,6 +182,51 @@ func install(parent,index):
 	_refresh()
 	return self
 
+# Brass and opal route rulers in the two stone cheeks. The polished
+# index travels between etched landing names at the cabin's actual height.
+func _floor_rail(g):
+	var panel=g.group(Vector3(0,1.982,.037))
+	panel.box(Vector3.ZERO,Vector3(2.243,1.746,.058),"bronze",0,false,.028)
+	panel.box(Z*.029,Vector3(2.214,1.718,.034),"ivory",0,false,.017)
+	panel.box(Vector3(-.846,0,.046),Vector3(.047,1.372,.022),"bronze")
+	panel.box(Vector3(-.846,0,.059),Vector3(.017,1.239,.011),"goldlight")
+	for i in 4:
+		var y=.39*(i-1.5)
+		var q=panel.group(Y*y)
+		var glow=g.mat("brass").duplicate()
+		glow.emission_enabled=true
+		glow.emission=Color("ffd9a1")
+		stops.append(glow)
+		q.box(Vector3(-.846,0,.067),Vector3(.106,.052,.018),glow,0,false,.008)
+		q.letters(Vector3(-.563,0,.048),P.CODES[i],.14,.236,"sign")
+		q.letters(Vector3(.276,0,.048),P.NAMES[i],.073,1.221,"sign",0.,.083)
+		if i!=3:q.box(Vector3(.118,.195,.048),Vector3(1.621,.01,.012),"brass")
+	# An actual moving metal shoe, visible in profile and reflected in the glass.
+	var shoe=B.new()
+	panel.add_child(shoe)
+	shoe.init(.18,.04,.178)
+	shoe.position=Vector3(-.847,0,.09)
+	shoe.box(Vector3.ZERO,Vector3(.17,.163,.039),"bronze",0,false,.019)
+	shoe.box(Z*.017,Vector3(.137,.129,.023),"brass",0,false,.011)
+	shoe.box(Z*.029,Vector3(.112,.041,.008),"glow",0,false,.004)
+	shoe.finish()
+	pointers.append(shoe)
+
+func progress():
+	var y=cabin.position.y
+	for i in range(1,4):
+		if y<=P.LEVELS[i]:
+			return i-1+clampf(inverse_lerp(P.LEVELS[i-1],P.LEVELS[i],y),0.,1.)
+	return 3.
+
+func direction():
+	return "Up" if at>level else "Down"
+
+func travel_hint():
+	if phase=="close":return "Closing   ·   To "+P.CODES[at]+"   "+P.NAMES[at]
+	if phase=="open":return "Arrived   ·   "+P.CODES[level]+"   "+P.NAMES[level]
+	return direction()+" to "+P.CODES[at]+"   ·   "+P.NAMES[at]
+
 func _handrail(g,w):
 	for k in [-1,1]:
 		g.beam(Vector3(k*(w*.5-.082),.958,.006),Vector3(k*(w*.5-.082),.958,.183),.024,"chrome")
@@ -193,10 +248,22 @@ func _refresh():
 	display.text=P.CODES[k]
 	floor_letter.text=P.CODES[k]
 	for l in landing_labels:l.text=P.CODES[k]
-	var t=clampf(timer/duration,0,1) if duration>0 and phase=="ride" else 0.
-	var pos=lerpf(level,at,smoothstep(0.,1.,t))
+	var pos=progress()
+	live_level=k
+	for i in 4:
+		var header=indicators[i]
+		var symbol=P.CODES[k]
+		if phase=="idle" or phase=="open":
+			header.text="HERE    /    "+symbol if i==level else "CAR AT    "+symbol
+			header.modulate=Color("9ef1d4") if i==level else Color("f8ead1")
+		else:
+			header.text=symbol+"    /    "+direction().to_upper()+" TO "+P.CODES[at]
+			header.modulate=Color("ffd294") if i==at else Color("fff3dc")
+		for j in [i,i+4]:
+			stops[j].emission_energy_multiplier=1.53*(1.-smoothstep(.0,.78,absf(pos-i)))+(.574 if at==i and at!=level else .012)
+	for shoe in pointers:shoe.position.y=.39*(pos-1.5)
 	travel_marker.position.x=.627*(pos-1.5)
-	readout.text=P.NAMES[at]
+	readout.text=P.NAMES[at] if phase in ["open","idle"] else "To "+P.CODES[at]+"   /   "+P.NAMES[at]
 	prompt.text={"idle":"E     SELECT LEVEL","open":"ARRIVED","close":"DOORS CLOSING","ride":"ASCENDING" if at>level else "DESCENDING"}[phase]
 
 func _label(g,p,height,txt,yaw):

@@ -261,11 +261,8 @@ func _grand_east(b):
 	_stone_strip(b,5.198,6.361,5.789,z+0.098)
 	_pane(b,Vector3(0,5.194,z+0.218),6.112,5.922,0,0.844,0.642)
 	# Gold is reserved for the ceremonial mark, other satin work stays neutral.
-	var gilt:=tint(b,"brass","f0bc5e",.257)
-	gilt.metallic=.666
-	gilt.emission_enabled=true
-	gilt.emission=Color("f7b64b")
-	gilt.emission_energy_multiplier=.228
+	var gilt:=tint(b,"brass","d9be8f",.286)
+	gilt.metallic=.691
 	b._place(OAM,gilt,Basis.from_scale(Vector3.ONE*2.897),Vector3(0,5.488,z+.35))
 	for side in [-1.0,1.0]:
 		for i in 3:

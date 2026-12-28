@@ -42,22 +42,25 @@ func run():
 	studio.bind(visitor,true)
 	place(Vector3(0,0,.045),Vector3(0,1.172,-3.12))
 	verify(studio.can_change(),"Eligible at the fitting mark")
-	verify(studio.choice==0 and studio.label()=="Pearl","No persisted appearance in review")
-	verify(not visitor.eye.get_cull_mask_value(18),"Player camera hides local body")
+	verify(studio.choice==4 and studio.label()=="Cascade","No persisted appearance in review")
+	verify(not visitor.eye.get_cull_mask_value(18),"Player camera hides local jewel")
 	verify(visitor.eye.get_cull_mask_value(17),"Mirror is visible to player")
-	verify(studio.actor.figure.layers==1<<17,"Local skin isolated")
+	verify(studio.actor.figure.layers==1 and studio.actor.folded.jewel.layers==1<<17,"Jewel private, jacket visible in first person")
 	if gui:
 		verify(studio.reflected.get_cull_mask_value(18),"Body visible to reflected eye")
 		verify(not studio.reflected.get_cull_mask_value(17),"Looking glass excluded recursively")
-	for i in 4:
+	for step in 7:
+		var i=posmod(step+Actor.FIRST,7)
 		verify(studio.actor.figure.mesh==Actor.MODELS[i],"Mesh follows choice %d"%i)
 		verify(studio.nameplate.text==Actor.LABELS[i].to_upper(),"Name plate follows choice %d"%i)
+		verify(studio.previews[studio.bay()].selection==i,"Display matches %d"%i)
+		verify(studio.actor.figure.layers==(1 if i>=Actor.FIRST else 1<<17),"Body layer follows choice %d"%i)
 		var lit=0
 		for s in studio.swatches:
 			if s.emission_enabled:lit+=1
-		verify(lit==1 and studio.swatches[i].emission_enabled,"Matching fitting bay illuminated %d"%i)
+		verify(lit==1 and studio.swatches[studio.bay()].emission_enabled,"Matching fitting bay illuminated %d"%i)
 		studio.cycle(1)
-	verify(studio.choice==0,"Forward wrap")
+	verify(studio.choice==4,"Forward wrap")
 	studio.cycle(-1)
 	verify(studio.choice==3,"Reverse wrap")
 	studio.cycle(1)
@@ -74,11 +77,11 @@ func run():
 		studio.cycle(1)
 		await shot("close")
 		place(Vector3(-.752,0,-1.425),Vector3(-.763,1.273,-3.12))
-		studio.cycle(1)
+		studio.cycle(-2)
 		studio.actor.wave()
 		alt=Actor.new()
 		site.add_child(alt)
-		alt.fit(0)
+		alt.fit(5)
 		alt.pose(0.,room.to_global(Vector3(.417,0,-1.244)),room.global_rotation.y+.073,0.,Vector3.ZERO,false)
 		await shot("shared",32)
 		alt.visible=false
@@ -109,11 +112,27 @@ func run():
 	# APPDATA directory. This never overwrites a visitor's real selection.
 	if "prefs" in args and OS.get_user_data_dir().replace("\\","/").contains("/oam-identity/review-data/"):
 		studio.automated=false
-		studio.cycle(2)
-		var expected=studio.choice
+		studio.looks[0]=[1,1,1,4,5,2,2]
+		studio.looks[1]=[2,0,0,1,3,3,2]
+		studio.looks[2]=[0,2,0,2,1,0,1]
+		var wardrobe=studio.looks.duplicate(true)
+		studio._try_on(5)
+		verify(studio._remember(),"Store all three patterns")
 		studio.choice=0
+		studio.looks=Actor.Fold.DEFAULTS.duplicate(true)
 		studio.bind(visitor,false)
-		verify(studio.choice==expected and expected!=0,"Local appearance preference round trip")
+		verify(studio.choice==5 and studio.looks==wardrobe,"Local appearance preference round trip")
+		for i in 3:
+			verify(studio.previews[i].folded.settings==wardrobe[i],"Plinth remembers pattern %d"%i)
+		var legacy=ConfigFile.new()
+		legacy.set_value("person","selection",3)
+		legacy.save(studio.PREFS)
+		studio.bind(visitor,false)
+		verify(studio.choice==3 and studio.label()=="Champagne" and studio.looks==Actor.Fold.DEFAULTS,"Open original four-companion profile")
+		legacy.set_value("patterns","2",[2,956,"oops",null,-2,3,0])
+		legacy.save(studio.PREFS)
+		studio.bind(visitor,false)
+		verify(studio.looks[2]==[2,2,1,0,2,3,0],"Invalid saved swatches revert independently")
 	print("WARDROBE  ",checks-failures.size(),"/",checks,"  ",failures)
 	site.queue_free()
 	await process_frame

@@ -2,12 +2,18 @@ extends MeshInstance3D
 ## A single lighting clock for every visitor. The local polyline and mesh
 ## remain independent of shared state, even while riding a lift or a train.
 const Lens=preload("res://inlay.gd")
-const SPACING=5.64
-const SPEED=1.96
+const SPACING=6.56
+const SPEED=2.24
+const FADE_NEAR=1.86
+const FADE_FAR=5.84
+# Several low-energy samples spread the spill along the physical diffuser.
+# The longer shoulder sits behind the leading edge, even in a bend.
+const LOBES=[Vector2(.282,.071),Vector2(-.317,.119),Vector2(-.644,.061)]
 const MAX_PEERS=7
 const MAX_POINTS=1024
 const MAX_LAMPS=96
 var lens=ShaderMaterial.new()
+var second_lens:ShaderMaterial
 var pools=[]
 var personal=Lens.Course.new()
 var shared={}
@@ -25,6 +31,8 @@ var length:float:
 	get:return personal.length
 var phase=0.
 var age=0.
+var progress=-1.
+var destination_mark=-1.
 var room
 var stock=[]
 var lit=[]
@@ -38,10 +46,12 @@ func install(site):
 		if site.is_ancestor_of(channel):stock.append(channel)
 	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lens.shader=preload("res://rooms/guide.gdshader")
+	lens.set_shader_parameter("pitch",SPACING)
 	material_override=lens
 	other_mesh=MeshInstance3D.new()
 	other_mesh.name="Other visitors"
-	other_mesh.material_override=lens
+	second_lens=lens.duplicate()
+	other_mesh.material_override=second_lens
 	other_mesh.cast_shadow=cast_shadow
 	add_child(other_mesh)
 	finish=Node3D.new()
@@ -60,6 +70,8 @@ func _exit_tree():
 func clear():
 	if polyline.is_empty():return
 	personal=Lens.Course.new()
+	progress=-1.
+	destination_mark=-1.
 	changed+=1
 	_compose(true)
 
@@ -103,9 +115,12 @@ func clear_shared():
 func _compose(redraw):
 	# Local direction wins on common sections. Remaining sections always
 	# use the same peer order, regardless of packet arrival order.
-	for channel in lit:channel.ranges.clear()
+	for channel in lit:
+		channel.ranges.clear()
+		channel.owned=0
 	var occupied={}
 	var own_mesh=Lens.paint([personal],occupied,redraw)
+	for channel in stock:channel.owned=channel.ranges.size()
 	if redraw:mesh=own_mesh
 	visitors.clear()
 	var ids=shared.keys()
@@ -118,6 +133,7 @@ func _compose(redraw):
 	for channel in stock:
 		if not channel.ranges.is_empty():
 			channel.apply()
+			channel.lens.set_shader_parameter("pitch",SPACING)
 			lit.append(channel)
 	visible=mesh!=null or other_mesh.mesh!=null or not lit.is_empty()
 	if not visible:age=0.
@@ -126,11 +142,10 @@ func _compose(redraw):
 func _light():
 	var lamp=OmniLight3D.new()
 	lamp.name="Blue guide"
-	lamp.light_color=Color("60beff")
-	lamp.light_specular=.026
+	lamp.light_color=Color("3cafff")
+	lamp.light_specular=.028
 	lamp.omni_range=Lens.THROW
-	lamp.omni_attenuation=1.16
-	lamp.light_energy=.151
+	lamp.omni_attenuation=1.05
 	lamp.shadow_enabled=false
 	lamp.visible=false
 	pools.append(lamp)
@@ -143,6 +158,8 @@ func render(line):
 		return
 	if not polyline.is_empty() and line[-1].distance_squared_to(polyline[-1])<.0025 and _continues(line):return
 	personal=Lens.survey(line,room,stock)
+	progress=-1.
+	destination_mark=-1.
 	if not polyline.is_empty():finish.position=polyline[-1]
 	changed+=1
 	_compose(true)
@@ -152,7 +169,6 @@ func _continues(line):
 	var start=polyline.size()-line.size()
 	for i in range(1,line.size()):
 		if line[i].distance_squared_to(polyline[start+i])>.0004:return false
-	if start==0:return line[0].distance_squared_to(polyline[0])<.001
 	var a=polyline[start]
 	var b=polyline[start+1]
 	return Geometry3D.get_closest_point_to_segment(line[0],a,b).distance_squared_to(line[0])<.0025
@@ -160,25 +176,70 @@ func _continues(line):
 func _process(dt):
 	if visible:_tick(dt)
 
+func follow(p:Vector3):
+	# The handset revisits the graph a few times a second. Track progress on
+	# the original strip every frame, without ever moving the strip itself.
+	if polyline.size()<2:return
+	var first=1
+	var last=marks.size()
+	if destination_mark>=0.:
+		# Nearby switches and crossing flights can be on entirely different
+		# legs. Keep the cursor on the part of the course just traversed.
+		first=maxi(1,marks.bsearch(destination_mark-4.))
+		last=mini(last,marks.bsearch(destination_mark+4.)+1)
+	var best=INF
+	var station=0.
+	for i in range(first,last):
+		var a=polyline[i-1]
+		var b=polyline[i]
+		var q=Geometry3D.get_closest_point_to_segment(p,a,b)
+		var delta=p-q
+		var rank=delta.length_squared()+delta.y*delta.y*2.
+		if rank<best:
+			best=rank
+			station=marks[i-1]+a.distance_to(q)
+	destination_mark=clampf(station,0.,length)
+	if progress<0.:
+		progress=destination_mark
+		if age<.001:phase=fposmod(progress-length+1.38,SPACING)
+
 func _tick(dt):
 	age+=dt
-	phase=fposmod(phase+SPEED*dt,SPACING)
-	var energy=.51+.49*smoothstep(0.,.43,age)
+	# Ease through corners. The bright edge travels ahead of both a walking
+	# visitor and a runner, and never changes direction when stepping back.
+	var advance=clampf((destination_mark-progress)*(1.-exp(-13.*dt)),-10.*dt,10.*dt)
+	progress+=advance
+	phase=fposmod(phase+SPEED*dt+maxf(0.,advance),SPACING)
+	var energy=.21+.79*smoothstep(0.,.292,age)
+	var traveller=length-progress if progress>=0. else -1.
 	lens.set_shader_parameter("phase",phase)
 	lens.set_shader_parameter("energy",energy)
-	for channel in lit:channel.power(phase,energy)
+	lens.set_shader_parameter("traveller",traveller)
+	if visitors:
+		second_lens.set_shader_parameter("phase",phase)
+		second_lens.set_shader_parameter("energy",energy)
+	for channel in lit:channel.power(phase,energy,traveller)
 	var count=_pulses(personal,0,energy)
 	var camera=get_viewport().get_camera_3d() if visitors else null
 	for path in visitors:
 		count=_pulses(path,count,energy,camera)
 	for i in range(count,pools.size()):pools[i].visible=false
 
+func _place(count,p,flux):
+	if count==pools.size():_light()
+	var lamp=pools[count]
+	lamp.position=p+Vector3.UP*.212
+	lamp.light_energy=flux
+	lamp.visible=true
+	return count+1
+
 func _pulses(path,count,energy,camera=null):
 	if path.spans.is_empty() or count>=MAX_LAMPS:return count
 	var target=path.length-fposmod(-phase,SPACING)
 	var end=path.marks.size()-1
 	var section=path.spans.size()-1
-	while target>=0. and count<MAX_LAMPS:
+	var leading=progress if path==personal else -1.
+	while target>=maxf(0.,leading-FADE_FAR) and count<MAX_LAMPS:
 		while section>=0 and path.spans[section].x>target:section-=1
 		if section<0:break
 		if target<=path.spans[section].y:
@@ -191,12 +252,22 @@ func _pulses(path,count,energy,camera=null):
 				# The strip itself remains lit at any distance. Only nearby
 				# surfaces need the extra soft spill from a remote visitor.
 				var fade=1.-smoothstep(25.,36.,p.distance_to(camera.global_position)) if camera else 1.
+				if leading>=0.:fade*=1.-smoothstep(FADE_NEAR,FADE_FAR,leading-target)
 				if fade>0.:
-					if count==pools.size():_light()
-					var lamp=pools[count]
-					lamp.position=p+Vector3.UP*.142
-					lamp.light_energy=.193*energy*fade*minf(smoothstep(0.,.39,target-lower),smoothstep(0.,.39,upper-target))
-					lamp.visible=true
-					count+=1
+					var scale=energy*fade*minf(smoothstep(0.,.615,target-lower),smoothstep(0.,.615,upper-target))
+					# Merge the samples at a distance to keep the lamp budget
+					# bounded, even for a very long itinerary.
+					var detail=1.-smoothstep(13.,22.,target-leading) if leading>=0. else 0.
+					count=_place(count,p,scale*(.356-detail*.177))
+					if detail>0.:
+						for lobe in LOBES:
+							if count>=MAX_LAMPS:break
+							var at=target+lobe.x
+							if at<lower or at>upper or at<path.spans[section].x or at>path.spans[section].y:continue
+							var index=clampi(path.marks.bsearch(at),1,path.marks.size()-1)
+							if path.gaps[index]:continue
+							var t=(at-path.marks[index-1])/maxf(.0001,path.marks[index]-path.marks[index-1])
+							var sample=path.polyline[index-1].lerp(path.polyline[index],t)
+							count=_place(count,sample,detail*scale*lobe.y)
 		target-=SPACING
 	return count

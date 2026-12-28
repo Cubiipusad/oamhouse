@@ -69,6 +69,16 @@ func check():
 					"Private dining","Service kitchen"]
 			expect((d.mode == "lock") == lockable, id + " lockable " + d.title)
 			var reach = d.to_global(Vector3(0, 0, 1.21))
+			# Shared rooms are open for their first visitor. Require that the
+			# first crossing engages the closer before testing manual operation.
+			var initially_open = id in ["treasury","relations"] and (not lockable or d.title in ["Media studio","Production","Grants","Payroll","Budget review"])
+			expect(d.parked==initially_open,id+" initial state "+d.title)
+			if initially_open:
+				for i in 20:d.update(.06,reach,true)
+				expect(d.amount==1. and d.parked,id+" keeps the arrival view clear")
+				d.update(.06,p,true)
+				for i in 20:d.update(.06,d.to_global(Vector3(0,0,-1.73)),true)
+				expect(not d.parked and d.amount==0.,id+" closes after first crossing")
 			var tag = id + "_" + d.title.replace(" ", "_")
 			await render_frame(tag + "_door_closed", d.to_global(Vector3(-0.34, 1.67, 2.421)), p + Vector3(0, 1.64, 0))
 			for i in 20: d.update(0.06, reach, true)

@@ -1,12 +1,12 @@
-# OAM House  ·  Edition 03
+# OAM House  ·  Edition 04
 
 A walkable digital headquarters for the Organization for the Anthropocentrical Movement and The Watch. The exterior court, reception, two-storey atrium, public wings, private suites, basement railway and sculpture gardens with a First Goetheanum stop share one continuous Godot world.
 
-**[Run the Windows edition](Windows/OAM%20House%203.exe)** or open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The script in [house.gd](house.gd) constructs the world at runtime. The scene tree will look sparse in the editor before you play. The Windows application has its resources embedded. The GitHub backup contains the rebuildable project and its photos. To regenerate the local Windows executable, install the matching Godot export templates and export the Windows Desktop preset.
+**[Run the Windows edition](Windows/OAM%20House%204.exe)** or open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The script in [house.gd](house.gd) constructs the world at runtime. The scene tree will look sparse in the editor before you play. The Windows application has its resources embedded. The GitHub backup contains the rebuildable project and its photos. To regenerate the local Windows executable, install the matching Godot export templates and export the Windows Desktop preset.
 
-[Browse 136 new views](Edition%2003/index.html)  ·  [First Goetheanum](Goetheanum.md)  ·  [Companions](Identity.md)  ·  [Room construction and display API](tools/API.md)  ·  [Ceremonial design](Ceremonial%20design.md)
+[Edition 04 gallery](Edition%2004/index.html)  ·  [The Lantern](Lantern.md)  ·  [Work systems proposal](Work%20systems.md)  ·  [Previous gallery](Edition%2003/index.html)  ·  [First Goetheanum](Goetheanum.md)  ·  [Companions](Identity.md)  ·  [Room construction and display API](tools/API.md)  ·  [Ceremonial design](Ceremonial%20design.md)
 
-Outside the main entrance, open **M → Grounds** to follow the garden paths around the whole building. The 724 m loop has six orientation signs. The gallery opens with exterior photographs. Search by room or plot number for individual views. The original survey is preserved. Older film, photos and camera paths labelled Edition 02 show the previous building.
+Outside the main entrance, open **M → Grounds** to follow the garden paths around the whole building. The 724 m loop has six orientation signs. Use the previous gallery to search the original exterior walkthrough by room or plot number. The original survey is preserved. Older film, photos and camera paths labelled Edition 02 show the previous building.
 
 ## First visit
 
@@ -30,15 +30,17 @@ Outside the main entrance, open **M → Grounds** to follow the garden paths aro
 | R on the train | Automatic destinations, then 1–5 |
 | X at the controls | Dock or pass the next available stop |
 | N, Y | Local network visitors and wave |
+| U | Step back to a nearby clear patch of floor, or use Unstick in the Escape menu |
+| Q / E, F at mirror | Change character and open the fitting panel |
 | H | Toggle the interface for a clean view |
 | F11 | Toggle full screen |
 | Esc | Close a panel or open the visitor guide and quit menu |
 
-Start with a **Watch** card so that every space can be visited. Switch to **Guest** in the device on a public floor to try the restricted doors. The basement and level 2 require a Watch card, as do the internal training and office rooms. The entry scan is public. On the West stair use **E** to open each restricted landing gate. Ceremonial clearance starts enabled. All settings, door states and display feeds last for the current session.
+Start with a **Watch** card so that every space can be visited. Switch to **Guest** in the device on a public floor to try the restricted doors. The basement and level 2 require a Watch card, as do the internal training and office rooms. The entry scan is public. On the West stair use **E** to open each restricted landing gate. Ceremonial clearance starts enabled. Door states and display feeds last for the current session. Character choices and visitor preferences are saved locally.
 
 **Doors and seating.** Glass doors open on approach. Follow the prompt at manual doors and card readers. Use **L** for privacy. If you are standing in a doorway, step clear for it to close. Look at a seat and press **E** to sit down. Press **E** or move to stand. A short wait in either reception salon calls you forward to the service rooms.
 
-**Garden Line.** Use E to call a train. Board and press **R**, then **1–5** to choose West wing, Assembly, East wing, Gardens or Goetheanum. At the driving desk use **E** for manual control. **W / S** adjust the throttle, **0** coasts and **Space** brakes. **X** toggles Dock and Pass. The terminus always stops.
+**Garden Line.** Use E to call a train. Board and press **R**, then **1–5** to choose West wing, Assembly, East wing, Gardens or Goetheanum. At the driving desk use **E** for manual control. Move the throttle one notch with the mouse wheel, hold **W** for power or **S** to brake, or click and drag the handle. **0** or **Space** returns to coast. **X** switches between stopping at the next reachable platform and passing intermediate stops. The station display identifies the planned stop and shows the next platform separately. Press **E** while moving to hand over to automatic drive.
 
 **House controls.** The device adjusts either the current area or the whole house. The roof louvers move with the lighting. Pause the clock or change the hour to see the day and night lighting. The plant room has a physical temperature indicator. In the file archive use **E** at the mobile shelving from the centre aisle. Clear a closing aisle before moving a bank. Performance mode reduces reflections and render resolution for slower hardware.
 
@@ -53,13 +55,13 @@ Start with a **Watch** card so that every space can be visited. Switch to **Gues
 
 ## A shared visit
 
-Use **N** for an optional session on a trusted private LAN. The four non-human forms can be tried in the mirror room, opposite Keynote Hall. The visit shares appearances, positions, gestures, wayfinding, time and theatre controls. Vehicles and doors are local. **Y** waves. With no network session, the building works offline.
+Use **N** for an optional session on a trusted private LAN. Try three tailored crystal figures and four original companions in the Mirror room opposite Keynote Hall. Stand on the circle and face the mirror. Choose a figure with **Q / E**. Press **F** to fit a suit. The suit detail settings stay on this device. The visit shares appearances, positions, gestures, wayfinding, time and theatre controls. Vehicles and doors are local. **Y** waves. With no network session, the building works offline.
 
 For a screening, enter the member cinema from the west wing. At the rear booth choose the course, live stage feed or a local Ogg Theora video (.ogv). The door beside the screen leads to the course desk and bookshop.
 
 ## Future information system
 
-The house starts offline. The records are illustrative. Security views and the stage relay come from the local 3D scene. There is no account, external service or personal knowledge base connected. The 342 registered display surfaces include the curved keynote screen, the World Table and both wall charts. A separate adapter can publish a Godot texture or live viewport to any individual surface. See [the integration guide](tools/API.md).
+The house starts offline. The records are illustrative. Security views and the stage relay come from the local 3D scene. There is no account, external service or personal knowledge base connected. The 353 registered display surfaces include the curved keynote screen, the World Table and both wall charts. A separate adapter can publish a Godot texture or live viewport to any individual surface. See [the integration guide](tools/API.md).
 
 ## Design and credits
 

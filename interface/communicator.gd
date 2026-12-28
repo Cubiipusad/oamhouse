@@ -169,8 +169,8 @@ func _scrub(p):
 	last_drag=value
 	var h=ui.game
 	match dragging:
-		"local":h.site.power[h.site.effective(h.where)]=.10+1.35*value
-		"power":h.site.global_power=.10+1.35*value
+		"local":h.site.power[h.site.effective(h.where)]=1.45*value
+		"power":h.site.global_power=1.45*value
 		"volume":
 			h.audio.volume=value
 			h.audio.muted=false

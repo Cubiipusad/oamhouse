@@ -20,6 +20,9 @@ var theatre_fill:ReflectionProbe
 var relay_live=false
 var sun:DirectionalLight3D
 var skylight:DirectionalLight3D
+var sky_fill:DirectionalLight3D
+var level_here=1
+var fading={}
 var outside
 var first
 var last
@@ -47,6 +50,7 @@ var time_to_close=0.0
 func _space(id,w,d,h,tr=Transform3D.IDENTITY):
 	var b=B.new()
 	b.name=id
+	b.structural=true
 	add_child(b)
 	b.init(w,d,h)
 	b.transform=tr
@@ -173,6 +177,7 @@ func _finish_build():
 	# Close the wall reveal on the first floor link.
 	var d=parts.atrium
 	d.box(Vector3(0,P.LEVELS[2]-.062,-3.128),Vector3(5.375,.113,.276),"tile",0,true)
+	preload("res://inlay_stock.gd").connect_thresholds(parts)
 	d.finish()
 	update_environment(0,Vector3(0,0,25))
 	cull(Vector3(0,0,25))
@@ -303,6 +308,14 @@ func _outdoors():
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance=55.0
 	add_child(sun)
+	# Diffuse light from the sky belongs to the landscape, independent of
+	# which side of a pane of glass the viewer happens to be on.
+	sky_fill=DirectionalLight3D.new()
+	sky_fill.light_cull_mask=2
+	sky_fill.light_specular=0.
+	sky_fill.light_color=Color("e2eeff")
+	sky_fill.rotation_degrees=Vector3(-68.,-140.,0.)
+	add_child(sky_fill)
 	_stair("station",3)
 	_stair("museum_stair",4)
 	garden=_space("gardens",42,43,12,Transform3D(Basis.IDENTITY,Vector3(P.STOPS[3],0,-22.28)))
@@ -315,31 +328,8 @@ func _outdoors():
 	historic.finish()
 
 func _stair(id:String,stop:int):
-	var b=_space(id,8,30,12,Transform3D(Basis.IDENTITY,Vector3(P.STOPS[stop],-10.8,0)))
-	b.box(Vector3(0,-.107,1.28),Vector3(5.11,.215,4.061),"tile",0,true)
-	var total=21.6
-	var sl=Vector3(atan2(10.8,total),0,0)
-	for i in 64:
-		var y=10.8*(i+1)/64.0
-		var z=-.693-total*(i+.5)/64
-		b.box(Vector3(0,y-.162,z),Vector3(4.999,.324,total/64+.01),"stone")
-		b.box(Vector3(0,y-.024,z+.171),Vector3(4.98,.032,.024),"chrome")
-		if i%3==0:b.box(Vector3(0,y-.082,z+.171),Vector3(4.98,.022,.021),"glow")
-	b.block(Vector3(0,5.209,-11.493),Vector3(5,.191,24.148),"ivory",sl)
-	b.collider(Vector3(0,5.326,-11.493),Vector3(5,.146,24.16),sl)
-	for s in [-1,1]:
-		b.box(Vector3(2.57*s,6.042,-9.539),Vector3(.168,12.818,25.886),"stone",0,true)
-		b.box(Vector3(2.57*s,13.542,-9.539),Vector3(.168,2.346,25.886),"glass",0,true)
-		b.beam(Vector3(s*2.271,1.071,-.694),Vector3(s*2.271,11.871,-22.294),.046,"chrome")
-		b.block(Vector3(2.46*s,5.916,-11.493),Vector3(.077,.101,24.165),"glow",sl)
-		for j in 7:
-			b.box(Vector3(2.434*s,3.06+1.58*j,-1.74-3.15*j),Vector3(.131,4.312,.113),"plaster")
-			b.box(Vector3(2.362*s,3.06+1.58*j,-1.74-3.15*j),Vector3(.026,3.81,.053),"glow")
-	for j in 6:
-		b.light(Vector3(0,3.766+j*1.631,1.114-j*3.845),WARM,2.362,6.826)
-		b.box(Vector3(0,4.8+j*1.62,1.127-j*3.796),Vector3(5.101,.13,.35),"chrome")
-	b.block(Vector3(0,9.838,-11.493),Vector3(5.3,.083,24.258),"glass",sl,true)
-	b.box(Vector3(0,4.383,1.221),Vector3(5.261,.144,4.177),"plaster",0,true)
+	var b=_space(id,8,30,16,Transform3D(Basis.IDENTITY,Vector3(P.STOPS[stop],-10.8,0)))
+	preload("res://rooms/station_stair.gd").new().build(b,stop)
 	b.finish()
 
 func _sun_surfaces(space):
@@ -372,10 +362,10 @@ func _louvers(b):
 func effective(id):
 	if id=="gallery":return "atrium"
 	if id=="security":return "entrance"
-	if id in ["west","east"]:return "promenade"
+	if id in ["west","east"]:return "walk"+str(level_here)
 	return id
 
-func update_environment(dt,p):
+func update_environment(dt,p,transition=-1.):
 	if not paused_clock:clock_hour=fposmod(clock_hour+dt/65.0,24.0)
 	daylight=smoothstep(-.19,.34,sin((clock_hour-6)*PI/12))
 	var sky:ProceduralSkyMaterial=environment.sky.sky_material
@@ -388,97 +378,83 @@ func update_environment(dt,p):
 	skylight.basis=Basis.looking_at(Vector3((clock_hour-12)*.138,-.257-.267*daylight,1.0).normalized(),Vector3.UP)
 	sun.rotation_degrees=Vector3(-maxf(7,65*sin((clock_hour-6)*PI/12)),(clock_hour-12)*11,0)
 	zone_id=plan.location(p)
-	var local=effective(zone_id)
-	var factor=global_power*power.get(local,1.0)
-	var outside_factor=smoothstep(14.0,23.0,-p.z) if zone_id=="gardens" else (smoothstep(25.4,33.0,p.z) if absf(p.x)<7.1 and p.y<4.71 else 0.0)
-	if zone_id=="court" and (absf(p.x)>=7.1 or p.z<0.):outside_factor=1.
-	# Hold the pale stone below clipping at midday and preserve shadow detail outdoors after dusk.
-	var lift_shadows=outside_factor*(1.0-daylight)
-	environment.tonemap_exposure=lerpf(.848,1.079,lift_shadows)
-	environment.adjustment_contrast=lerpf(1.148,1.0,lift_shadows)
-	environment.adjustment_saturation=lerpf(1.093,1.0,outside_factor)
-	environment.adjustment_brightness=lerpf(.972,1.0,lift_shadows)
-	var base=(.149+.138*daylight)*clampf(factor,.25,1.29)
-	# No change in sky, exposure or reflections at the theatre threshold.
+	level_here=P.near_level(p.y)
+	# The camera's exposure, contrast and saturation are fixed. A room
+	# control changes only actual lamps, louvres and that room's emitters.
+	environment.ambient_light_energy=.149+.138*daylight
+	sky_fill.light_energy=.072+.416*daylight
 	if environment.ssr_enabled!=show_reflections:environment.ssr_enabled=show_reflections
-	if theatre_fill:
-		var booth=parts.keynote.get_meta("theatre")
-		var circuit=global_power*power.get("keynote",1.0)
-		theatre_fill.ambient_color_energy=.263*booth.ambient_factor*circuit
-		if zone_id=="keynote":base=(.149+.138*daylight)*clampf(global_power,.25,1.29)
-	environment.ambient_light_energy=lerpf(environment.ambient_light_energy,lerpf(base,.117+.55*daylight,outside_factor),minf(1,dt*4.3) if dt>0 else 1)
 	for key in parts:
 		var b=parts[key]
-		if not b.visible:continue
 		if b.has_meta("haze"):b.get_meta("haze").set_shader_parameter("sun",daylight)
-		var logical="promenade" if key.begins_with("walk") else key
-		var energy=global_power*power.get(logical,1.0)
-		if automatic: energy*=1.0+(1.0-daylight)*.29
-		if logical in ["gardens","court","grounds","perimeter"]:energy*=1.0-daylight*.77
-		b.set_meta("lights",energy)
-		for v in b.fixtures:
-			v[0].light_energy=v[1]*energy
-		for lamp in b.luminaires.values():
-			lamp.emission_energy_multiplier=1.69*clampf(energy,.045,1.35)
+		if b.has_meta("clerestory"):b.get_meta("clerestory").light_energy=daylight*2.311
+		var logical=key.left(5) if key.begins_with("walk") else key
+		if key in ["perimeter","grounds"]:logical="court"
+		var intensity=global_power*power.get(logical,1.0)
+		if automatic:intensity*=1.0+(1.0-daylight)*.29
+		if key in ["gardens","court","grounds","perimeter"]:intensity*=1.0-daylight*.77
+		if dt<=0. or not b.has_meta("lights"):
+			_illuminate(b,intensity)
+			fading.erase(b)
+		elif absf(intensity-b.get_meta("lights"))>.00025:
+			fading[b]=intensity
+		else:fading.erase(b)
+	if dt>0:fade_lights(dt if transition<0. else transition)
+
+func _illuminate(b,intensity):
+	b.set_meta("lights",intensity)
+	for v in b.fixtures:
+		v[0].light_energy=v[1]*intensity
+	for lamp in b.luminaires.values():
+		lamp.emission_energy_multiplier=1.69*clampf(intensity,0.,1.35)
+
+func fade_lights(dt):
+	# Continue the transitions between clock ticks. This also applies to a
+	# light changed from another room while a door or blind moves.
+	var weight=1.0-exp(-dt*8.7)
+	for b in fading.keys():
+		var target=fading[b]
+		var energy=lerpf(b.get_meta("lights"),target,weight)
+		if absf(energy-target)<.00025:
+			energy=target
+			fading.erase(b)
+		_illuminate(b,energy)
 	for v in cove:
-		if v[1].visible:
-			v[0].rotation.z=lerpf(v[0].rotation.z,clampf(v[1].get_meta("lights",1.0)*1.261,.032,1.525),minf(dt*5.0,1.0))
+		var angle=clampf(v[1].get_meta("lights",1.0)*1.261,.032,1.525)
+		if absf(angle-v[0].rotation.z)>.0003:v[0].rotation.z=lerpf(v[0].rotation.z,angle,weight*.76)
+	if theatre_fill:
+		var booth=parts.keynote.get_meta("theatre")
+		theatre_fill.ambient_color_energy=.263*booth.ambient_factor*parts.keynote.get_meta("lights",1.)
 
 func cull(p):
-	var near_level=P.near_level(p.y)
+	# The main house is one continuous scene. A visible doorway must still
+	# reveal its room from *across* a hall or through a second aperture. Let
+	# the viewport test the real wall planes in Build instead of using a
+	# per-room distance switch. Only separate islands and sealed floors can
+	# sleep. Allow both decks when standing on a stair or riding in a shaft.
+	var station_area=p.x>127.0
+	var at_home=not station_area and p.y> -6.55
+	var below=p.y<-.35 or p.x<-71. and p.y<4.8
 	var current=plan.location(p)
-	parts.stairs.visible=p.x< -44 or absf(p.z)<3.1 and p.x< -15
-	var courtyard=current=="court"
-	var suite=current in ["office","atlas","apartment"]
-	var atr=p.x<29 and p.x> -29 and p.z<8.5 and p.y<P.LEVELS[3]-.36 and p.y> -1.5
-	parts.atrium.visible=atr or current=="guard" or (p.z<40 and absf(p.x)<10 and p.y>=-.5 and p.y<6.0)
-	if courtyard and P.Estate.outside_views("atrium",p):parts.atrium.visible=true
-	parts.entrance.visible=absf(p.x)<34 and p.z> -16 and p.y> -1.4 and p.y<6.0
-	parts.reception.visible=(near_level==1 and (absf(p.x)<43.5 or absf(p.z)<4.3)) or atr
-	for stats in walk_stats:
-		var range_x=stats[2]
-		stats[0].visible=(p.x< -72. or near_level==stats[1] or stats[1]==2 and atr) and (absf(p.z)<=4.1 or (p.x>=range_x[0]-33.0 and p.x<=range_x[1]+33.0))
-	var linked=[]
-	for group in P.Sites.JOINED:
-		if current in group:linked=group
+	for key in ["entrance","reception","atrium","perimeter","grounds","court"]:
+		parts[key].visible=at_home
+	parts.stairs.visible=not station_area
+	for span in walk_stats:
+		span[0].visible=below if span[1]==0 else at_home
 	for key in plan.rooms:
-		var r=plan.rooms[key]
-		var q=r.xf.inverse()*p
-		var active=(absf(q.x)<r.size.x/2+9.0 and q.z>=-r.size.z*.5-1.35 and q.z<r.size.z*.5+13.0 and q.y> -1.85 and q.y<r.size.y+.32)
-		if r.get("annex",false):
-			active=absf(q.x)<r.size.x*.5+6.4 and absf(q.z)<r.size.z*.5+8.2 and q.y> -1.45 and q.y<r.size.y+.33
-			if key=="foundation":active=active or near_level==2 and absf(p.x+41.125)<13 and p.z>=-6. and p.z<=16.
-			if key=="information" and current in ["guard","court","entrance"]:active=true
-			if key=="coursepacks" and current=="atrium":active=true
-		if key in ["bookshop","tea"]:active=atr
-		if key=="guard":active=parts.entrance.visible
-		if key in ["office","atlas","apartment"] and suite:active=true
-		if key=="keynote":
-			active=relay_live or active and (current==key or p.y<5.1 and p.z<3.6)
-		if courtyard and P.Estate.outside_views(key,p):
-			var extra=Vector2(maxf(0.,absf(q.x)-r.size.x*.5),maxf(0.,absf(q.z)-r.size.z*.5))
-			active=extra.length()<41.9
-		if current==key or key in linked:active=true
-		parts[key].visible=active
-	var grounds=courtyard or (current in P.Estate.TERRACE_ROOMS or current in P.Estate.NORTH_ROOMS)
-	if near_level>0 and current in ["west","east","reception","security","operations"]:grounds=true
-	parts.grounds.visible=grounds
-	parts.perimeter.visible=grounds
-	parts.court.visible=courtyard or current in P.Estate.TERRACE_ROOMS or current in ["reception","security","oio","west","east","operations"]
-	# Keep the visible side of the entrance and the two promenades in the
-	# camera frusta while Security Control is occupied.
-	if current=="operations":
-		for id in ["court","entrance","atrium","reception","grounds","guard","information","tea","bookshop"]:
-			parts[id].visible=true
-		for info in walk_stats:
-			if info[1]>0:info[0].visible=true
+		if key=="keynote":continue
+		parts[key].visible=below if plan.rooms[key].level==0 else at_home
+	# The entire theatre sits behind an opaque façade. Only the opening on
+	# the east promenade, the mirror opposite and relay cameras see inside.
+	var across_hall=p.z>-6.58 or (p.z>-21.0 and p.x>71.3)
+	var foyer_view=p.y>-.8 and p.y<5.3 and p.z<4.2 and across_hall and p.x>8. and p.x<86.
+	parts.keynote.visible=relay_live or current=="keynote" or foyer_view
 	for door in doors:
-		var present=parts.has(door.area) and parts[door.area].visible
-		door.visible=current=="operations" or present or (absf(p.y-door.position.y)<5.21 and door.position.distance_to(p)<72.0)
-	for lift in lifts:lift.visible=absf(lift.position.x-p.x)<39.0
-	train.visible=p.y< -3.5 or (p.x>127 and p.z<14.97 and p.z>-28.441)
+		door.visible=not station_area and (door.position.y>-.5 and at_home or door.position.y<-.5 and below or door.area=="stairs")
+	for lift in lifts:lift.visible=not station_area
+	train.visible=p.y< -3.5 or station_area and p.z<14.97 and p.z>-28.441
 	parts.station.visible=train.visible or current=="gardens"
 	parts.museum_stair.visible=train.visible or current=="goetheanum"
 	garden.visible=p.x>127 and p.x<199 and p.z<13
 	parts.goetheanum.visible=p.x>199 and p.z<11.3
-	sun.visible=garden.visible or parts.court.visible or parts.grounds.visible
+	sun.visible=garden.visible or at_home

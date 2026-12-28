@@ -246,25 +246,24 @@ func _cove_profile(b, points, normals, width, depth):
 
 
 func _gallery_returns(b):
-	var points = []
-	var normals = []
-	for s in SIDES:
-		for j in 17:
-			var t = HALF * (j / 16.0 + (0.0 if s > 0 else -1.0))
-			var n = v(cos(t), sin(t), 0)
-			points.append(v(5.424, 3.258 if s > 0 else 0.876, 0) + n * 0.877)
-			normals.append(n)
-	points.append(v(0, 4.135, 0))
+	# Span the gallery overhead. Land the light on the casework cornice,
+	# leaving the space between the tables and the shelves entirely open.
+	var points=[]
+	var normals=[]
+	for j in 17:
+		var t=HALF*j/16.
+		var n=v(cos(t),sin(t),0)
+		points.append(v(6.425,3.704,0)+n*.631)
+		normals.append(n)
+	points.append(v(0,4.335,0))
 	normals.append(Vector3.UP)
-	var pieces = _cove_profile(b, points, normals, 0.362, 0.708)
-	for z in [-4.929, 0, 4.929]:
+	var pieces=_cove_profile(b,points,normals,.267,.263)
+	for z in [-4.929,0.,4.929]:
 		for s in SIDES:
 			for j in 3:
-				b._place(pieces[j], ["plaster", "chrome", "glow"][j], Basis(Vector3.UP, 0 if s > 0 else PI), v(0, 0, z))
-			b.collider(v(s * 6.49, 2.024, z), v(0.381, 4.036, 0.71))
-			# Return the luminaire into a metal shoe at its tangent to the stone.
-			# The floor remains uninterrupted from the doors to the catalogue.
-			b.box(v(s * 5.406, 0.012, z), v(0.098, 0.024, 0.712), "chrome", 0, false, 0.009)
+				b._place(pieces[j],["plaster","chrome","glow"][j],Basis(Vector3.UP,0 if s>0 else PI),v(0,0,z))
+			b.box(v(7.306*s,3.677,z),v(.616,.079,.289),"ivory",0,false,.024)
+			b.box(v(7.303*s,3.711,z),v(.617,.019,.293),"chrome")
 
 
 func _touchscreen(b, pos, name, angle = -0.624):
@@ -335,8 +334,7 @@ func _catalogue_column(b):
 
 
 func _library(b):
-	# A directory rotunda terminates the axis of the reading gallery. Low
-	# integrated shelves keep sight lines open through the glass reading bays.
+	# The counter and reading stations share a continuous ceiling.
 	Joinery.new()._cove(b, 0, 0, b.w, b.d, 0.278, 0.313)
 	_gallery_returns(b)
 	_catalogue_column(b)

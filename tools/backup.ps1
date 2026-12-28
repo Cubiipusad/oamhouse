@@ -14,14 +14,21 @@ if (!$Destination) {$Destination=Join-Path (Split-Path -Parent $project) 'OAM Ho
 $folder=(Resolve-Path -LiteralPath $Destination).Path
 $stamp=[DateTime]::UtcNow.ToString('yyyy-MM-dd HHmmss')
 $file=Join-Path $folder ("OAM House $stamp UTC - $Label.zip")
-$items=@(Get-ChildItem -LiteralPath $project -Force -File | Where-Object {$_.Extension -in '.gd','.gdshader','.godot','.md','.uid','.tscn','.cfg','.tres','.res','.gdextension' -or $_.Name -eq '.gitignore'})
+$items=@(Get-ChildItem -LiteralPath $project -Force -File | Where-Object {$_.Extension -in '.gd','.gdshader','.gdshaderinc','.godot','.md','.uid','.tscn','.cfg','.tres','.res','.gdextension' -or $_.Name -eq '.gitignore'})
 foreach ($subfolder in @('art','rooms','interface','tools','review')) {
     $items+=Get-ChildItem -LiteralPath (Join-Path $project $subfolder) -Recurse -Force -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and $_.Extension -notin '.log','.tmp','.bak','.pyc' }
 }
-foreach ($relative in @('Windows\.gdignore','Windows\Notices.txt','Edition 03\.gdignore')) {
+foreach ($relative in @('Windows\.gdignore','Windows\Notices.txt','Edition 03\.gdignore','Edition 04\.gdignore')) {
     if(Test-Path -LiteralPath (Join-Path $project $relative)) {$items+=Get-Item -LiteralPath (Join-Path $project $relative) -Force}
 }
-if ($IncludeReview) { $items+=Get-ChildItem -LiteralPath (Join-Path $project 'Edition 03') -Force -Recurse -File | Where-Object {$_.Name -ne '.gdignore'} }
+if ($IncludeReview) {
+    foreach ($edition in @('Edition 03','Edition 04')) {
+        $dir = Join-Path $project $edition
+        if (Test-Path -LiteralPath $dir) {
+            $items+=Get-ChildItem -LiteralPath $dir -Force -Recurse -File | Where-Object {$_.Name -ne '.gdignore'}
+        }
+    }
+}
 if (($items.Name -notcontains 'house.gd') -or ($items.Name -notcontains 'project.godot')) {throw 'Project not found'}
 $archive=[IO.Compression.ZipFile]::Open($file,[IO.Compression.ZipArchiveMode]::Create)
 try {

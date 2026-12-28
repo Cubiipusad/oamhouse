@@ -10,20 +10,53 @@ var bounds:AABB
 var length:float
 var radius:float
 var ranges:Array[Vector4]=[]
+var owned=0
 var lens:ShaderMaterial
 var source:StandardMaterial3D
 var old_intensity=-1.
 
-static func run(b,a:Vector3,c:Vector3,metal="bronze",glass="ivory",height=.004,width=.097,opening=.048):
+static func run(b,a:Vector3,c:Vector3,metal="bronze",glass="ivory",height=.004,width=.097,opening=.048,rise=0.):
 	if a.distance_squared_to(c)<.00001:return
 	var strip=load("res://inlay_stock.gd").new()
-	strip._build(b,a,c,0.,metal,glass,height,width,opening)
+	strip._build(b,a,c,0.,metal,glass,height,width,opening,rise)
 
 static func circle(b,p:Vector3,r:float,metal="brass",glass="ivory"):
 	var strip=load("res://inlay_stock.gd").new()
 	strip._build(b,p,p,r,metal,glass,.005,.098,.048)
 
-func _build(space,a,b,r,metal,glass,height,width,opening):
+static func connect_thresholds(parts):
+	# The gallery and the auditorium are continuations of the public aisles.
+	# Each splice finishes against the edge of the long transverse extrusion.
+	# Keep these in the building when there is no selected route.
+	var network=load("res://inlay_network.gd")
+	var lane=network.L+.0485
+	var landing=network.F
+	var turn=network.GALLERY_TURN
+	var edge=network.GALLERY_X-turn
+	var z=network.GALLERY_Z
+	var bridge=parts.atrium
+	run(bridge,Vector3(-edge,landing,z),Vector3(edge,landing,z))
+	for side in [-1.,1.]:
+		# Roll the two approaches into the transverse gallery without a
+		# butt joint at the corner. No metalwork or light crosses a tread.
+		var centre=Vector3(side*edge,landing,z-turn)
+		var start=Vector3(side*network.GALLERY_X,landing,network.GALLERY_HEAD)
+		run(bridge,start,Vector3(start.x,landing,z-turn))
+		var bend=load("res://inlay_stock.gd").new()
+		bend._build(bridge,centre,centre,turn,"bronze","ivory",.004,.097,.048,0.,-PI*.5 if side<0 else 0.,PI*.5)
+		var x=side*network.L
+		run(bridge,Vector3(x,landing,z+.0485),Vector3(x,landing,-10.635))
+		run(bridge,Vector3(x,landing,-3.12),Vector3(x,landing,-lane),"chrome")
+	var aisle=parts.keynote
+	var start=aisle.d*.5
+	var stop=aisle.to_local(Vector3(aisle.global_position.x,0.,lane))
+	stop.x=0.
+	# The carpet casting in the foyer stands 13 mm above the tile insert.
+	# Bring it down to the promenade datum before the moving glass leaves.
+	run(aisle,Vector3(0,0,49.723),Vector3(0,0,start),"brass","ivory",.017,.084,.042,-.013)
+	run(aisle,Vector3(0,0,start),stop,"brass","ivory",.004,.084,.042)
+
+func _build(space,a,b,r,metal,glass,height,width,opening,rise=0.,start_angle=0.,sweep=TAU):
 	space.add_child(self)
 	name="Inlaid lighting"
 	add_to_group(NAME)
@@ -44,9 +77,9 @@ func _build(space,a,b,r,metal,glass,height,width,opening):
 		set_process(true)
 	else:set_process(false)
 	radius=r
-	length=TAU*r if r>0 else a.distance_to(b)
+	length=sweep*r if r>0 else a.distance_to(b)
 	var n=ceili(length/.094) if r>0. else 1
-	var normal=UP if r>0. else (b-a).cross(UP.cross(b-a)).normalized()
+	var normal=UP if r>0. else (b-a+UP*rise).cross(UP.cross(b-a)).normalized()
 	var st=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# A continuous cross-section with two fine eased edges on the metal.
@@ -64,8 +97,9 @@ func _build(space,a,b,r,metal,glass,height,width,opening):
 	var order=[0,count,1,1,count,count+1] if r>0 else [0,1,count,1,count+1,count]
 	for i in range(n+1):
 		var x=float(i)/n
-		var side=Vector3(sin(x*TAU),0.,cos(x*TAU)) if r>0 else UP.cross(b-a).normalized()
-		var p=(a+side*r if r>0 else a.lerp(b,x))+UP*height
+		var angle=start_angle+x*sweep
+		var side=Vector3(sin(angle),0.,cos(angle)) if r>0 else UP.cross(b-a).normalized()
+		var p=(a+side*r if r>0 else a.lerp(b,x))+UP*(height+rise*x)
 		for v in profile:
 			st.set_normal((normal+side*v.z).normalized())
 			st.set_uv(Vector2(v.x,length*x))
@@ -79,7 +113,7 @@ func _build(space,a,b,r,metal,glass,height,width,opening):
 	begin=basis_at_build*a
 	axis=(basis_at_build.basis*(b-a)).normalized() if r==0. else Vector3.ZERO
 	if r>0.:
-		axis=(basis_at_build.basis*Vector3.BACK).normalized()
+		axis=(basis_at_build.basis*Vector3.BACK.rotated(UP,start_angle)).normalized()
 		bounds=AABB(begin,Vector3.ZERO).grow(r+.031)
 	else:bounds=AABB(begin,Vector3.ZERO).expand(basis_at_build*b).grow(.031)
 
@@ -93,7 +127,7 @@ func _sync():
 func activate(s:float,t:float,remaining:float,amount:float):
 	var slope=-amount/(t-s)
 	var span=Vector4(minf(s,t),maxf(s,t),slope,remaining-s*slope)
-	if not ranges.is_empty():
+	if ranges.size()>owned:
 		var previous=ranges[-1]
 		if absf(previous.z-span.z)<.01 and absf(previous.w-span.w)<.061 and maxf(previous.x,span.x)<minf(previous.y,span.y)+.04:
 			previous.x=minf(previous.x,span.x)
@@ -109,9 +143,14 @@ func measure(a:Vector3,b:Vector3,d:float):
 	var pb=b-begin
 	if radius>0:
 		if absf(pa.y)>.026 or absf(pb.y)>.026 or absf(pa.length()-radius)>.012 or absf(pb.length()-radius)>.012:return null
-		var s=fposmod(axis.signed_angle_to(pa,UP),TAU)*radius
+		var angle=axis.signed_angle_to(pa,UP)
+		var s=fposmod(angle,TAU)*radius
 		var arc=pa.signed_angle_to(pb,UP)*radius
 		if absf(arc)<.0001 or absf(arc)>d*1.02:return null
+		if length<TAU*radius-.001:
+			s=angle*radius
+			if minf(s,s+arc)<-.001 or maxf(s,s+arc)>length+.001:return null
+			return Vector4(0.,d,clampf(s,0.,length),clampf(s+arc,0.,length))
 		return Vector4(0.,d,s,s+arc)
 	var p=pa.dot(axis)
 	var q=pb.dot(axis)
@@ -125,6 +164,7 @@ func measure(a:Vector3,b:Vector3,d:float):
 	return Vector4(from,to,x,y)
 
 func apply():
+	lens.set_shader_parameter("owned",owned)
 	lens.set_shader_parameter("span0",ranges[0] if ranges else Vector4(1,0,0,0))
 	lens.set_shader_parameter("extra_count",clampi(ranges.size()-1,0,31))
 	if ranges.size()>1:
@@ -132,6 +172,7 @@ func apply():
 		extra.resize(31)
 		lens.set_shader_parameter("extra",extra)
 
-func power(phase,energy):
+func power(phase,energy,traveller=-1.):
 	lens.set_shader_parameter("phase",phase)
 	lens.set_shader_parameter("energy",energy)
+	lens.set_shader_parameter("traveller",traveller)

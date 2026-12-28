@@ -70,7 +70,7 @@ func entry(b):
 			b.block(Vector3(s*1.734,1.802+j*.022,18.926-j*.049),Vector3(.101,.026,.012),"cyan",Vector3(.398,0,0))
 	b.box(Vector3(0,4.082,18.191),Vector3(4.07,.127,.119),"bronze")
 	b.letters(Vector3(0,4.751,18.181),"Security",.223,3.542)
-	b.letters(Vector3(0,4.33,18.181),"Automatic clearance",.105,3.641,"sign",0,.126)
+	b.letters(Vector3(0,4.33,18.181),"Walk-through screening",.111,3.641,"sign",0,.125)
 	b.logo(Vector3(0,5.413,18.234),.761)
 	b.arc(Y*6.405+Z*23.125,2.83,3.239,.302,0,TAU,"stone")
 	b.arc(Y*6.251+Z*23.125,2.964,3.08,.044,0,TAU,"glow")
@@ -85,9 +85,11 @@ func entry(b):
 		g.box(Vector3(0,2.013,.03),Vector3(8.2,1.94,.06),D.backed_glass(b,Color("849ca4")))
 		for k in 6:g.box(Vector3(0,.236+k*.082,.049),Vector3(8.25,.051,.084),"stone")
 		for y in [.096,.931,3.001,3.89]:g.box(Vector3(0,y,.05),Vector3(8.24,.044,.084),"glow" if y in [.931,3.89] else "bronze")
-		for offset in [-1.764,1.764]:
-			g.letters(Vector3(offset,2.104,.061),"Security",.146,2.708,"sign_light")
-			g.letters(Vector3(offset,1.769,.061),"Automatic clearance",.078,2.758,"sign_light")
+		for offset in [-1.884,1.884]:
+			var inward=offset*s>0
+			g.letters(Vector3(offset,2.189,.063),"01" if inward else "02",.217,.771,"ivory")
+			g.box(Vector3(offset,1.957,.068),Vector3(1.672,.012,.011),"chrome")
+			g.letters(Vector3(offset,1.734,.063),"Stand on the circle" if inward else "Wait for green",.081,2.605,"ivory")
 		b.box(Vector3(s*2.563,1.97,9.75),Vector3(1.57,3.94,.25),"stone",0,true)
 		b.box(Vector3(s*1.814,1.72,9.872),Vector3(.132,3.44,.132),"bronze")
 		D.run(b,Vector3(s*D.ARRIVAL,0,sqrt(D.GUIDE*D.GUIDE-D.ARRIVAL*D.ARRIVAL)),Vector3(s*D.ARRIVAL,0,28.334),"brass")
@@ -352,11 +354,9 @@ func atrium(b):
 		b.box(Vector3(s*8.5,5.69,-9.912),Vector3(11.01,11.38,.258),"stone",0,true)
 		b.box(Vector3(s*2.927,1.774,-9.807),Vector3(.16,3.54,.721),"chrome",0,true)
 		b.box(Vector3(s*3.012,7.486,-9.868),Vector3(.616,7.756,.305),"stone",0,true)
-		b.box(Vector3(s*1.404,5.046,-9.87),Vector3(2.82,2.978,.291),"stone",0,true)
-		b.box(Vector3(s*1.419,10.645,-9.87),Vector3(2.82,2.04,.291),"stone",0,true)
+		b.box(Vector3(s*1.404,5.027,-9.87),Vector3(2.82,2.94,.291),"stone",0,true)
+		if s==1:b.box(Vector3(0,10.645,-9.87),Vector3(5.692,2.04,.291),"stone",0,true)
 		b.box(Vector3(s*2.811,F+2.32,-6.439),Vector3(.215,4.66,6.592),"stone",0,true)
-		b.box(Vector3(s*2.687,F+.466,-6.439),Vector3(.046,.932,6.622),"ivory")
-		b.box(Vector3(s*2.647,F+.949,-6.439),Vector3(.096,.027,6.62),"glow")
 		D.run(b,Vector3(s*D.LANE,F,-3.12),Vector3(s*D.LANE,F,-10.635))
 		var u=b.group(Vector3(14*s,0,-23.489),-s*PI*.5)
 		if s==-1:
@@ -432,8 +432,7 @@ func atrium(b):
 	D.circle(b,Z*(-32.436),3.113)
 	b.box(Vector3(0,F-.097,-6.57),Vector3(5.476,.194,7.172),"tile",0,true)
 	b.box(Vector3(0,F+4.49,-6.388),Vector3(5.617,.115,6.569),"plaster",0,true)
-	for z in [-4.661,-6.899,-8.872]:b.box(Vector3(0,F+4.392,z),Vector3(2.953,.035,.116),"glow")
-	b.light(Vector3(0,F+3.38,-6.71),PEARL,2.35,6)
+	_link(b)
 	b.box(Vector3(0,F-.192,-11.875),Vector3(27.997,.384,4.26),"tile",0,true)
 	b.box(Vector3(0,F-.214,-14.02),Vector3(16.836,.319,.065),"stone")
 	b.box(Vector3(0,F-.331,-14.062),Vector3(16.831,.036,.04),"glow")
@@ -458,6 +457,48 @@ func atrium(b):
 		b.box(Vector3(s*5.819,10.841,-23.522),Vector3(.046,.042,26.508),"veneer")
 	for j in 3:_lantern(b,-17.116-j*6.838)
 
+# Short gallery between the atrium's vault and the working floor. The two
+# reveals use the same section and share a continuous rolled ceiling.
+func _link(b):
+	var g=b.group(Vector3(0,F,-6.449))
+	for s in [-1.,1.]:
+		var side=g.group(X*2.697*s,-s*PI*.5)
+		side.box(Vector3(0,.464,.025),Vector3(6.61,.918,.082),"stone")
+		side.box(Vector3(0,.094,.079),Vector3(6.61,.181,.028),"bronze")
+		for j in 6:side.box(Vector3(0,.251+j*.102,.084),Vector3(6.61,.043,.044),"ivory")
+		side.box(Vector3(0,.882,.082),Vector3(6.603,.038,.087),"brass")
+		side.box(Vector3(0,.923,.066),Vector3(6.603,.034,.053),"glow")
+		side.box(Vector3(0,.977,.084),Vector3(6.603,.073,.112),"ivory",0,false,.012)
+		for j in [-1.,1.]:
+			side.box(Vector3(j*1.869,1.978,.013),Vector3(.023,1.937,.043),"bronze")
+		# Satin directory, flush to a shallow bronze shadow line.
+		side.box(Vector3(0,2.017,.03),Vector3(3.018,1.492,.081),"bronze",0,false,.039)
+		side.box(Vector3(0,2.017,.075),Vector3(2.986,1.455,.063),"ivory",0,false,.03)
+		side.letters(Vector3(-s*.956,2.029,.107),"1",.646,.539,"bronze")
+		side.box(Vector3(-s*.639,2.017,.111),Vector3(.014,.981,.011),"brass")
+		side.letters(Vector3(s*.344,2.324,.107),"East wing" if s>0 else "West wing",.121,1.524,"sign",0.,.228)
+		side.box(Vector3(s*.344,2.114,.111),Vector3(1.493,.011,.013),"brass")
+		var labels=["Public affairs","Offices"] if s>0 else ["Meeting rooms","Staff training"]
+		for j in 2:side.letters(Vector3(s*.344,1.926-j*.248,.107),labels[j],.078,1.583,"sign")
+		side.spot(Vector3(0,3.458,1.22),Vector3(0,2.021,.03),PEARL,1.01,2.89,38.)
+		var c=D.face(g,Vector3(s*2.036,2.91,0))
+		c.arc(Vector3.ZERO,.641,.822,6.603,0.,s*PI*.5,"ivory")
+		g.box(Vector3(s*1.842,3.601,0),Vector3(.406,.101,6.588),"ivory")
+		g.box(Vector3(s*1.618,3.577,0),Vector3(.062,.081,6.57),"bronze")
+		g.box(Vector3(s*1.56,3.587,0),Vector3(.071,.034,6.576),"goldlight")
+		g.box(Vector3(s*1.447,3.731,0),Vector3(.17,.334,6.575),"stone")
+		g.box(Vector3(s*1.313,3.812,0),Vector3(.123,.161,6.563),"glow")
+	g.box(Y*3.919,Vector3(2.782,.193,6.619),"ivory")
+	for z in [-3.176,3.176]:
+		var end=g.group(Z*z)
+		D.surround(end,5.071,3.218,.441,.206,.247,"ivory")
+		D.surround(end,5.057,3.211,.434,.026,.255,"brass")
+		end.box(Y*3.729,Vector3(5.253,.695,.199),"ivory")
+		end.box(Y*3.491,Vector3(4.35,.055,.214),"bronze")
+	for z in [-1.845,0.,1.845]:
+		for side in [-1,1]:g.downlight(Vector3(side*.662,3.821,z),.084)
+		g.light(Vector3(0,3.045,z),PEARL,.874,4.671)
+
 func _gallery_return(b):
 	var g=b.group(Vector3(0,0,-10.096),PI)
 	var leaf=g.group(Z*.083)
@@ -468,7 +509,11 @@ func _gallery_return(b):
 	var upper=g.group(Y*F+Z*.056)
 	D.surround(upper,5.368,3.121,.306,.154,.223,"bronze")
 	D.surround(upper,5.68,3.277,.462,.034,.219,"glow")
-	upper.letters(Y*3.766-Z*.136,"Gallery and training",.144,4.817)
+	upper.box(Y*3.79-Z*.052,Vector3(5.321,.774,.193),"ivory",0,false,.059)
+	upper.box(Y*3.428+Z*.061,Vector3(4.943,.017,.028),"brass")
+	upper.letters(Y*3.803+Z*.046,"Gallery and training",.163,4.49,"sign",0.,.212)
+	for i in [-1,1]:
+		upper.spot(Vector3(i*1.477,4.124,1.682),Vector3(i*1.391,3.79,.054),PEARL,.813,3.14,42.)
 	for s in [-1,1]:
 		var niche=g.group(X*5.827*s)
 		niche.box(Y*2.834,Vector3(4.282,5.659,.193),"ivory",0,false,.084)

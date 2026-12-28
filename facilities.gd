@@ -11,11 +11,16 @@ var packet=false
 var locker=false
 var latch=0.
 var marker=-1
+var marker_at={"oio":-1,"atlas":-1}
 var marker_time=.0
+var pumps
+var exhibits
 
 func attach(house):
 	name="Room equipment"
 	game=house
+	pumps=game.site.parts.lantern.get_meta("pumps")
+	exhibits=game.site.parts.oio.get_meta("exhibits")
 	for instrument in [security,projector]:
 		add_child(instrument)
 		instrument.attach(game)
@@ -23,15 +28,17 @@ func attach(house):
 func tick(dt):
 	security.tick(dt)
 	projector.tick(dt)
+	pumps.tick(dt,game.watch)
+	if game.site.parts.oio.visible:exhibits.tick(dt)
 	if latch!=(1. if locker else 0.):
 		latch=move_toward(latch,1. if locker else 0.,dt*1.65)
 		game.site.parts.checkroom.get_meta("locker_door").rotation.y=-1.47*smoothstep(.0,1.,latch)
-	if marker>=0 and game.where in ["oio","atlas"]:
+	if marker_at.get(game.where,-1)>=0:
 		var room=game.site.parts[game.where]
 		if room.has_meta("beacon"):
 			var pin=room.get_meta("beacon")
 			marker_time+=dt
-			var q=room.get_meta("targets")[marker]
+			var q=room.get_meta("targets")[marker_at[game.where]]
 			pin.position=pin.position.lerp(q,1.-exp(-8.*dt))
 			var pulse=1.05+.114*sin(marker_time*3.13)
 			pin.scale=Vector3(pulse,1,pulse)
@@ -43,6 +50,9 @@ func prompt(where,p):
 	var room=game.site.parts[where]
 	var q=room.to_local(p)
 	match where:
+		"lantern":
+			var offer=pumps.prompt(game.player.eye,game.watch)
+			if offer!="":return _give("pump",offer)
 		"commons":
 			var partition=room.get_meta("partition")
 			if q.distance_to(partition.switchpoint)<1.43:
@@ -80,6 +90,16 @@ func prompt(where,p):
 				if q.distance_to(point)<1.459:
 					return _give("advance","Change link" if where=="international" else "Next training topic")
 		"oio","atlas":
+			if where=="oio":
+				# The cabinet release is disguised on the public side.
+				# A visitor already in the study can always leave it.
+				if not game.watch:
+					for i in pumps.cabinets.size():
+						if pumps.cabinets[i].distance(p)<1.68:
+							station=i
+							return _give("return","Exit to The Lantern")
+				var offer=exhibits.prompt(game.player.eye)
+				if offer!="":return _give("exhibit",offer)
 			if room.has_meta("briefing") and q.distance_to(room.get_meta("briefing"))<2.14:
 				return _give("map","Highlight next city")
 	return ""
@@ -96,6 +116,9 @@ func use():
 	var room=game.site.parts[origin]
 	var msg=""
 	match control:
+		"pump":msg=pumps.pull(game.watch)
+		"return":pumps.cabinets[station].release(true)
+		"exhibit":exhibits.operate()
 		"security":
 			if not game.watch:msg="Watch card required"
 			else:game.ui.open("command")
@@ -112,14 +135,18 @@ func use():
 		"advance":msg=room.get_meta("comm_controller").advance()
 		"map":
 			var places=room.get_meta("cities")
-			marker=posmod(marker+1,places.size())
+			marker=posmod(marker_at[origin]+1,places.size())
+			marker_at[origin]=marker
+			if origin=="oio":exhibits.show_city(marker)
 			var point=room.get_meta("beacon")
 			if not point.visible:
 				point.position=room.get_meta("targets")[marker]
 				point.visible=true
 			var city=places[marker]
 			msg=city[0].capitalize()+"     /     %.2f° %s     %.2f° %s"%[absf(city[2]),"N" if city[2]>0 else "S",absf(city[1]),"E" if city[1]>0 else "W"]
-	if control in ["partition","locker"]:game.audio.play("open",.73,-9.)
+	if control=="pump":game.audio.play("open",1.46,-18.)
+	elif control=="exhibit":game.audio.play("open",.82,-15.)
+	elif control in ["partition","locker"]:game.audio.play("open",.73,-9.)
 	else:game.audio.play("click",1.,-7.)
 	if msg!="":game.ui.alert(msg,2.38)
 	game.cooldown=0.

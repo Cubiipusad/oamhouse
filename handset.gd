@@ -5,7 +5,7 @@ const PANELS={
 	"welcome":Vector2(609,727),"course":Vector2(609,709),
 	"visits":Vector2(628,648),
 	"seats":Vector2(682,790),"map":Vector2(1332,830),"phone":Vector2(608,670),"help":Vector2(670,752),
-	"rail":Vector2(562,620),"lift":Vector2(536,548),"tea":Vector2(620,724),
+	"rail":Vector2(594,676),"lift":Vector2(536,548),"tea":Vector2(620,724),
 	"catalogue":Vector2(757,698),"assembly":Vector2(740,687),"theatre":Vector2(492,788)
 }
 var phone
@@ -191,7 +191,7 @@ func _draw():
 		box(mx-144,my+88,288,2,LINE)
 		box(mx-144,my+88,288*loading_fraction,2,GOLD)
 		draw_text(mx,my+130,loading_title,17,SOFT,light_face,.5)
-		cap(mx,size.y-55,"Edition  03",SOFT,.5)
+		cap(mx,size.y-55,"Edition  04",SOFT,.5)
 		return
 	if page!="" or closing!="":
 		var current=page if page!="" else closing
@@ -258,7 +258,7 @@ func _draw():
 	if life>0 and notice!="":_notice(mx,52 if not aboard else (205 if train.driver else 161))
 	if hint!="" or not game.focused:
 		var prompt=hint if game.focused else "Click to resume"
-		if not train.driver or not game.focused:_prompt(mx,67 if aboard and train.phase in ["run","close"] and size.x>1210 else size.y-(101 if welcome_time>0 else 64),prompt)
+		if not train.driver or not game.focused:_prompt(mx,(size.y-170 if train.driver else size.y-(101 if welcome_time>0 else 64)),prompt)
 	if welcome_time<=0 and not train.driver and not aboard:
 		box(size.x-245,size.y-64,212,44,Color(.04,.063,.071,.75),5)
 		keycap(size.x-233,size.y-42,"M")
@@ -344,93 +344,3 @@ func _bearing(center):
 	var pts=PackedVector2Array([a,b+v*8,center-dir*4,b-v*8])
 	draw_colored_polygon(pts,shade)
 	draw_polyline(PackedVector2Array([pts[0],pts[1],pts[2],pts[3],a]),shade,1.2,true)
-
-
-func _train_display(train,mx):
-	var manual=train.driver
-	var travelling=train.phase in ["close","run"]
-	var dest=train.target if travelling or manual else train.station
-	var heading="First Goetheanum" if dest==4 else P.STATIONS[dest]
-	if not travelling and not manual:
-		box(mx-256,28,512,83,PANEL,7)
-		cap(mx-233,56,"Garden line",GLINT)
-		draw_text(mx-233,92,heading,25,WHITE,font)
-		keycap(mx-1,69,"R",34,true)
-		draw_text(mx+46,76,"Automatic ride",20,WHITE,font)
-		return
-
-	# Leave a direct sightline to the tunnel, destination board and desk.
-	var x=28.
-	var width=432
-	var start=train.departure if travelling else train.station
-	var remaining=absf(P.STOPS[dest]-train.car.position.x)
-	var total=maxf(1.,absf(P.STOPS[dest]-P.STOPS[start]))
-	var progress=clampf(1.-remaining/total,0.,1.)
-	box(x,26,width,111,PANEL,7)
-	var label="Ready"
-	if train.phase=="close":label="Closing doors"
-	elif travelling:
-		label="Docking" if train.assist else ("Brake" if train.braking else ("Power" if train.powering else ("Coast" if manual else "En route")))
-	cap(x+21,55,"Manual" if manual else "Automatic",GLINT)
-	draw_text(x+21,90,heading,24,WHITE,font)
-	draw_text(x+width-112,56,"%d m"%ceili(remaining),16,STONE,number,1.)
-	draw_text(x+width-112,89,label,18,GLINT if train.braking else IVY,font,1.)
-	line(x+width-91,44,x+width-91,93,Color(1,1,1,.24))
-	draw_text(x+width-46,73,"%02d"%roundi(train.speed*3.6),33,WHITE,number,.5)
-	draw_text(x+width-46,93,"km/h",15,STONE,font,.5)
-	var left=x+23.
-	var right=x+width-23.
-	var position_x=lerpf(left,right,progress)
-	line(left,114,right,114,SLATE,3.)
-	if progress>0:line(left,114,position_x,114,IVY,3.)
-	for j in range(mini(start,dest),maxi(start,dest)+1):
-		var ratio=absf(P.STOPS[j]-P.STOPS[start])/total
-		dot(lerpf(left,right,ratio),114,3.36,WHITE)
-	dot(position_x,114,5.3,IVY)
-	if not manual:
-		box(size.x-199,26,171,53,PANEL,6)
-		keycap(size.x-184,53,"R")
-		draw_text(size.x-142,59,"Change stop",17,WHITE,font)
-		return
-	var edge_x=size.x-519.
-	var accent=GLINT if train.will_pass() else IVY
-	var is_end=train.dock_locked()
-	var mode_label="Pass" if train.will_pass() else "Dock"
-	var station=P.STATIONS[train.next]
-	if train.next==4:station="First Goetheanum"
-	var distance=ceili(absf(P.STOPS[train.next]-train.car.position.x))
-	box(edge_x,26,491,149,PANEL,7)
-	keycap(edge_x+18,53,"X",31,not is_end)
-	draw_text(edge_x+59,59,mode_label+"   ·   "+station,20,accent,font)
-	draw_text(edge_x+472,59,("Terminus" if is_end else str(distance)+" m"),16,STONE,number,1.)
-	line(edge_x+19,76,edge_x+471,76,SLATE)
-	var center=edge_x+245
-	var y=103
-	var hot=train.assist or train.demand<-.02
-	var tint=GLINT if hot else IVY
-	var value=train.traction if train.assist else train.demand
-	keycap(edge_x+18,y,"S",31,train.braking)
-	draw_text(edge_x+59,y+6,"Brake",17,WHITE,font)
-	keycap(edge_x+441,y,"W",31,train.powering)
-	draw_text(edge_x+430,y+6,"Power",17,WHITE,font,1.)
-	for j in range(-5,6):
-		var w=4 if j==0 else 16
-		var selected=(j>0 and j<=roundi(value*5.)) or (j<0 and j>=roundi(value*5.))
-		box(center+j*22.-w*.5,y-5.,w,10.,tint if selected else (WHITE if j==0 else SLATE),1.5)
-	dot(center+train.traction*110.,y,4.,WHITE)
-	var action=train.pad_command if train.pad_command!="" else train.aim_at_desk(game.player)
-	var hints={
-		"power":"Set full power. Space returns to coast.",
-		"coast":"Return the handle to neutral.",
-		"brake":"Set full brake.",
-		"automatic":"Hand over to automatic drive." if travelling else "Select an automatic journey.",
-		"service":"Choose a stop for automatic drive.",
-		"dock":"Automatic stop at the end of the line." if is_end else ("Dock at the next reachable stop." if train.passing else "Run through intermediate stops."),
-		"handle":"Drag the lever. Release to hold its position."
-	}
-	var note="Scroll for fine control      Space   Coast      E   Leave"
-	if travelling:note="Space   Coast       E   Automatic       R   Stops"
-	if train.braking and train.speed<.12:note="Brake held. Press W to move or E for automatic drive."
-	if train.assist:note="Docking brake engaged"
-	draw_text(center,152,hints.get(action,note),16,IVY if action!="" else STONE,font,.5)
-	if game.focused and action!="":circle(mx,size.y*.5,8.8,IVY,1.6)

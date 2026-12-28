@@ -5,6 +5,7 @@ extends RefCounted
 const EARTH = "res://art/suites_earth.png"
 const ATLAS_SHADER = "res://art/suites_atlas.gdshader"
 const SIGNAL_SHADER = "res://art/suites_signal.gdshader"
+const Mill = preload("res://rooms/millwork.gd")
 const SIDES = [-1, 1]
 const HALF = PI * 0.5
 const WARM = Color(1.0, 0.953, 0.916)
@@ -401,31 +402,97 @@ func _club(b, pos, yaw = 0.0, leather = "leather"):
 	c.box(v(0, 0.344, -0.395), v(0.774, 0.074, 0.039), "veneer", 0, false, 0.018)
 
 
-func _executive_desk(b, pos):
-	var c = b.group(pos)
-	c.shade(v(0, 0.015, 0), 4.75, 1.63)
-	c.box(v(0, 0.419, 0.31), v(3.56, 0.512, 0.23), "bronze", 0, true)
-	c.box(v(0, 0.421, 0.431), v(3.12, 0.496, 0.025), "ivory")
-	for j in 14:
-		c.box(v(0, 0.194 + 0.035 * j, 0.461), v(3.089, 0.011, 0.049), "chrome")
-	c.box(v(0, 0.445, 0.491), v(0.027, 0.488, 0.021), "brass")
-	for s in SIDES:
-		c.box(v(s * 1.881, 0.388, 0), v(0.52, 0.735, 1.051), "chrome", 0, true, 0.054)
-		c.box(v(s * 1.881, 0.386, 0.53), v(0.416, 0.667, 0.017), "veneer")
-		c.box(v(s * 1.881, 0.392, -0.53), v(0.42, 0.638, 0.025), "walnut")
-		for j in 3:
-			c.box(v(s * 1.881, 0.189 + 0.207 * j, -0.551), v(0.193, 0.016, 0.021), "brass")
-	c.box(v(0, 0.727, 0), v(4.28, 0.049, 1.096), "veneer")
-	c.box(v(0, 0.782, 0), v(4.36, 0.078, 1.111), "ivory", 0, true, 0.033)
-	c.monitor(v(-0.821, 0.821, 0.19), PI + 0.27, 2)
-	c.lamp(v(1.6, 0.821, 0.18))
-	_paper(c, v(0.068, 0.821, -0.239), PI + 0.066)
-	_cup(c, v(0.571, 0.823, -0.174))
-	_folio(c, v(-1.749, 0.821, -0.027))
-	_club(c, v(0, 0, -1.038), 0.0, "ivory")
-	for s in SIDES:
-		_club(c, v(s * 1.095, 0, 1.473), PI + s * 0.304, "ivory")
+func _portable(b, pos, yaw=0., style=1):
+	# All desk displays, including the smaller lid, use the same terminal
+	# registration and retain a true screen plane for picking.
+	var g=b.group(pos,yaw)
+	Mill.slab(g,v(0,.008,0),v(.347,.016,.232),.014,"chrome")
+	Mill.slab(g,v(0,.017,-.032),v(.317,.004,.118),.009,"sign")
+	for j in 5:
+		for i in 14:
+			if j==4 and i in [5,6,7,8,9]:continue
+			g.box(v((i-6.5)*.022+.055*int(j==4 and i==4),.02,-.075+j*.022),v(.129 if j==4 and i==4 else .019,.003,.019),"ink")
+	Mill.slab(g,v(0,.0168,.069),v(.123,.002,.067),.006,"bronze")
+	Mill.slab(g,v(0,.0179,.069),v(.12,.001,.064),.005,"#d4d1cb")
+	var lid=g.group(v(0,.013,-.108))
+	lid.rotation.x=-.227
+	lid.xf=g.xf*lid.transform
+	lid.box(v(0,.106,0),v(.347,.217,.01),"chrome",0,false,.004)
+	lid.box(v(0,.107,.0057),v(.343,.209,.003),"ink")
+	lid.picture(v(0,.11,.008),.322,.181,"res://art/lcd_%d.png"%posmod(style,4),0,true)
+	lid.root.terminals.append([lid.xf.translated_local(v(0,.11,.008)),style,"desk",Vector2(.322,.181)])
 
+func _executive_desk(b, pos):
+	# The writing edge, bronze reveal and side pedestals all follow the
+	# plan of the ceiling oval. Clear the centre for the two visitors.
+	var c=b.group(pos)
+	var pearl=c.mat("ivory").duplicate()
+	pearl.roughness=.265
+	pearl.clearcoat_enabled=true
+	pearl.clearcoat=.42
+	var satin=c.mat("brass").duplicate()
+	satin.albedo_color=Color("d4c1a1")
+	satin.roughness=.31
+	var opal=c.mat("ivory").duplicate()
+	opal.albedo_color=Color("ccc3af")
+	opal.emission_enabled=true
+	opal.emission=Color("ffe5b9")
+	opal.emission_energy_multiplier=.172
+	c.shade(v(0,.022,-.015),5.03,1.945)
+	# A shallow bowed screen of ribbed opal on a floating metal rail.
+	var at=v(0,0,-5.061)
+	for strip in [[.424,5.536,5.675,.462,opal],[.192,5.521,5.682,.049,satin],
+			[.169,5.549,5.671,.013,HONEY],[.638,5.534,5.678,.062,"chrome"],
+			[.594,5.565,5.688,.012,"!fff1d2"]]:
+		c.arc(at+v(0,strip[0],0),strip[1],strip[2],strip[3],-.258,.258,strip[4])
+	for j in 8:
+		c.arc(at+v(0,.249+.042*j,0),5.669,5.692,.013,-.249,.249,pearl)
+	c.collider(v(0,.422,.463),v(2.646,.506,.18))
+	for s in SIDES:
+		var end=c.group(v(1.615*s,0,-.081),s*.262)
+		end.shade(v(0,.023,0),1.286,1.448)
+		for profile in [[.062,.885,.964,.081,.221,"bronze"],
+				[.103,.891,.973,.015,.22,HONEY],
+				[.135,.971,1.056,.048,.273,satin],
+				[.397,.97,1.056,.488,.273,pearl],
+				[.632,1.,1.088,.024,.274,satin],
+				[.659,.941,1.023,.041,.26,"bronze"]]:
+			Mill.slab(end,v(0,profile[0],0),v(profile[1],profile[3],profile[2]),profile[4],profile[5])
+		end.collider(v(0,.378,0),v(.911,.702,.994))
+		for j in 3:
+			var h=.241+j*.155
+			end.box(v(0,h,-.529),v(.497,.148,.024),"#dad3c6",0,false,.011)
+			end.box(v(0,h+.026,-.55),v(.186,.014,.019),satin,0,false,.006)
+		end.box(v(s*.137,.393,.527),v(.019,.46,.011),satin)
+	# A slim bronze shadow line separates the flush inset from its rolled
+	# porcelain edge. Three nested laminations leave no coincident faces.
+	for strip in [[.687,4.412,1.093,.027,.381,"bronze"],[.709,4.467,1.17,.019,.417,"!ffe8bb"],
+			[.754,4.61,1.29,.072,.483,pearl],[.79,4.59,1.266,.015,.471,satin],
+			[.809,4.555,1.229,.024,.457,pearl]]:
+		Mill.slab(c,v(0,strip[0],.127),v(strip[1],strip[3],strip[2]),strip[4],strip[5],.405,.014)
+	for i in range(-2,3):
+		var x=i*.866
+		c.collider(v(x,.762,.118-.076*x*x),v(.887,.122,1.117),v(0,.151*x,0))
+	Mill.slab(c,v(0,.824,-.036),v(1.228,.006,.705),.152,satin)
+	Mill.slab(c,v(0,.828,-.036),v(1.209,.004,.687),.144,"#71695d")
+	_paper(c,v(.057,.831,-.119),PI+.066,"#968976")
+	_cup(c,v(.482,.831,-.145))
+	c.monitor(v(-.911,.822,.203),PI+.375,2)
+	c.box(v(-.896,1.112,.234),v(.41,.018,.009),satin,.375,false,.002)
+	_folio(c,v(-1.746,.822,-.152),1)
+	# A projecting task light leaves the line of sight open across the desk.
+	var lamp=c.group(v(1.704,.821,-.158),.624)
+	lamp.cyl(v(0,.017,0),.129,.032,satin,false,36,.119)
+	lamp.cyl(v(0,.037,0),.082,.016,pearl)
+	lamp.beam(v(0,.039,0),v(0,.397,0),.014,satin)
+	lamp.beam(v(0,.397,0),v(-.356,.56,0),.013,satin)
+	lamp.ball(v(0,.396,0),v(.06,.06,.06),"chrome")
+	Mill.slab(lamp,v(-.508,.559,0),v(.441,.033,.093),.045,satin)
+	Mill.slab(lamp,v(-.508,.538,0),v(.409,.009,.072),.035,"glow")
+	c.spot(v(1.327,1.352,.137),v(1.258,.819,.132),WARM,.242,1.37,49.)
+	_club(c,v(0,0,-1.038),0.,"ivory")
+	for s in SIDES:
+		_club(c,v(s*1.103,0,1.523),PI+s*.323,"ivory")
 
 func _armillary(b, pos, r):
 	# A tilted celestial sphere with its own foot, equator and meridian.
@@ -461,7 +528,7 @@ func _apse(b):
 	for row in [[2.295, 4.589, 0.0, 0.236, "stone"],
 			[0.092, 0.179, -0.061, 0.055, "bronze"],
 			[0.204, 0.031, -0.088, 0.093, "brass"],
-			[3.792, 0.224, -0.149, 0.236, "veneer"],
+			[3.792, 0.224, -0.149, 0.236, "stone"],
 			[3.924, 0.057, -0.172, 0.183, "chrome"],
 			[3.987, 0.069, -0.092, 0.157, HONEY],
 			[4.306, 0.583, -0.401, 0.241, "plaster"]]:
@@ -519,17 +586,17 @@ func _apse(b):
 					tray.box(v(0, y + 0.024, 0.109), v(0.297, 0.036, 0.197), "ivory", -p * 0.038)
 		# A continuous, narrow book and correspondence ledge.
 		curve.arc(v(0, 0.454, 0), radius - 0.592, radius, 0.807, t1, t2, "ivory", true)
-		curve.arc(v(0, 0.872, 0), radius - 0.625, radius, 0.061, t1, t2, "veneer")
+		curve.arc(v(0, 0.872, 0), radius - 0.625, radius, 0.061, t1, t2, "ivory")
 		curve.arc(v(0, 0.909, 0), radius - 0.644, radius, 0.029, t1, t2, "brass")
 		b.light(v(s * 4.082, 3.411, -9.231), AMBER, 0.861, 3.851)
 		_double_spot(b, s * 1.271, -9.361, 4.545, v(s * 0.767, 2.348, rear + 0.224), 1.726)
-		b.box(v(s * 2.325, 2.162, rear + 0.076), v(0.181, 3.021, 0.131), "veneer")
+		b.box(v(s * 2.325, 2.162, rear + 0.076), v(0.181, 3.021, 0.131), "bronze")
 		b.box(v(s * 2.218, 2.162, rear + 0.132), v(0.032, 3.043, 0.035), "brass")
 		b.box(v(s * 2.135, 2.162, rear + 0.112), v(0.032, 3.043, 0.041), HONEY)
 	# One OAM relief on a single uninterrupted stone face.
 	b.box(v(0, 2.078, rear + 0.13), v(4.221, 3.151, 0.181), "plaster", 0, false, 0.066)
 	b.logo(v(0, 2.277, rear + 0.209), 1.541)
-	_cred(b, v(0, 0, rear + 0.617), 5.731, 0, "ivory", "veneer")
+	_cred(b, v(0, 0, rear + 0.617), 5.731, 0, "ivory", "ivory")
 	_armillary(b, v(2.102, 0.863, rear + 0.625), 0.353)
 	_folio(b, v(-1.23, 0.863, rear + 0.598), 1)
 	_lamp(b, v(-2.172, 0.862, rear + 0.587), 0.79)
@@ -590,22 +657,8 @@ func _office(b):
 	_apse(b)
 	_rug(b, 0, -5.792, 9.721, 8.067, "carpet", "brass")
 	_executive_desk(b, v(0, 0, -6.683))
-	# The oval canopy stretches across the width of the main desk. Its three
-	# layered cornices lead to a smaller suspended double-sided pendant.
-	var oval = b.group(v(0, 4.573, -5.819))
-	oval.scale = v(1.197, 1, 0.902)
-	oval.xf = b.xf * oval.transform
-	oval.cyl(v(0, -0.164, 0), 3.929, 0.304, "stone", false, 104, 3.653)
-	oval.arc(v(0, -0.233, 0), 3.892, 4.021, 0.176, 0, TAU, "veneer")
-	oval.arc(v(0, -0.301, 0), 3.819, 4.027, 0.046, 0, TAU, "chrome")
-	oval.arc(v(0, -0.289, 0), 3.623, 3.799, 0.078, 0, TAU, HONEY)
-	oval.cyl(v(0, -0.322, 0), 3.489, 0.208, "plaster", false, 108, 3.583)
-	oval.ring(v(0, -0.426, 0), 3.226, 0.019, "brass")
-	_halo(oval, v(0, -0.432, 0), 1.996, 0.722, "chrome")
-	oval.ring(v(0, -1.136, 0), 1.891, 0.023, "brass")
+	preload("res://rooms/office_skylight.gd").fit(b)
 	for s in SIDES:
-		for t in SIDES:
-			oval.downlight(v(2.353 * s, -0.431, 1.596 * t), 0.086)
 		b.spot(v(1.436 * s, 3.956, -6.387), v(1.112 * s, 0.818, -6.671), AMBER, 1.134, 4.4, 31.0)
 	b.light(v(0, 2.869, -5.913), AMBER, 1.536, 6.162)
 	# West reference library and east huddle alcove curve off the desk.

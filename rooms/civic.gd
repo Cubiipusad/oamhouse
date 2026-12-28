@@ -21,7 +21,7 @@ func _visits(b):
 		for z in [north,south]:
 			_wall(b,s*(half+aisle)*.5,z,half-aisle,0.,"stone")
 			_pier(b,s*aisle,z)
-		var wing=_bay(b,v(aisle*s,0,m),-s*HALF,south-north,"Booth A" if s<0 else "Booth B",2,1.456,true,2.897)
+		var wing=_bay(b,v(aisle*s,0,m),-s*HALF,south-north,"Meeting A" if s<0 else "Meeting B",2,1.456,true,2.897)
 		for k in SIDES:
 			var panel=wing.group(v(k*2.158,0,0))
 			panel.box(v(0,1.416,.011),v(1.052,1.245,.035),CLOUD)
@@ -29,7 +29,7 @@ func _visits(b):
 				panel.box(v(0,y,.01),v(1.052,.023,.046),"brass" if y<2. else CLOUD)
 		var booth=b.group(v(s*2.525,0,m))
 		_visit_booth(booth,s)
-		# Short pedestals stop before the doors and never cross the aisle.
+		# The chair bays remain behind the pocket doors.
 		_cove(booth,0,0,2.527,5.321,.137,.223,"plaster",b.h)
 	for z in [north,south]:
 		var span=1.821
@@ -87,23 +87,37 @@ func _visits_front(b,back):
 
 
 func _visit_booth(b,s):
-	# A lit full-width desk at the quiet end of a booth. A full-height lockable
-	# wardrobe and luggage bench sit opposite, leaving the side approach clear.
+	# Two people meet across the table. It is offset to the outside wall to
+	# keep a full standing space from the slider to both seats and the locker.
 	_rug(b,0,0,2.419,5.161)
-	var q=b.group(v(0,0,2.658),PI)
-	q.desk(v(0,0,.517),2.244,.861,0.,"ivory")
-	q.monitor(v(.176,.762,.294),0.,1 if s>0 else 0)
-	_paper(q,v(-.425,.762,.736),-.082,LAKE)
-	_cup(q,v(.812,.762,.658))
-	q.chair(v(.143,0,1.512),PI,"ivory")
-	_lining(q,0,0,2.253,.794,1.772,CLOUD)
-	q.box(v(0,2.32,.252),v(2.237,.077,.392),"ivory",0,false,.019)
-	q.box(v(0,2.283,.373),v(2.161,.026,.053),"glow")
-	q.box(v(0,2.371,.411),v(2.213,.018,.045),"brass")
-	_folio(q,v(-.651,2.366,.261),1)
-	q.light(v(.0,1.97,.784),MILK,.519,2.899)
-	var side=b.group(v(s*1.34,0,-.64),-s*HALF)
-	side.art(v(0,1.986,.031),1.749,1.017,0.,2 if s<0 else 3)
+	var table=b.group(v(.747*s,0,0))
+	table.shade(v(0,.019,0),1.037,1.468)
+	Mill.slab(table,v(0,.052,0),v(.592,.077,.977),.29,"chrome")
+	Mill.slab(table,v(0,.378,0),v(.39,.611,.671),.19,"stone")
+	Mill.slab(table,v(0,.69,0),v(.874,.041,1.334),.36,"bronze")
+	Mill.slab(table,v(0,.714,0),v(.944,.021,1.471),.401,"brass")
+	Mill.slab(table,v(0,.754,0),v(.956,.06,1.482),.405,"ivory",0.,.017)
+	table.collider(v(0,.42,0),v(.79,.731,1.372))
+	_portable(table,v(.054*s,.784,-.244),PI-.302*s,1 if s>0 else 0)
+	_paper(table,v(-s*.072,.784,.407),.139*s,LAKE)
+	_cup(table,v(.306*s,.785,.151))
+	for t in SIDES:
+		b.chair(v(.493*s,0,1.136*t),(.174*s if t<0 else PI-.174*s),"ivory")
+	var back=b.group(v(0,0,2.636),PI)
+	_cred(back,v(0,0,.318),2.185,0.,"ivory","ivory")
+	_folio(back,v(-.579,.861,.236),1)
+	back.lamp(v(.766,.86,.266))
+	back.art(v(0,2.043,.026),1.84,1.102,0.,2 if s<0 else 3)
+	wash(back,0,1.96,.135,4.522)
+	var side=b.group(v(s*1.261,0,0),-s*HALF)
+	_lining(side,0,0,2.535,.814,2.989,"ivory")
+	_screen(side,v(0,1.791,.059),1.68,.945,2)
+	for d in SIDES:
+		side.box(v(1.164*d,1.92,.037),v(.021,2.071,.015),"brass")
+	side.box(v(0,2.958,.077),v(2.537,.084,.232),"ivory",0,false,.024)
+	side.box(v(0,2.913,.155),v(2.412,.013,.045),"glow")
+	side.light(v(0,2.266,.732),MILK,.683,2.892)
+	scallop(b,0,0,.708,4.398,.794)
 	var g=b.group(v(0,0,-2.641))
 	_cred(g,v(-s*.465,0,.361),1.326,0.,"ivory")
 	_folio(g,v(-s*.482,.862,.436),3)

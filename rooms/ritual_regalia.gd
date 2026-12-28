@@ -1,6 +1,5 @@
 extends "res://rooms/ritual_form.gd"
-## W07 • Inner retreat. The display dress is hanging fabric with
-## real folds and metal fittings. No figures are hidden inside the garments.
+## W07 • Inner retreat and five cases of ceremonial metalwork.
 const CRYSTAL=preload("res://rooms/ritual_crystal.gdshader")
 var glass:ShaderMaterial
 var midnight:StandardMaterial3D
@@ -98,101 +97,109 @@ func _collection(b):
 		bay.box(Vector3(0,.826,.607),Vector3(1.119,.271,.591),slate,0,false,.013)
 		bay.box(Vector3(0,.958,.607),Vector3(1.132,.019,.612),gilt)
 		if i==2:
-			_cloak(bay.group(Vector3(0,.995,.735)),midnight,gilt)
+			_seal(bay.group(Vector3(0,.983,.655)))
 		elif i%2==0:
 			_honours(bay.group(Vector3(0,.98,.65)),i==0)
 		else:
 			_chain(bay.group(Vector3(0,.979,.655)),i==1)
-		bay.letters(Vector3(0,.819,.913),["STAVES","COLLAR","MANTLE","INSIGNIA","MEDALS"][i],.042,.773,satin,0.,.22)
+		bay.letters(Vector3(0,.819,.913),["STAVES","COLLAR","HOUSE SEAL","INSIGNIA","MEDALS"][i],.042,.773,satin,0.,.22)
 	for j in 6:
 		var x:=(j-2.5)*2.514
 		g.box(Vector3(x,1.942,.653),Vector3(.076,2.561,.921),satin)
 		g.box(Vector3(x,1.941,1.122),Vector3(.037,2.56,.017),edge_light)
 		g.box(Vector3(x,1.94,.458),Vector3(.073,2.547,.032),hearth)
 
+func _badge(g,p:Vector3,r:float,finish,centre):
+	# Turned rim, enamel field, chased studs and the house mark in relief.
+	g.ellipsoid(p,Vector3(2.*r,2.*r,r*.481),finish,Vector3.ZERO)
+	g.ring(p+Vector3.BACK*r*.132,r*.937,r*.069,finish,Vector3(HALF,0,0))
+	g.ellipsoid(p+Vector3.BACK*r*.171,Vector3(r*1.59,r*1.59,r*.289),centre,Vector3.ZERO)
+	g.ring(p+Vector3.BACK*r*.232,r*.718,r*.029,finish,Vector3(HALF,0,0))
+	for j in 12:
+		var a:=j*TAU/12.
+		g.ball(p+Vector3(sin(a)*.845,cos(a)*.845,.178)*r,Vector3(.064,.064,.053)*r,finish)
+	g.logo(p+Vector3.BACK*r*.301,r*1.055)
+
 func _honours(g,staff:bool):
-	# Open display mounts on either side of the one folded mantle.
 	if staff:
 		for side:float in [-1.,1.]:
-			var q=g.group(Vector3(side*.242,0,0))
+			var q=g.group(Vector3(side*.254,0,0))
 			var metal=gilt if side<0. else nickel
-			q.cyl(Vector3(0,.059,0),.156,.114,metal,false,30,.121)
-			q.cyl(Vector3(0,.119,0),.097,.054,bronze_dark)
-			q.cyl(Vector3(0,.738,0),.029,1.239,metal,false,16,.038)
-			for i in 13:q.cyl(Vector3(0,.294+.021*i,0),.039,.018,midnight,false,18)
-			q.cyl(Vector3(0,1.39,0),.044,.143,metal,false,10,.107)
-			q.ring(Vector3(0,1.554,0),.144,.022,metal,Vector3(HALF,0,0))
-			q.ellipsoid(Vector3(0,1.554,0),Vector3(.24,.24,.043),marine,Vector3.ZERO)
-			q.logo(Vector3(0,1.554,.016),.148)
-	else:
-		g.cyl(Vector3(0,.052,0),.204,.093,nickel)
-		g.beam(Vector3(0,.03,-.097),Vector3(0,1.523,-.097),.024,bronze_dark)
-		g.beam(Vector3(-.394,1.514,-.091),Vector3(.394,1.514,-.091),.033,gilt)
-		for i in 3:
-			var x:=(i-1)*.266
-			var k:=.769 if i==1 else .551
-			g.box(Vector3(x,1.516-k*.5,-.034),Vector3(.159,k,.033),lapis if i!=1 else midnight)
+			var other=nickel if side<0. else gilt
+			q.cyl(Vector3(0,.048,0),.162,.091,metal,false,38,.13)
+			q.cyl(Vector3(0,.115,0),.126,.061,bronze_dark,false,38,.08)
+			q.cyl(Vector3(0,.772,0),.03,1.274,metal,false,24,.039)
+			for i in 14:q.cyl(Vector3(0,.587+.023*i,0),.044,.019,midnight,false,24)
+			for y:float in [.203,.556,.914,1.265,1.36]:
+				q.cyl(Vector3(0,y,0),.049,.041,metal,false,26)
+				q.ring(Vector3(0,y-.026,0),.045,.008,other)
+			q.cyl(Vector3(0,1.417,0),.048,.128,metal,false,12,.099)
+			q.cyl(Vector3(0,1.488,0),.106,.038,other,false,24,.079)
 			for s:float in [-1.,1.]:
-				g.box(Vector3(x+s*.056,1.517-k*.5,-.014),Vector3(.012,k,.009),gilt)
-			g.box(Vector3(x,1.501-k,-.036),Vector3(.173,.037,.058),gilt,0,false,.012)
-			g.ring(Vector3(x,1.351-k,0),.094,.014,gilt,Vector3(HALF,0,0))
-			g.ellipsoid(Vector3(x,1.351-k,0),Vector3(.193,.193,.058),nickel,Vector3.ZERO)
-			g.logo(Vector3(x,1.351-k,.035),.107)
+				var last=Vector3(0,1.441,0)
+				for j in 14:
+					var a:=PI*(j+1)/14.
+					var pt=Vector3(s*.202*sin(a),1.679-.239*cos(a),0)
+					q.beam(last,pt,.011,metal)
+					last=pt
+			_badge(q,Vector3(0,1.679,0),.163,metal,marine if side<0. else midnight)
+			q.ball(Vector3(0,1.944,0),Vector3(.066,.091,.066),other)
+	else:
+		g.cyl(Vector3(0,.052,0),.226,.093,nickel)
+		g.beam(Vector3(0,.03,-.127),Vector3(0,1.498,-.127),.024,bronze_dark)
+		g.beam(Vector3(-.449,1.498,-.114),Vector3(.449,1.498,-.114),.027,gilt)
+		for s:float in [-1.,1.]:g.ball(Vector3(s*.451,1.498,-.114),Vector3.ONE*.077,gilt)
+		for i in 3:
+			var x:=(i-1)*.304
+			var k:=.762 if i==1 else .516
+			var metal=[nickel,gilt,rose][i]
+			g.box(Vector3(x,1.506-k*.5,-.078),Vector3(.177,k,.034),[lapis,oxblood,midnight][i])
+			for s:float in [-1.,1.]:
+				for line in [.044,.069]:
+					g.box(Vector3(x+s*line,1.504-k*.5,-.057),Vector3(.011,k,.008),metal)
+			for y:float in [1.489,1.501-k]:
+				g.box(Vector3(x,y,-.071),Vector3(.195,.031,.054),metal,0,false,.012)
+			g.ring(Vector3(x,1.453-k,-.074),.043,.009,metal,Vector3(HALF,0,0))
+			_badge(g,Vector3(x,1.308-k,-.069),.137 if i==1 else .117,metal,marine if i==1 else bronze_dark)
 
-func _cloak_point(v:float,t:float,phase:float)->Vector3:
-	var shoulder:=smoothstep(.0,.139,v)
-	var radius:=.124+.171*shoulder+.154*pow(v,1.386)
-	var fold:=sin(9.*t+.24*phase+v*.714)+.241*sin(16.*t-v*.743)
-	var x:=radius*sin(t)+.018*fold*sin(t)
-	var y:=1.821-1.704*v-.022*fold*v*v
-	var z:=cos(t)*(.082+.039*shoulder+.092*v)+.029*fold*cos(t)
-	return Vector3(x,y,z)
-
-func _cloak(g,cloth,metal):
-	var count:=76
-	var prev=PackedVector3Array()
-	for i in 30:
-		var t:=i/29.
-		var row=PackedVector3Array()
-		for j in count+1:
-			var az:=.041+(.5*t*t)+(TAU-.082-t*t)*j/count
-			row.append(_cloak_point(t,az,.0))
-		if not prev.is_empty():
-			_skin(g,prev,row,metal if i==28 or i==4 else cloth,1.0)
-			_skin(g,prev,row,cloth,-1.0)
-			for k in [0,-1]:
-				g.beam(prev[k],row[k],.011,metal)
-		prev=row
-	g.beam(Vector3(0,1.81,0),Vector3(0,2.173,0),.012,satin)
-	g.cyl(Vector3(0,1.79,0),.13,.063,cloth,false,32,.118)
-	g.cyl(Vector3(0,1.814,0),.129,.024,metal,false,32)
+func _seal(g):
+	# A free-standing seal takes the former garment bay. The face is held
+	# by a bronze fork, clear of the rear flutes and the front glazing.
+	g.cyl(Vector3(0,.079,0),.277,.158,bronze_dark,false,48,.218)
+	g.ring(Vector3(0,.145,0),.226,.017,gilt)
+	g.cyl(Vector3(0,.328,0),.077,.36,satin,false,32,.058)
 	for s:float in [-1.,1.]:
-		g.beam(Vector3(0,1.81,0),Vector3(s*.236,1.658,0),.014,metal)
-		for k in 8:
-			var a:=k/7.
-			var local:=Vector3(s*a*.168,1.365+a*.263,.198-.042*a)
-			g.ball(local,Vector3(.029,.033,.016),metal)
-	g.ellipsoid(Vector3(0,1.327,.198),Vector3(.119,.142,.036),metal,Vector3.ZERO)
-	g.ellipsoid(Vector3(0,1.328,.216),Vector3(.087,.106,.019),marine,Vector3.ZERO)
-	g.logo(Vector3(0,1.327,.226),.063)
+		var elbow=Vector3(s*.418,.634,-.013)
+		g.beam(Vector3(0,.42,0),elbow,.031,gilt)
+		g.beam(elbow,Vector3(s*.563,1.132,-.013),.03,gilt)
+		g.beam(Vector3(s*.566,1.143,-.013),Vector3(s*.389,1.143,-.013),.042,nickel)
+	g.ring(Vector3(0,1.143,0),.541,.022,gilt,Vector3(HALF,0,0))
+	_badge(g,Vector3(0,1.143,0),.463,satin,marine)
 
 func _chain(g,formal:bool):
-	g.cyl(Vector3(0,.061,0),.29,.122,satin,false,36,.24)
-	g.cyl(Vector3(0,.241,0),.052,.298,bronze_dark,false,20)
-	_formed(g,Vector3(0,.322,0),Vector2(.671,.896),1.113,.21,.014,.083,midnight,.297,38)
+	g.cyl(Vector3(0,.065,0),.319,.129,satin,false,40,.237)
+	g.cyl(Vector3(0,.222,0),.056,.257,bronze_dark,false,20)
+	_formed(g,Vector3(0,.329,0),Vector2(.524,.947),1.195,.187,.021,.114,midnight,.399,36)
 	for s:float in [-1.,1.]:
-		for i in 13:
-			var t:=i/12.
-			var p:=Vector3(s*(.027+.286*sqrt(t)),.751+.491*t,.089-.031*t)
+		var prev=Vector3(0,.814,.069)
+		for i in 11:
+			var t:=(i+1)/11.
+			var p:=Vector3(s*(.36*sin(t*1.39)),.814+.587*pow(t,1.317),.068-.063*t)
+			var angle:=-atan2(p.x-prev.x,p.y-prev.y)
 			if formal:
-				g.ellipsoid(p,Vector3(.042,.068,.031),gilt,Vector3(0,0,-s*(1.-t)*.592))
-				g.ellipsoid(p+Vector3.BACK*.014,Vector3(.025,.045,.015),marine if i%3 else nickel,Vector3(0,0,-s*(1.-t)*.592))
+				g.beam(prev,p,.013,gilt)
+				g.ellipsoid(p,Vector3(.051,.071,.032),gilt,Vector3(0,0,angle))
+				g.ellipsoid(p+Vector3.BACK*.016,Vector3(.031,.046,.016),marine if i%3 else nickel,Vector3(0,0,angle))
+				g.ring(prev.lerp(p,.482),.026,.006,satin,Vector3(HALF,0,0))
 			else:
-				g.block(Vector3(s*.152,.997,.083),Vector3(.083,.591,.023),lapis,Vector3(0,0,-s*.479))
-				break
-	g.ellipsoid(Vector3(0,.695,.126),Vector3(.192,.23,.04),gilt,Vector3.ZERO)
-	g.ellipsoid(Vector3(0,.695,.148),Vector3(.163,.201,.017),marine,Vector3.ZERO)
-	g.logo(Vector3(0,.695,.159),.116)
+				var dir=Vector3(cos(angle),sin(angle),0)
+				g.block(prev.lerp(p,.5),Vector3(.117,p.distance_to(prev)+.011,.026),lapis,Vector3(0,0,angle))
+				for k:float in [-1.,1.]:
+					var offset=dir*(.043*k)+Vector3.BACK*.015
+					g.beam(prev+offset,p+offset,.006,satin)
+			prev=p
+	g.ring(Vector3(0,.799,.081),.054,.012,gilt,Vector3(HALF,0,0))
+	_badge(g,Vector3(0,.65,.093),.143 if formal else .124,gilt if formal else nickel,marine if formal else oxblood)
 
 func _salon(b):
 	var g=b.group(Vector3(-.26,0,3.623))

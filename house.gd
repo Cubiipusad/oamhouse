@@ -27,6 +27,7 @@ var subject
 var action=""
 var first_tick=true
 var pending_jump=false
+var recovery=preload("res://recovery.gd").new()
 var cooldown=0.0
 var lights_tick=0.0
 var old_position=Vector3(0,0,25)
@@ -42,7 +43,7 @@ var show_device=false
 var automated=false
 
 func _ready():
-	get_window().title="OAM House    /    Edition 03"
+	get_window().title="OAM House    /    Edition 04"
 	automated=DisplayServer.get_name()=="headless" or get_tree().root.get_meta("review",false)
 	set_meta("temperature",21.0)
 	var plane=CanvasLayer.new()
@@ -86,7 +87,7 @@ func _ready():
 	ui.ready_to_visit=true
 	loaded=true
 	building_ready.emit()
-	print("OAM House ready | Edition 03 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
+	print("OAM House ready | Edition 04 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
 
 func _step():
 	var soft=where in ["ceremony","sanctum","class","meeting1","meeting2","lounge","apartment","training","keynote","board"]
@@ -112,6 +113,7 @@ func _change_model(step:int):
 
 func _input(event):
 	if not loaded:return
+	if identity and focused and ui.page=="" and identity.tailor_input(event,ui):return
 	if event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		ui.release()
 		site.train.release_pad()
@@ -143,6 +145,9 @@ func _input(event):
 	if k==KEY_F11:
 		var win=get_window()
 		win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		return
+	if k==KEY_U and focused and ui.page in ["","help"]:
+		choose("recover")
 		return
 	if ui.page!="" and ui.key(event,k):return
 	if k==KEY_ESCAPE:
@@ -203,6 +208,10 @@ func _input(event):
 func choose(id):
 	if id=="":return
 	audio.play("click")
+	if id=="recover":
+		if ui.page!="":ui.open("")
+		recovery.request()
+		return
 	if ui.page=="theatre" and ui.desk_action(id):return
 	if facilities.action(id) or services.action(id):return
 	if ui.select(id):return
@@ -280,10 +289,10 @@ func choose(id):
 		var dir=1 if id.ends_with("+") else -1
 		if id.begins_with("hour"):site.clock_hour=fposmod(site.clock_hour+dir*2,24)
 		elif id.begins_with("heat"):set_meta("temperature",clampf(get_meta("temperature")+dir*.5,16,28))
-		elif id.begins_with("power"):site.global_power=clampf(site.global_power+dir*.15,.1,1.45)
+		elif id.begins_with("power"):site.global_power=clampf(site.global_power+dir*.15,.0,1.45)
 		elif id.begins_with("local"):
 			var key=site.effective(where)
-			site.power[key]=clampf(site.power.get(key,1.0)+dir*.15,.1,1.45)
+			site.power[key]=clampf(site.power.get(key,1.0)+dir*.15,.0,1.45)
 		lights_tick=0
 
 	if id in ["bob","sound"]:save_preferences()
@@ -405,14 +414,14 @@ func _context(p):
 					ui.hint=notice+"     /     E    Levels"
 				else:
 					ui.hint="E    Select level     ·     B   G   1   2" if route.target=="" else "E    Select level     ·     Route to "+P.CODES[site.plan.floor_for(route.target)]
-			else:ui.hint="Lift "+lift.code+"     /     "+P.NAMES[lift.at]
+			else:ui.hint=lift.travel_hint()
 			return
 		if lift.near(p):
-			if lift.phase!="idle":ui.hint="Lift "+lift.code+"   ·   In motion"
+			if lift.phase!="idle":ui.hint="Lift "+lift.code+"   ·   "+lift.travel_hint()
 			elif P.near_level(p.y)!=lift.level:
 				context="call"
 				subject=lift
-				ui.hint="E    Call lift "+lift.code
+				ui.hint="E    Call lift "+lift.code+"   ·   Car at "+P.CODES[lift.level]
 			else:ui.hint="Step into lift "+lift.code
 			return
 	if site.train.inside(p):
@@ -472,7 +481,10 @@ func _context(p):
 		return
 	if identity and identity.can_change():
 		context="identity"
-		ui.hint="Q    /    E     Change appearance      ·      "+identity.label()
+		ui.hint=identity.hint()
+		return
+	if where in ["entrance","reception"] and site.check_phase=="enter" and absf(p.x)<2.92:
+		ui.hint="Security   ·   Walk into the circle"
 		return
 	if where=="security":
 		match site.check_phase:
@@ -574,8 +586,9 @@ func _physics_process(dt):
 	if not loaded:return
 	services.tick(dt)
 	facilities.tick(dt)
+	recovery.tick(self,dt)
 	var p=player.position
-	var can_move=focused and ui.page==""
+	var can_move=focused and ui.page=="" and not (identity and identity.tailoring())
 	var carry=false
 	var motor=0.0
 	for lift in site.lifts:
@@ -622,8 +635,9 @@ func _physics_process(dt):
 		site.cull(p)
 		_context(p)
 	if lights_tick<=0:
-		site.update_environment(maxf(dt,.098-lights_tick),p)
+		site.update_environment(maxf(dt,.098-lights_tick),p,dt)
 		lights_tick=.098
+	else:site.fade_lights(dt)
 	if chosen_seat!=Vector3.INF and route.target=="" and p.distance_squared_to(chosen_seat)>7.:chosen_seat=Vector3.INF
 	if not carry and route.refresh(dt,p):
 		ui.alert("Destination reached")

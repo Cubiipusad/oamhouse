@@ -10,6 +10,10 @@ const F=6.52
 const SIDES=[-1,1]
 const POOL=Vector3(0,0,-32.436)
 const POOL_R=3.113
+const GALLERY_X=10.998
+const GALLERY_Z=-12.
+const GALLERY_HEAD=-20.389
+const GALLERY_TURN=.863
 class WalkGraph extends AStar3D:
 	var stairs=false
 	var ride=false
@@ -216,17 +220,22 @@ func _atrium():
 		terminal("atrium",mid)
 		stroke("axis"+key,"atrium",["atrium_door"+key,mid,cross,contact])
 		arc(contact,start,"atrium",POOL,POOL_R)
-		var turn=node("start"+key,Vector3(s*10.998,0,POOL.z))
-		var foot=node("stair"+key,Vector3(s*10.998,0,-31.219))
-		var head=node("end"+key,Vector3(s*10.998,F,-20.389))
-		var gallery=node("gallery"+key,Vector3(s*L,F,-12.0))
+		var turn=node("start"+key,Vector3(s*GALLERY_X,0,POOL.z))
+		var foot=node("stair"+key,Vector3(s*GALLERY_X,0,-31.219))
+		var head=node("end"+key,Vector3(s*GALLERY_X,F,GALLERY_HEAD))
+		var elbow=Vector3(s*(GALLERY_X-GALLERY_TURN),F,GALLERY_Z-GALLERY_TURN)
+		var tangent=node("gallery_in"+key,elbow+Vector3.RIGHT*s*GALLERY_TURN)
+		var bend=node("gallery_out"+key,elbow+Vector3.BACK*GALLERY_TURN)
+		var gallery=node("gallery"+key,Vector3(s*L,F,GALLERY_Z))
 		var top=node("gallery_neck"+key,Vector3(s*L,F,-10.635))
 		var mouth=node("gallery_door"+key,Vector3(s*L,F,-3.12))
 		terminal("gallery",gallery)
 		link(start,turn,"atrium")
 		link(turn,foot,"atrium")
 		link(foot,head,"atrium_steps",37)
-		stroke("bridge"+key,"gallery",[head,Vector3(s*10.998,F,-12.0),gallery,top])
+		link(head,tangent,"gallery")
+		arc(tangent,bend,"gallery",elbow,GALLERY_TURN)
+		stroke("bridge"+key,"gallery",[bend,gallery,top])
 		link(top,mouth,"gallery")
 		link(mouth,lane(2,s*L,-1),"walk2")
 	arc("pool-1","pool1","atrium",POOL,POOL_R)

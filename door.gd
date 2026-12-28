@@ -55,6 +55,11 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 			g.finish()
 			wings.append(g)
 			continue
+		if kind=="checkpoint":
+			_checkpoint_leaf(g,side)
+			g.finish()
+			wings.append(g)
+			continue
 		var hw=width*.5
 		var cladding="plaster" if kind!="lift" else "chrome"
 		if opaque:
@@ -81,9 +86,6 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 			g.box(Vector3(0,.184,0),Vector3(hw-.042,.143,.057),"chrome")
 			var rail=-side*(hw*.5-.061)
 			g.box(Vector3(rail,tall*.5,0),Vector3(.048,tall-.133,.094),"bronze")
-			if kind=="checkpoint":
-				for j in 5:g.box(Vector3(0,.483+j*.046,0),Vector3(hw-.137,.015,.035),"chrome")
-				g.box(Vector3(rail,tall*.5,0),Vector3(.016,tall-.087,.098),"glow")
 			if kind in ["gate","sensor"]:
 				for edge in [-1,1]:
 					g.box(Vector3(side*edge*(hw*.5-.137),tall*.5,0),Vector3(.061,tall-.203,.072),"chrome")
@@ -125,6 +127,21 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 	frame.finish()
 	move(0.0)
 	return self
+
+func _checkpoint_leaf(g,side):
+	var w=width*.5
+	var h=height-.181
+	var pane=preload("res://rooms/handrail.gd").glass(g,Color(.639,.793,.792,.294))
+	var frit=preload("res://rooms/handrail.gd").glass(g,Color(.932,.975,.962,.623))
+	g.quad(Vector3(0,.151+h*.5,0),w-.022,h,pane)
+	g.collider(Vector3(0,height*.5,0),Vector3(w-.019,height,.056))
+	for y in [.153,height-.025]:
+		g.box(Vector3(0,y,0),Vector3(w-.022,.039,.039),"chrome",0,false,.013)
+	for s in [-1,1]:
+		g.box(Vector3(s*(w*.5-.017),.151+h*.5,0),Vector3(.024,h,.039),"bronze")
+	for j in 7:
+		g.quad(Vector3(0,1.197-.039*j,.003),w-.046,.021-.0023*j,frit)
+	g.box(Vector3(-side*(w*.5-.04),.151+h*.5,0),Vector3(.018,h-.008,.036),"glow")
 
 func _secret(g,s,w,h):
 	var bar=title=="Private study"

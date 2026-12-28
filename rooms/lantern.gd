@@ -1,14 +1,14 @@
 extends "res://rooms/wing.gd"
 ## The Lantern is a public room. No restricted names appear on the promenade.
-## The two shelving walls slide aside on the staff side of the end bays.
+## The reserve handle unlatches the concealed exits in both end bays.
+const Cabinet=preload("res://rooms/lantern_door.gd")
+const Pumps=preload("res://rooms/lantern_pumps.gd")
 const BOTTLES=["#30453d","#6e3631","#344c49","#906349","#473734","#8e6a45","#555744"]
-const ICEBLUE="!9ccbdf"
-const INKBLUE="#273438"
-const VELVET="#623f32"
+const INKBLUE="#344946"
 
 func furnish(b,id):
 	if id=="lantern":_public_house(b)
-	else:_special_affairs(b)
+	else:_international_organization(b)
 
 func _decanter(q,x,y,z,i,beer=false):
 	var scale=.76+.08*posmod(i*3,5) if beer else .81+.111*posmod(i*5,4)
@@ -81,19 +81,9 @@ func _house_bar(b,q):
 			var f=q.group(center+u*(r+.761),theta+PI)
 			_stool(f,Vector3.ZERO)
 			if j in [2,3]:_cup(q,center+u*(r-.086)+U*1.176)
-		var banks=q.group(v(s*2.147,1.175,3.411),.213*s)
-		banks.box(Vector3.ZERO,v(1.465,.046,.408),"bronze",0,false,.019)
-		for i in range(-3,4):
-			banks.box(v(.187*i,.031,0),v(.017,.021,.357),"chrome")
-		for i in [-1,1]:
-			var tap=banks.group(v(.315*i,0,-.06))
-			tap.cyl(U*.206,.046,.403,"brass")
-			tap.cyl(U*.075,.093,.126,"chrome",false,24,.042)
-			tap.beam(v(0,.35,.005),v(0,.35,.19),.036,"brass")
-			tap.beam(v(0,.35,.19),v(0,.27,.209),.024,"chrome")
-			tap.cyl(U*.463,.024,.167,"chrome")
-			tap.ball(U*.558,v(.095,.125,.095),VELVET)
-			tap.ball(U*.326+v(0,0,.064),v(.155,.155,.058),"ivory")
+	var pumps=Pumps.new()
+	pumps.install(q)
+	b.set_meta("pumps",pumps)
 	for j in range(-3,4):
 		var theta=j*.151
 		var u=v(sin(theta),0,cos(theta))
@@ -107,23 +97,29 @@ func _public_house(b):
 	var g=world(b)
 	_house_bar(b,g.group(v(0,0,17.357),PI))
 	for s in SIDES:
-		var w=g.group(v(11.955*s,0,11.3),-s*HALF)
-		gate(v(11.954*s,6.52,11.30),-s*HALF,2.15,2.881,"hidden","Private study",true)
-		# Shelves project 348 mm beyond the sliding leaves. Leave a real
-		# pocket inside each return, including clearance for the brass lip.
+		var w=g.group(v(Cabinet.CASE_X*s,0,Cabinet.CASE_Z),-s*HALF)
+		var release=Cabinet.new().fit(site,s)
+		b.get_meta("pumps").cabinets.append(release)
+		# Both faces of each cabinet now have a free pocket all the way
+		# to the stops, including the 61 mm projecting wall skirting.
 		for i in SIDES:
 			w.box(v(1.722*i,1.445,.438),v(1.312,2.89,.124),"veneer",0,true)
-			w.box(v(2.302*i,1.445,.167),v(.152,2.89,.43),"veneer",0,true)
+			w.box(v(2.324*i,1.445,.113),v(.108,2.89,.602),"veneer",0,true)
 			w.box(v(1.713*i,1.444,.527),v(.963,2.194,.07),GRASS,0,false,.027)
 			for a in SIDES:w.box(v(1.713*i+a*.493,1.444,.559),v(.022,2.228,.029),"brass")
 			w.box(v(1.713*i,1.4,.586),v(.147,.414,.105),"bronze",0,false,.024)
 			w.cyl(v(1.713*i,1.68,.666),.065,.655,HONEY,false,18,.052)
 			w.cyl(v(1.713*i,2.021,.666),.065,.074,"brass",false,20)
+			w.cyl(v(1.713*i,1.337,.666),.064,.036,release.witness,false,20)
 			w.box(v(1.713*i,.095,.508),v(1.294,.189,.038),"bronze")
 			w.box(v(1.713*i,.205,.508),v(1.294,.017,.038),"brass")
 		w.box(v(0,3.264,.226),v(4.873,.749,.65),"ivory",0,true,.047)
 		w.box(v(0,2.919,.559),v(4.649,.032,.034),"brass")
 		w.box(v(0,2.888,.442),v(2.139,.021,.066),HONEY)
+		w.box(v(0,2.874,-.197),v(2.144,.026,.30),"bronze")
+		w.box(v(0,.003,-.177),v(2.143,.006,.331),"bronze")
+		for side in SIDES:
+			w.box(v(side*1.09,1.43,-.237),v(.056,2.86,.187),"bronze")
 		w.spot(v(0,3.744,1.19),v(0,1.135,.33),AMBER,2.381,4.58,34.)
 		# Deep leather settles along the entrance wall and the back corners.
 		for i in 2:
@@ -169,8 +165,12 @@ func _public_house(b):
 		g.light(v(i*4.142,3.173,9.854),AMBER,1.287,5.236)
 	light_grid(b,b.w,b.d,4,2,Vector3.ZERO,.966,AMBER)
 
-func _special_affairs(b):
+func _international_organization(b):
 	var g=world(b)
+	var trim=preload("res://rooms/oio_lining.gd").new()
+	var exhibits=preload("res://rooms/oio_equipment.gd").new()
+	exhibits.site=site
+	b.set_meta("exhibits",exhibits)
 	var entry=-18.5
 	slab(g,entry,8,-12,13.75,"carpet")
 	slab(g,-17.5,13.75,-12,17.5,"carpet")
@@ -186,6 +186,7 @@ func _special_affairs(b):
 	for s in SIDES:
 		var x=14.25*s
 		var margin=6.5 if s<0 else 4.5
+		trim.entrance(g,s)
 		face(g,"W" if s>0 else "E",12.146*s,8,17.64,[[11.30,2.15,2.88,"hidden"]])
 		# Give the common wall its real depth. Its north face stays in
 		# The Lantern while the darker lining only shows in the offices.
@@ -201,11 +202,11 @@ func _special_affairs(b):
 			arch.box(v(0,.013,.0),v(4.372 if s<0 else 3.565,.017,.056),"bronze")
 		var recess=g.group(v(-15.25 if s<0 else x,0,8.056))
 		_lining(recess,0,.01,margin-.458,.019,4.053,INKBLUE)
-		_screen(recess,v(0,2.238,.131),margin*.612,margin*.344,3 if s<0 else 2)
+		exhibits.screen(recess,v(0,2.238,.131),margin*.612,margin*.344,1 if s<0 else 2)
 		_cred(recess,v(0,0,.429),margin-.62,0,"ivory","oak")
 		recess.box(v(0,3.596,.101),v(2.226,.253,.039),INKBLUE)
 		recess.letters(v(0,3.596,.121),"OIO    /    WEST" if s<0 else "OIO    /    EAST",.101,3.269,"ivory")
-		recess.light(v(0,3.059,2.789),COOL,1.521,6.221)
+		recess.light(v(0,3.059,2.789),MILK,1.636,6.221)
 		g.light(v(x,2.839,15.574),WARM,1.591,5.193)
 		var study=g.group(v(12.146*s,0,11.30),HALF*s)
 		for side in SIDES:
@@ -219,47 +220,21 @@ func _special_affairs(b):
 		study.box(v(1.327,1.502,.09),v(.082,.023,.031),"glow")
 		var casework=g.group(v(16.452*s,0,22.613),-s*HALF)
 		_cred(casework,v(0,0,.433),9.267,0,INKBLUE,"ivory")
-		# East side is a station for briefings, west side is a document library.
-		if s<0:
-			for j in range(-1,2):
-				var cabinet=casework.group(v(j*3.046,0,.373))
-				cabinet.box(v(0,1.988,.0),v(2.943,2.307,.485),"#3c4446",0,false,.048)
-				for r in range(4):
-					for c in range(5):
-						var x0=(c-2)*.573
-						var y0=1.181+.538*r
-						cabinet.box(v(x0,y0,.269),v(.549,.517,.072),"#c2bcb0",0,false,.022)
-						cabinet.box(v(x0,y0+.033,.306),v(.142,.061,.017),"bronze")
-						cabinet.box(v(x0,y0-.071,.329),v(.156,.024,.041),"chrome")
-				cabinet.box(v(0,3.185,.031),v(2.988,.116,.68),"ivory",0,false,.017)
-				cabinet.box(v(0,3.126,.326),v(2.846,.022,.036),ICEBLUE)
-		else:
-			for j in 3:
-				var q=casework.group(v((j-1)*3.113,0,.062))
-				_screen(q,v(0,2.259,.081),2.971,1.671,j+1)
-				q.letters(v(0,3.419,.02),["Correspondence","Review","Field reports"][j],.104,2.764)
-				q.monitor(v(.06,.86,.617),0,(j+2)%4)
 		var bay=g.group(v(s*11.905,0,25.654))
-		_round_meeting(bay,v(0,0,.391),.956,4,"ivory",s>0,true)
-		_meeting_camera(bay,v(0,.783,.391))
+		if s<0:
+			exhibits.field_case(casework)
+			_round_meeting(bay,v(0,0,.391),.956,4,"ivory",false,true)
+			_meeting_camera(bay,v(0,.783,.391))
+		else:
+			exhibits.orbit_wall(casework)
+			exhibits.orbit_table(bay.group(v(0,0,.391)))
 		_canopy(bay,0,.234,4.35,4.19)
 		scallop(bay,0,.391,1.056,4.136,.364)
 		g.light(v(s*11.923,3.154,26.172),MILK,1.541,6.81)
-		var office=g.group(v(s*10.644,0,19.846),0)
-		office.desk(Vector3.ZERO,3.822,1.041,0,"ivory")
-		for j in SIDES:
-			office.chair(v(j*.93,0,.936),PI,"fabric")
-			office.monitor(v(j*.93,.767,-.161),0,1 if s<0 else 3)
-		_lamp(office,v(0,.772,-.051),.707)
-		g.light(v(11.909*s,3.064,19.779),WARM,1.422,6.394)
+		exhibits.hour_row(trim.desk_area(g,s),s)
+		trim.landscape(g,s)
 		_ramp_to_map(g,s)
-		var a=7.*s
-		var wing=g.group(v(a,0,0))
-		for p in [[17.627,21.705],[24.175,28.75]]:
-			wing.box(v(0,2.30,(p[1]+p[0])*.5),v(.34,4.60,p[1]-p[0]),INKBLUE,0,true)
-			wing.box(v(s*.181,2.332,(p[1]+p[0])*.5),v(.056,4.11,.053),ICEBLUE)
-		wing.box(v(0,4.154,22.94),v(.34,.893,2.475),INKBLUE,0,true)
-		_frame(g.group(v(s*7.079,.54,22.94),-s*HALF),1.216,3.104,.341,.378)
+		trim.wall_pair(g,s)
 		if s>0:
 			slab(g,7.0,17.50,16.5,28.75,"carpet")
 			face(g,"S",28.75,7.,16.5)
@@ -275,9 +250,9 @@ func _special_affairs(b):
 	face(raised,"S",28.52,-7,7,[],[],INKBLUE)
 	_cove(raised,0,23.419,13.746,10.21,.169,.301,"plaster",4.055)
 	var north=raised.group(v(0,0,18.388))
-	north.box(v(0,3.119,-.028),v(3.759,.59,.122),INKBLUE)
+	north.box(v(0,3.119,-.028),v(5.356,.59,.122),INKBLUE)
 	north.letters(v(0,3.248,.034),"OIO",.221,3.433,"brass",0,.485)
-	north.letters(v(0,2.948,.034),"External special affairs",.112,3.693,"ivory")
+	north.letters(v(0,2.948,.034),"Office of the International Organization",.109,5.084,"ivory")
 	_cred(north,v(0,0,.438),9.747,0,LAKE,"ivory")
 	var brief=preload("res://rooms/coherence_brief.gd").new()
 	brief.name="City links"
@@ -299,7 +274,7 @@ func _special_affairs(b):
 		_club(p,v(.0,0,.04),.48*s,"leather")
 		_lamp(p,v(-.68*s,0,-.505))
 		raised.light(v(s*4.223,2.759,26.511),MILK,1.721,5.017)
-		raised.art(v(s*3.137,2.01,28.439),4.699,1.981,PI,1 if s<0 else 3)
+	exhibits.meridian_wall(raised.group(v(0,0,28.439),PI))
 	b.set_meta("briefing",local(0,22.91,.54))
 
 func _ramp_to_map(g,s):
@@ -319,5 +294,5 @@ func _ramp_to_map(g,s):
 		g.box(v(8.97*s,.047,base.z),v(3.928,.094,.119),"bronze")
 		g.block(base+normal*.265,v(length,.867,.098),"ivory",angle,true)
 		g.block(base+normal*.713,v(length,.044,.109),"brass",angle)
-		g.block(base+normal*.645-v(0,0,.062*j),v(length,.031,.044),ICEBLUE,angle)
+		g.block(base+normal*.645-v(0,0,.062*j),v(length,.031,.044),HONEY,angle)
 		g.block(base+normal*.006-v(0,0,.067*j),v(length,.012,.04),"brass",angle)
