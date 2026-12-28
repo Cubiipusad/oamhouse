@@ -24,6 +24,15 @@ func run():
 	live=Campus.new()
 	root.add_child(live)
 	for key in ROOMS:live._room(key)
+	var total:=0
+	for key in ["lounge", "winter", "music"]:
+		var seats:int=live.parts[key].seats.size()
+		print(key, "    ",seats," seats")
+		total+=seats
+		if seats<6:failure+=1
+	if total<81:
+		failure+=1
+		printerr("Members' lounge incomplete, only ",total," places across three rooms")
 	for door in live.doors:door.park_open()
 	body.radius=.315
 	body.height=1.787

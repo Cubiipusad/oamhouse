@@ -40,6 +40,10 @@ func run():
 		cam.look_at(tr*coords(row[3]))
 		site.clock_hour=float(row[4])
 		var feet=cam.position-Vector3.UP*1.661
+		# A lowered camera may be below standing eye height. Keep streaming
+		# on its actual floor even while framing small details.
+		if site.plan.rooms.has(row[1]):
+			feet.y=maxf(feet.y,tr.origin.y)
 		site.cull(feet)
 		if row[1]=="entrance" and row.size()>7:
 			site.check_phase=row[7]

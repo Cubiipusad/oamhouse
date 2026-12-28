@@ -362,6 +362,7 @@ static func _box_path(p:Vector3,destination:String) -> Array:
 		var end:=Vector3(side*BOX_WALK,BOX_LEVEL,BOX_TOP)
 		var bottom:=Vector3(side*BOX_WALK,floor_y(BOX_WALK,BOX_FOOT,true),BOX_FOOT)
 		if up:
+			if p.z>BOX_FOOT+.004:_box_landing(route,1,side)
 			if p.z>BOX_TOP+.047:_point(route,end)
 			else:_point(route,Vector3(end.x,end.y,p.z))
 			_point(route,goal)
@@ -421,6 +422,19 @@ static func _front_leg(a:Array,s:float,up:bool,partial:=false):
 		_point(a,v)
 
 
+static func _box_landing(a:Array,tier:int,s:float):
+	# The sloped handrail projects into the landing. A live refresh can
+	# occur just beyond BOX_WALL while the capsule still overlaps its end.
+	# Finish the turn on the clear side first, then approach the flight
+	# along its centreline, keeping the floor inlay off the treads.
+	var x:=s*BOX_WALK
+	var foot:=box_foot(tier)
+	var turn:=BOX_TURN if tier==1 else box_turn(tier)
+	if a[-1].x*s<BOX_WALK-.05:
+		_point(a,Vector3(x,_side_y(tier,x,turn),turn))
+	_point(a,Vector3(x,_side_y(tier,x,foot),foot))
+
+
 static func _approach_box(a:Array,tier:int,goal:Vector3,outer:bool):
 	var here:Vector3=a[-1]
 	var s:=signf(goal.x)
@@ -430,7 +444,7 @@ static func _approach_box(a:Array,tier:int,goal:Vector3,outer:bool):
 		_point(a,goal)
 		return
 	if outer and here.x*s>=BOX_WALL-.017 and here.z<turn+.019 and here.y>ledge(tier)-.24:
-		if here.z>access+.004:_point(a,Vector3(s*BOX_WALK,_side_y(tier,BOX_WALK,access),access))
+		if here.z>access+.004:_box_landing(a,tier,s)
 		if here.z>BOX_TOP+.021:_point(a,Vector3(s*BOX_WALK,rear_box(tier),BOX_TOP))
 		else:_point(a,Vector3(s*BOX_WALK,rear_box(tier),here.z))
 		_point(a,goal)

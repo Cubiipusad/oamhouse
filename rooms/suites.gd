@@ -2002,9 +2002,9 @@ func _board(b):
 		if s < 0:
 			gallery.sofa(v(-2.659, 0, 0.604), 4.279, 0, "leather")
 			gallery.art(v(-2.659, 2.261, -0.168), 3.982, 1.497, 0, 4)
-			# Leave the through route at gallery Z = 2.507 clear to research.
-			_low_table(gallery, v(-2.679, 0, 1.734), 0.361, "ivory")
-			_folio(gallery, v(-2.643, 0.446, 1.726))
+			# End table between the lamp and the arm, clear of all five seats and the research route.
+			_low_table(gallery, v(-5.321, 0, .966), 0.361, "ivory")
+			_folio(gallery, v(-5.285, 0.446, .958))
 			_screen(gallery.group(v(-2.395, 0, 4.384), PI), v(0, 2.144, -0.041), 2.443, 1.374, 2)
 			gallery.books(v(2.291, 0, 0.28), 4.573, 2.983)
 			_round_meeting(gallery, v(6.227, 0, 1.124), 0.481, 4, "ivory", false)

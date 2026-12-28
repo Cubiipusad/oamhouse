@@ -12,9 +12,11 @@ var history=[]
 var route_only:=false
 var quick:=false
 var rapid:=false
+var galleries:=false
 const STEP:=1.0/18.0
 
 func _initialize():
+	galleries="galleries" in OS.get_cmdline_user_args()
 	route_only="paths" in OS.get_cmdline_user_args()
 	quick="sample" in OS.get_cmdline_user_args()
 	rapid=quick or "rapid" in OS.get_cmdline_user_args()
@@ -139,6 +141,34 @@ func _test():
 		Interior.build(b,"keynote")
 		b.finish()
 		_check_cues(b)
+	if galleries:
+		_gallery_routes()
+	else:
+		_default_routes()
+	await _run_walkers()
+
+# Exercise both sides of every box terrace, including both transitions on
+# the short outer stairs. Start some runs at a turn as a handset refresh can
+# land between the inner rail and the actual centreline of the flight.
+func _gallery_routes():
+	for row in [51,52,53,54,65,66,67,68,69,70,71,72]:
+		var s:=P.box_side(row)
+		var tier:=P.box_tier(row)
+		var turn:=P.BOX_TURN if tier==1 else P.box_turn(tier)
+		var x:=P.BOX_WALL*s
+		for seat in [1,P.BOX_COUNT/2,P.BOX_COUNT]:
+			var id:="seat_%d_%d"%[row,seat]
+			Stations[id]=P.seat_target(row,seat)
+			_add(P.OUT,id)
+			_add(Stations[id],"exit")
+			if row%2==0 and seat==1:
+				var floor:=P._side_y(tier,x,turn)
+				_add(Vector3(x,floor,turn),id)
+				_add(Vector3(s*28.0289,P._side_y(tier,28.0289,turn-.526),turn-.526),id)
+				_add(Stations[id],"seat_%d_%d"%[row-1,seat])
+				_add(Stations["seat_%d_%d"%[row-1,seat]],id)
+
+func _default_routes():
 	for start in Stations:
 		for dest in Stations:
 			if start!=dest:_add(Stations[start],dest)
@@ -162,6 +192,8 @@ func _test():
 				_add(Vector3(s*x,P.floor_y(x,z,true),z),dest)
 		_add(Vector3(s*(P.REST_FROM+.761),(P.DECK+P.UPPER)*.5,P.WALK),"exit")
 		_add(Vector3(s*(P.REST_FROM+.761),(P.DECK+P.UPPER)*.5,P.WALK),"balcony")
+
+func _run_walkers():
 	if route_only:
 		if "seats" in OS.get_cmdline_user_args():
 			for row in range(1,P.ROWS_TOTAL+1):
@@ -195,6 +227,12 @@ func _test():
 				else:w.wait+=1
 			if w.wait>8 or frame>3800:
 				print("BLOCKED ",w.start," -> ",w.tag," at ",man.position," now aims for ",w.route.slice(0,4))
+				for j in man.get_slide_collision_count():
+					var hit=man.get_slide_collision(j)
+					var obj=hit.get_collider_shape()
+					if hit.get_normal().y<.7 and obj is CollisionShape3D:
+						print("    contact ",hit.get_position()," normal ",hit.get_normal()," body centre ",obj.global_position," size ",obj.shape.size if obj.shape is BoxShape3D else obj.shape)
+						break
 				walkers.erase(w)
 				man.queue_free()
 				failures+=1

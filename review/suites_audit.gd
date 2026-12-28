@@ -8,10 +8,12 @@ const STEP=.10
 const ACTION=1.48
 # Minimum registered seats and information surfaces per furnished interior.
 # This also detects an interrupted builder returning a partly empty room.
+# The lounge count here is only the main room. ritual_links.gd checks
+# the whole suite including the two seating wings and their access aisles.
 const FIXTURES={
 	"office":[21,4],"apartment":[14,3],"atlas":[11,7],"treasury":[57,23],
 	"board":[28,3],"meeting1":[8,2],"meeting2":[10,1],"relations":[57,24],
-	"office1":[7,2],"office2":[4,2],"lounge":[81,3],"training":[32,2]
+	"office1":[7,2],"office2":[4,2],"lounge":[69,3],"training":[32,2]
 }
 var blocked={}
 var reach={}

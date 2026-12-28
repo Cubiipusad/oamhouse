@@ -1,0 +1,778 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>OAM House · Edition 03</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+@font-face{font-family:Jost;src:url('../art/Jost.ttf')}*{box-sizing:border-box}body{margin:0;padding:0 5% 48px;background:#faf9f5;color:#193433;font:17px Jost,Arial,sans-serif}header,nav,footer,.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}header{padding:21px 0}header b{margin-right:auto;letter-spacing:.15em}header a,footer a{color:inherit;text-underline-offset:4px}h1{font:clamp(36px,5vw,72px) Georgia,serif;line-height:1;margin:14px 0}section{position:relative;background:#203331;overflow:hidden;border-radius:6px;color:white}section img{width:100%;display:block;height:clamp(300px,38vw,670px);object-fit:cover;object-position:center 52%}section div{position:absolute;inset:0;display:flex;justify-content:flex-end;flex-direction:column;padding:4%;background:linear-gradient(transparent 38%,#071c20c9)}small{letter-spacing:.14em;text-transform:uppercase;font-size:13px}button,input{font:inherit;border:none;color:inherit;background:transparent}button{cursor:pointer}nav{padding:19px 0;gap:5px}nav button,input{padding:8px 13px;border-radius:4px;font-size:16px}nav button:hover{background:#e3e7dd}nav button[aria-pressed=true]{color:white;background:#204746}input{border:1px solid #abb9af;margin-left:auto;min-width:120px;width:200px}main{display:grid;gap:21px;grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr))}main button{padding:0;text-align:left;align-self:start}main img{display:block;width:100%;border-radius:5px;aspect-ratio:16/9;object-fit:cover;background:#ede9de;margin-bottom:8px}main button:hover img{outline:3px solid #ae8759}main small{display:block;color:#566864}main span{font-size:20px}footer{margin-top:32px;font-size:15px;border-top:1px solid #cdc8bc;padding-top:14px}dialog{border:0;background:#122120;color:white;padding:0;width:min(1440px,95vw);max-width:95vw;max-height:96vh}dialog::backdrop{background:#0a1314e3}dialog img{display:block;width:100%;height:min(70vh,53vw);object-fit:contain;background:#101b1b}dialog button{font-size:23px;min-width:33px}.row{padding:12px 18px}.row b{margin-right:auto;font-weight:500}p{margin:0 auto 16px 18px;max-width:80ch;color:#dde8e0;padding-right:14px;font:16px/1.45 Arial,sans-serif}p:empty{display:none}@media(max-width:750px){input{width:100%}nav button{padding:8px}header{font-size:14px}.row{gap:3px}.row b{width:100%}}
+</style><header><b>OAM HOUSE &nbsp; · &nbsp; 03</b><a href="Space%20study/index.html">Original survey</a><a href="Carvings/index.html">Carving studies</a></header>
+<section><img src="Views/yard_well.jpg" alt="Arrival court at dusk"><div><small>Photographed in Godot &nbsp; / &nbsp; 136 views</small><h1>Through the house</h1>Choose a view to open it full size.</div></section>
+<nav aria-label="View by area"><input type="search" aria-label="Find a room or plot" placeholder="Room or plot number"></nav><main></main>
+<footer>G16 and G17 remain approaches to Reception. The basement follows the station layout. W07 and W11 moved west for the double-height hall at L05. <a href="../Goetheanum.md">Historical sources and image credits</a></footer>
+<dialog aria-labelledby="description"><img alt=""><div class="row"><b id="description"></b><button aria-label="Previous" id="prev">←</button><button aria-label="Next" id="next">→</button><button id="close" aria-label="Close">×</button></div><p></p></dialog>
+<script>
+const groups={
+ "Grounds": [
+  [
+   "yard_well",
+   "Arrival at dusk"
+  ],
+  [
+   "approach_house",
+   "Main entrance"
+  ],
+  [
+   "approach_night",
+   "The court at night"
+  ],
+  [
+   "yard_terrace",
+   "West façade"
+  ],
+  [
+   "west_loggia",
+   "West pool"
+  ],
+  [
+   "east_loggia",
+   "East pool"
+  ],
+  [
+   "wside",
+   "West stair gardens"
+  ],
+  [
+   "wnorth",
+   "The west return"
+  ],
+  [
+   "ne_back",
+   "Garden elevations"
+  ],
+  [
+   "nterrace",
+   "Atrium terrace"
+  ],
+  [
+   "east_north",
+   "East wing"
+  ],
+  [
+   "eastside",
+   "Theatre walk"
+  ],
+  [
+   "hallback",
+   "The long return"
+  ],
+  [
+   "main_tag",
+   "Outdoor wayfinding"
+  ],
+  [
+   "ui_grounds",
+   "The perimeter route"
+  ]
+ ],
+ "Arrival": [
+  [
+   "entry_start",
+   "Under the canopy"
+  ],
+  [
+   "entry4b",
+   "Circle doors"
+  ],
+  [
+   "clear_o",
+   "The security portal"
+  ],
+  [
+   "clear_w",
+   "Scan"
+  ],
+  [
+   "clear_g",
+   "Clear to enter"
+  ],
+  [
+   "m01",
+   "Reception"
+  ],
+  [
+   "Onering",
+   "The illuminated inlay"
+  ],
+  [
+   "fatr",
+   "Grand atrium"
+  ],
+  [
+   "m03",
+   "The upper gallery"
+  ],
+  [
+   "fountain",
+   "Atrium fountain"
+  ],
+  [
+   "landing",
+   "Lift A"
+  ],
+  [
+   "cab",
+   "Lift interior"
+  ],
+  [
+   "stairWatch",
+   "West stair checkpoint"
+  ]
+ ],
+ "Public concourse": [
+  [
+   "common01",
+   "Community rooms",
+   "G01 G02",
+   "Use the lobby beyond lift A. At the centre partition, press E to fold the wall away for a larger meeting. The panel waits until its path is clear.",
+   "commons"
+  ],
+  [
+   "cloister",
+   "West walk",
+   "G13",
+   "A quiet, glazed return beside the ceremonial hall. Enter just inside the West stair at the end of the promenade.",
+   "cloister"
+  ],
+  [
+   "ce3",
+   "Ceremonial hall",
+   null,
+   "A double-height room at the west end. Look for the water font and the gold OAM emblem behind the dais.",
+   "ceremony"
+  ],
+  [
+   "study",
+   "Reading room",
+   null,
+   "A quieter neighbour of the library. Sit in a swivel chair and use A and D to turn.",
+   "study"
+  ],
+  [
+   "m04",
+   "Library",
+   null,
+   "West wing. Reference tables, workstations and bookcases occupy both sides of the central aisle.",
+   "library"
+  ],
+  [
+   "visiting_0",
+   "Visiting staff",
+   "G08",
+   "Individual offices for visiting staff. Enter from the west promenade opposite the library and follow the corridor past reception.",
+   "visiting"
+  ],
+  [
+   "wait1",
+   "West waiting salon",
+   null,
+   "Reception for Visitor services and Consultation. The two internal openings continue past the desk.",
+   "waiting1"
+  ],
+  [
+   "cinema_1",
+   "Member cinema",
+   "G03",
+   "Follow the west wing to the door between the library and the atrium. Forty-eight seats face the screen. The projection booth is behind the last row. The side aisle leads to the course library.",
+   "cinema"
+  ],
+  [
+   "shop",
+   "House bookshop",
+   null,
+   "On the west side of the atrium. The signed door near the end of the shelving connects to the course library.",
+   "bookshop"
+  ],
+  [
+   "coursepacks_0",
+   "Course library",
+   "G04",
+   "Take the door on the left as you face the cinema screen, or enter through the bookshop. Press E at the counter to pick up the course pack, then take a seat along the study wall.",
+   "coursepacks"
+  ],
+  [
+   "info01",
+   "Visitor information",
+   "G10",
+   "On your left as you come through the main doors. Press E at the desk for the visitor guide. There is a second opening to the lockers.",
+   "information"
+  ],
+  [
+   "checkroom",
+   "Visitor lockers",
+   "G09 G14",
+   "Through Visitor information, just before the scan. Try locker 04 with E.",
+   "checkroom"
+  ],
+  [
+   "dispatch",
+   "Security support",
+   "G11 G15",
+   "Behind the security office. The counter and equipment cabinets serve the entrance team.",
+   "dispatch"
+  ],
+  [
+   "ui_security",
+   "Security office",
+   null,
+   "To the right inside the front doors. Press E at the desk to switch between views of the arrival hall, scan and reception.",
+   "guard"
+  ],
+  [
+   "teaVisit",
+   "Atrium café",
+   null,
+   "On the east side of the atrium. Choose a drink at the counter for a temporary walking effect.",
+   "tea"
+  ],
+  [
+   "breakout_2",
+   "Open study",
+   "G05",
+   "A drop-in study area beside the atrium café. Take the first opening on the left as you walk east from Reception.",
+   "breakout"
+  ],
+  [
+   "wait2",
+   "East waiting salon",
+   null,
+   "Admissions and Registration share a staffed desk and two separate routes into the east salon.",
+   "waiting2"
+  ],
+  [
+   "class",
+   "Public classroom",
+   null,
+   "The east-wing public classroom has tiered ceiling panels and a front teaching position.",
+   "class"
+  ],
+  [
+   "chapel_0",
+   "Chapel",
+   "G12",
+   "Enter from the east promenade between the waiting salon and Keynote Hall. A vaulted ceiling leads to the small sanctuary.",
+   "chapel"
+  ],
+  [
+   "press",
+   "Press briefing",
+   null,
+   "On the approach to lift D. The central lectern faces the press seating and cameras.",
+   "press"
+  ],
+  [
+   "the_house",
+   "Keynote hall",
+   null,
+   "At the east end opposite the mirror room. Select a seat in the directory or follow the aisles to the wings. The 4,536 seats span 72 rows. Use the technical balcony or backstage console to change the show.",
+   "keynote"
+  ],
+  [
+   "well_1",
+   "Purification well",
+   "G06 G07",
+   "Take the short passage beside lift D. The antechamber opens onto the well. Press E at the bowl to draw water.",
+   "well"
+  ],
+  [
+   "house_greeting",
+   "Mirror room",
+   null,
+   "At the east end opposite the hall. Step onto the carpet facing the mirror. Q and E, the brackets or the mouse wheel cycle the four companions.",
+   "wardrobe"
+  ]
+ ],
+ "Gallery": [
+  [
+   "prep01",
+   "Speaker’s lounge",
+   "L01",
+   "Enter through Staff briefing. The side door opens to a desk, a whiteboard and a room for rehearsing a talk.",
+   "readyroom"
+  ],
+  [
+   "gallery01",
+   "Sun gallery",
+   "L12",
+   "At the west end of the Gallery level, opposite the stair. Five windows face the outer garden path.",
+   "sunwalk"
+  ],
+  [
+   "m26",
+   "Staff briefing",
+   null,
+   "The speaker has a dedicated door into the adjoining preparation lounge.",
+   "training"
+  ],
+  [
+   "m25",
+   "Seminar room II",
+   null,
+   "Small teaching groups face one another across a central presentation area.",
+   "class2"
+  ],
+  [
+   "foundationFrame",
+   "Foundation Stone Hall",
+   "L05",
+   "From the west promenade take the narrow passage just beyond Meeting room II. The 3.12 m centre aisle leads between two banks of 42 seats to the lectern and paired copper forms on the stage.",
+   "foundation"
+  ],
+  [
+   "m29",
+   "Meeting room II",
+   null,
+   "A longer table with microphones for formal meetings. The narrow doorway beside the room leads to Foundation Hall.",
+   "meeting2"
+  ],
+  [
+   "sem",
+   "Seminar room I",
+   null,
+   "The first seminar room west of lift B. A relief model at the front supports teaching around a shared subject.",
+   "class1"
+  ],
+  [
+   "m28",
+   "Meeting room I",
+   null,
+   "A round table for eight people, on the west side of the Gallery level.",
+   "meeting1"
+  ],
+  [
+   "oio",
+   "OIO",
+   "L06 L08 L09 L10 L11 L13",
+   "Enter through either hidden shelving wall at The Lantern. The two passages lead to a raised situation room. The table highlights cities. This room stays off the public map.",
+   "oio"
+  ],
+  [
+   "salon",
+   "Gallery lounge",
+   "L02",
+   "Open seating on the west side of the upper gallery, opposite the entrance to The Lantern.",
+   "salon"
+  ],
+  [
+   "pubside",
+   "The Lantern",
+   "L07",
+   "Across from the gallery stair. A long bar faces the tables. Look at the bottle shelves on the two side walls to find concealed routes.",
+   "lantern"
+  ],
+  [
+   "gallery02",
+   "Gallery tables",
+   "L03",
+   "Open worktables on the east return from the atrium stair.",
+   "tables"
+  ],
+  [
+   "rel3",
+   "Public affairs",
+   null,
+   "Enter beside lift C. Turn through reception to reach the studio, production rooms, offices and glass doors along the inner corridor.",
+   "relations"
+  ],
+  [
+   "m30",
+   "Office I",
+   null,
+   "A single desk and a separate visitor table near lift C.",
+   "office1"
+  ],
+  [
+   "m31",
+   "Office II",
+   null,
+   "Two workstations share the office next to Security control.",
+   "office2"
+  ],
+  [
+   "ui_matrix",
+   "Security control",
+   "L04",
+   "East of Office II. Press E at a desk for live house cameras and the controls for four groups of doors. An internal door leads to Estates.",
+   "operations"
+  ],
+  [
+   "estates",
+   "Head of estates",
+   "L14",
+   "Enter through Security control at the eastern end of the console floor. The corner office has views in two directions.",
+   "estates"
+  ]
+ ],
+ "The Watch": [
+  [
+   "international_1",
+   "International links",
+   "W01 W02",
+   "Enter beside lift A. Press E at the globe to switch the link on the displays. The workstations cover voice, data and international connections.",
+   "international"
+  ],
+  [
+   "watchFrame",
+   "Watch ceremonial hall",
+   "W06",
+   "A silver rapier sits in the centre. Three recessed standing niches face the assembly. Each side platform has one more. The inner retreat is behind the far side of the hall.",
+   "watchhall"
+  ],
+  [
+   "backstore",
+   "House store",
+   "W11",
+   "The supply store is through the inner retreat. Its original location now belongs to the upper volume of Foundation Hall.",
+   "reserve"
+  ],
+  [
+   "regalia_lounge",
+   "Inner retreat",
+   "W07",
+   "Through the concealed door at the rear of the Watch ceremonial hall. The retreat and store moved west to give Foundation Hall its second storey.",
+   "regalia"
+  ],
+  [
+   "glass4",
+   "Treasury",
+   null,
+   "From reception follow the central aisle to the accounts, reviews and approvals offices. The glazed doors fit inside the illuminated arches.",
+   "treasury"
+  ],
+  [
+   "m18",
+   "Private temple",
+   null,
+   "A smaller private chapel with three high-backed chairs on the dais. The lower ceiling at the back of Foundation Hall sits beneath this room.",
+   "sanctum"
+  ],
+  [
+   "westdesk",
+   "West exchange",
+   "W03",
+   "Open desks between the Treasury suite and the office of the WEARD.",
+   "westdesk"
+  ],
+  [
+   "m12",
+   "Private residence",
+   null,
+   "A private sitting room, kitchen and bedroom. Enter through the west side of the WEARD’s office.",
+   "apartment"
+  ],
+  [
+   "winter_winter",
+   "Winter garden",
+   "W08",
+   "Enter through the west side of the members’ dining area. The reading seats and planted window bay are on opposite sides of the doorway.",
+   "winter"
+  ],
+  [
+   "m15",
+   "Members’ lounge",
+   null,
+   "Dining, a host desk and private tables occupy the main room. Beyond the fountain, two side doors connect the winter garden and listening room. Together the suite has 85 seats.",
+   "lounge"
+  ],
+  [
+   "m11",
+   "WEARD’s office",
+   null,
+   "The central Watch office opens through a waiting room. A private door leads west to the residence. The World table is to the east.",
+   "office"
+  ],
+  [
+   "m08",
+   "World table",
+   null,
+   "A luminous world map under the cupola. Enter from the east side of the WEARD’s office.",
+   "atlas"
+  ],
+  [
+   "eastdesk",
+   "East exchange",
+   "W04",
+   "Open desks between the office of the WEARD and the boardroom.",
+   "eastdesk"
+  ],
+  [
+   "music_music",
+   "Listening room",
+   "W09",
+   "Through the east opening in the members’ dining area. Two rows of recliners face the sound system. The turntable is a display piece.",
+   "music"
+  ],
+  [
+   "council_5",
+   "Council gallery",
+   "W10",
+   "Behind the council dais. Take a side passage to the records wall, writing desks and the internal windows into the chamber.",
+   "retiring"
+  ],
+  [
+   "council_1",
+   "Council chamber",
+   null,
+   "A raised bench, opposing tables and a public seating area. Passages on either side lead to the council gallery behind the bench.",
+   "council"
+  ],
+  [
+   "boardFull",
+   "Boardroom",
+   null,
+   "A central conference table and two side passages. Follow either passage to Board research. The west passage has a sofa and screen.",
+   "board"
+  ],
+  [
+   "analysis_lab",
+   "Board research",
+   "W13",
+   "Use either passage beside the boardroom. Both lead to the shared research wall, globe and reference shelves.",
+   "analysis"
+  ],
+  [
+   "staffhub_7",
+   "Staff communications",
+   "W05 W12",
+   "East of the boardroom. Press E for forms at reception, then visit the files, mail and forms stations. The training room has two rows with a clear aisle. Security control is one floor below.",
+   "staffhub"
+  ]
+ ],
+ "Undercroft": [
+  [
+   "m35",
+   "Data centre",
+   null,
+   "West of Plant and power. Listen for the fans as you approach the racks. Ambient sound level can be adjusted on the device.",
+   "data"
+  ],
+  [
+   "m37",
+   "Plant & power",
+   null,
+   "Reach the plant controls through the west end of the Undercroft. The device also carries house settings.",
+   "plant"
+  ],
+  [
+   "m20",
+   "Circular assembly",
+   null,
+   "The ten chairs form a council circle opposite Assembly station. Press E at the console to choose a presentation for the surrounding screens.",
+   "assembly"
+  ],
+  [
+   "m36",
+   "File archive",
+   null,
+   "East of Assembly. Pick an aisle at the terminal and wait while the mobile shelving separates. The cranks also work in person.",
+   "files"
+  ],
+  [
+   "m38",
+   "Reserve storage",
+   null,
+   "The east service bay contains open shelves, cartons and space for future equipment.",
+   "storage"
+  ]
+ ],
+ "Details": [
+  [
+   "foundation_overview",
+   "The two banks of seating"
+  ],
+  [
+   "foundation_plinth",
+   "The supported Foundation Stone"
+  ],
+  [
+   "foundation_dais",
+   "From the lectern"
+  ],
+  [
+   "watchhall_throne",
+   "Presiding niches"
+  ],
+  [
+   "watchDetail",
+   "The rapier"
+  ],
+  [
+   "regalia_back",
+   "Retreat table"
+  ],
+  [
+   "boardSide",
+   "West research passage"
+  ],
+  [
+   "staffhub_8",
+   "A staff workstation"
+  ],
+  [
+   "glass2",
+   "Glazed office doors"
+  ],
+  [
+   "courseentry",
+   "Course library from the shop"
+  ],
+  [
+   "cinema_2",
+   "The projection booth"
+  ],
+  [
+   "ui_cinema",
+   "Projection controls"
+  ],
+  [
+   "ui_screen_seats",
+   "Relay from the Keynote stage"
+  ],
+  [
+   "house_mirror",
+   "Mirror room"
+  ],
+  [
+   "house_profile",
+   "Graphite"
+  ],
+  [
+   "house_near",
+   "The long-eared companion"
+  ]
+ ],
+ "Keynote": [
+  [
+   "the_first",
+   "Theatre foyer"
+  ],
+  [
+   "the_circle",
+   "Dress circle"
+  ],
+  [
+   "wings",
+   "From a side balcony"
+  ],
+  [
+   "chairs",
+   "Seat markers"
+  ],
+  [
+   "the_set",
+   "House curtain"
+  ],
+  [
+   "galleryFront",
+   "From the stage"
+  ],
+  [
+   "the_tech",
+   "The technical desk"
+  ],
+  [
+   "ui_deck",
+   "Production controls"
+  ],
+  [
+   "ui_seats",
+   "Find a seat"
+  ],
+  [
+   "the_lounge",
+   "Backstage"
+  ],
+  [
+   "the_back",
+   "Return to the foyer"
+  ]
+ ],
+ "Garden Line": [
+  [
+   "ui_line",
+   "Automatic service"
+  ],
+  [
+   "m40",
+   "The sculpture gardens"
+  ],
+  [
+   "m41",
+   "Garden pavilion"
+  ],
+  [
+   "m42",
+   "After sunset"
+  ],
+  [
+   "station4",
+   "The last stop"
+  ],
+  [
+   "geo_entry",
+   "First Goetheanum"
+  ],
+  [
+   "geo_model",
+   "The paired domes"
+  ],
+  [
+   "geo_study",
+   "Capitals"
+  ],
+  [
+   "geo_threshold",
+   "The carved portal"
+  ],
+  [
+   "geo_hall",
+   "Auditorium"
+  ],
+  [
+   "geo_green",
+   "Green glass"
+  ],
+  [
+   "geo_windows",
+   "Etched glass"
+  ],
+  [
+   "geo_arch",
+   "The double cupola"
+  ],
+  [
+   "geo_bay",
+   "Carved architrave"
+  ],
+  [
+   "geo_stage",
+   "The lectern"
+  ],
+  [
+   "geo_thrones",
+   "Stage furniture"
+  ],
+  [
+   "geo_reverse",
+   "Looking west"
+  ]
+ ]
+};
+const $=s=>document.querySelector(s),list=$('main'),popup=$('dialog'),search=$('input'), tabs=['All',...Object.keys(groups)], all=Object.entries(groups).flatMap(([section,items])=>items.map(([key,title,plot,note,id])=>({section,key,title,plot,note,id})));
+let tab='All',rows=all,num=0;
+const src=row=>'Views/'+row.key+'.jpg';
+for(const name of tabs){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=name;search.value='';paint()};$('nav').insertBefore(b,search)}
+function paint(){
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',tab===b.textContent)
+ const q=search.value.toLowerCase().trim();rows=all.filter(r=>(tab==='All'||tab===r.section)&&[r.title,r.plot,r.note,r.section].join(' ').toLowerCase().includes(q));list.replaceChildren()
+ rows.forEach((r,i)=>{const b=document.createElement('button');b.innerHTML='<img alt="" loading="lazy" src="'+src(r)+'"><small>'+r.section+(r.plot?' &nbsp; / &nbsp; '+r.plot:'')+'</small><span>'+r.title+'</span>';b.onclick=()=>openAt(i);list.append(b)})
+ if(!rows.length)list.textContent='No matches. Try a room name or a plot number such as L05.'
+}
+function openAt(i){num=(i+rows.length)%rows.length;const r=rows[num];$('dialog img').src=src(r);$('dialog img').alt=r.title;$('#description').textContent=(num+1)+' / '+rows.length+'　'+r.title+(r.plot?' · '+r.plot:'');$('p').textContent=r.note||'';if(!popup.open)popup.showModal()}
+$('#prev').onclick=()=>openAt(num-1);$('#next').onclick=()=>openAt(num+1);$('#close').onclick=()=>popup.close();popup.onkeydown=e=>{if(e.key==='ArrowLeft')openAt(num-1);if(e.key==='ArrowRight')openAt(num+1)};popup.onclick=e=>{if(e.target===popup)popup.close()};search.oninput=()=>{tab='All';paint()};paint()
+</script></html>

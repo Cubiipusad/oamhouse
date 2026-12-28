@@ -37,7 +37,15 @@ func _walk(man: CharacterBody3D, points):
 		route+=str(p)+"@"+str(snappedf(man.position.y,0.01))+" "
 	print("  Completed ",route if points.size()<5 else str(points.size()," waypoints"))
 
+# Use the front cross-aisle where it meets each inlay on the built
+# dress circle (halls_balconies._floor). The outer lanes run a little
+# farther forward as the glass turns towards the side boxes.
+func _circle_nose(x:float) -> float:
+	return P.FIRST-P.sag(x)-(.818 if absf(x)>24.3 else .758)
+
 func _test():
+	# Aisle centre between the two current jury chair banks.
+	const JURY_AISLE:=(8.193+9.683)*.5
 	var routes={
 		"ceremony":[
 			[[0,12.26],[-1.83,10.31],[-1.83,-5.304],[-5.896,-5.304],[-5.896,-11.411],[-10.05,-11.411],[-10.05,10.953],[10.04,10.953],[10.04,-11.411],[5.896,-11.411],[5.896,-5.279],[1.85,-5.279],[1.85,10.093],[0,12.25]],
@@ -48,7 +56,7 @@ func _test():
 		"keynote":[],
 		"council":[
 			[[0,12.17],[0,-1.496],[1.125,-1.496],[1.125,-3.357],[5.765,-3.357],[5.765,-10.553],[-5.765,-10.553],[-5.765,-3.056]],
-			[[0,12.23],[0,3.38],[9.135,3.38],[9.135,-4.631],[9.135,3.51],[0,3.51],[0,12.177]]
+			[[0,12.23],[0,3.38],[JURY_AISLE,3.38],[JURY_AISLE,-4.631],[JURY_AISLE,3.51],[0,3.51],[0,12.177]]
 		],
 		"assembly":[[[0,12.35],[0,1.948],[0,6.18],[0,12.44]]]
 	}
@@ -74,11 +82,11 @@ func _test():
 		row.append([0,27])
 		row.append([0,48.86])
 		routes.keynote.append(row)
-		routes.keynote.append([[0,48.86],[0,P.WALK],[side*P.CLEAR,P.WALK],[side*P.CLEAR,P.CROSS],[side*P.HALF_GAP,P.CROSS],[side*P.HALF_GAP,P.FIRST-P.sag(P.HALF_GAP)-1.088]])
+		routes.keynote.append([[0,48.86],[0,P.WALK],[side*P.CLEAR,P.WALK],[side*P.CLEAR,P.CROSS],[side*P.HALF_GAP,P.CROSS],[side*P.HALF_GAP,_circle_nose(P.HALF_GAP)]])
 		var seats=routes.keynote[-1]
 		for k in 25:
 			var x:float=(24-k)*P.HALF_GAP/25*side
-			seats.append([x,P.FIRST-P.sag(x)-1.088])
+			seats.append([x,_circle_nose(x)])
 		seats.append_array([[0,P.CROSS],[side*P.CLEAR,P.CROSS],[side*P.CLEAR,P.WALK],[0,P.WALK],[0,48.86]])
 	var spokes=[[0,12.357]]
 	for i in range(11):
@@ -130,4 +138,4 @@ func _test():
 		b.queue_free()
 		await physics_frame
 	print("FAILURES ",failures)
-	quit(failures)
+	quit(1 if failures else 0)
