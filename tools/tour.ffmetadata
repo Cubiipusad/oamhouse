@@ -1,0 +1,144 @@
+;FFMETADATA1
+title=OAM House · Edition 02
+artist=OAM
+comment=An architectural walkthrough captured in Godot
+[CHAPTER]
+TIMEBASE=1/30
+START=0
+END=134
+title=Arrival court
+[CHAPTER]
+TIMEBASE=1/30
+START=134
+END=348
+title=Security
+[CHAPTER]
+TIMEBASE=1/30
+START=348
+END=450
+title=Reception
+[CHAPTER]
+TIMEBASE=1/30
+START=450
+END=564
+title=Floor guidance
+[CHAPTER]
+TIMEBASE=1/30
+START=564
+END=684
+title=Grand atrium
+[CHAPTER]
+TIMEBASE=1/30
+START=684
+END=786
+title=Upper gallery
+[CHAPTER]
+TIMEBASE=1/30
+START=786
+END=870
+title=East wing
+[CHAPTER]
+TIMEBASE=1/30
+START=870
+END=966
+title=Library
+[CHAPTER]
+TIMEBASE=1/30
+START=966
+END=1062
+title=Reading room
+[CHAPTER]
+TIMEBASE=1/30
+START=1062
+END=1176
+title=Ceremonial hall
+[CHAPTER]
+TIMEBASE=1/30
+START=1176
+END=1278
+title=Keynote hall
+[CHAPTER]
+TIMEBASE=1/30
+START=1278
+END=1362
+title=The auditorium · 612 seats
+[CHAPTER]
+TIMEBASE=1/30
+START=1362
+END=1452
+title=Public Affairs
+[CHAPTER]
+TIMEBASE=1/30
+START=1452
+END=1548
+title=The Watch
+[CHAPTER]
+TIMEBASE=1/30
+START=1548
+END=1710
+title=Principal’s office
+[CHAPTER]
+TIMEBASE=1/30
+START=1710
+END=1797
+title=Private residence
+[CHAPTER]
+TIMEBASE=1/30
+START=1797
+END=1953
+title=World Table
+[CHAPTER]
+TIMEBASE=1/30
+START=1953
+END=2037
+title=Boardroom
+[CHAPTER]
+TIMEBASE=1/30
+START=2037
+END=2121
+title=Council chamber
+[CHAPTER]
+TIMEBASE=1/30
+START=2121
+END=2217
+title=Private temple
+[CHAPTER]
+TIMEBASE=1/30
+START=2217
+END=2322
+title=Circular assembly
+[CHAPTER]
+TIMEBASE=1/30
+START=2322
+END=2400
+title=Data centre
+[CHAPTER]
+TIMEBASE=1/30
+START=2400
+END=2478
+title=Garden Line
+[CHAPTER]
+TIMEBASE=1/30
+START=2478
+END=2676
+title=Garden Line · Driving desk
+[CHAPTER]
+TIMEBASE=1/30
+START=2676
+END=2781
+title=Sculpture gardens
+[CHAPTER]
+TIMEBASE=1/30
+START=2781
+END=2889
+title=Garden pavilion
+[CHAPTER]
+TIMEBASE=1/30
+START=2889
+END=2985
+title=Gardens at dusk
+[CHAPTER]
+TIMEBASE=1/30
+START=2985
+END=3126
+title=Grand atrium at night
