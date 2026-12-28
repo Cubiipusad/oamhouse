@@ -27,14 +27,14 @@ vec2 orthographic(vec2 p,vec2 angle){
 vec3 map_colour(vec2 lookup, float intensity){
 	vec3 masks=texture(atlas,lookup).rgb;
 	float graticule=grid(lookup*vec2(24.,12.));
-	vec3 ink=vec3(.009,.035,.038);
-	vec3 plate=mix(vec3(.078,.25,.215),vec3(.416,.389,.216),intensity);
+	vec3 ink=vec3(.009,.010,.013);
+	vec3 plate=mix(vec3(.152,.161,.183),vec3(.418,.356,.274),intensity);
 	vec3 islands=mix(ink,plate,masks.r);
-	return islands+vec3(.11,.324,.344)*masks.b+vec3(.087,.096,.082)*graticule;
+	return islands+vec3(.192,.197,.21)*masks.b+vec3(.087,.096,.082)*graticule;
 }
 void fragment(){
 	vec3 amber=vec3(.92,.713,.347);
-	vec3 frost=vec3(.199,.635,.621);
+	vec3 frost=vec3(.523,.612,.691);
 	vec2 p=vec2(UV.x-.5,.5-UV.y)*2.;
 	if(panel==0) {
 		float r=length(p);
@@ -48,7 +48,7 @@ void fragment(){
 		ALBEDO=relief*(1.-.57*vignette)+amber*(bead+cross_hair*.57)+frost*(.141*glint+.045*vignette);
 	} else {
 		p.x*=1.79;
-		vec3 surface=vec3(.006,.023,.028);
+		vec3 surface=vec3(.008,.009,.013);
 		if(panel==1 || panel==2) {
 			vec2 scale=vec2(.226,.446);
 			vec2 uv=vec2(panel==1?.309:.793,.452)+p*vec2(1.,-.5)*scale;
@@ -80,7 +80,7 @@ void fragment(){
 		} else {
 			float h=panel==3?1.:-1.;
 			p.x*=h;
-			surface+=vec3(.036,.076,.064)*grid(p*vec2(4.,6.));
+			surface+=vec3(.051,.056,.063)*grid(p*vec2(4.,6.));
 			for(int i=0;i<8;i++) {
 				float a=float(i)*.298;
 				float azimuth=p.y-(.33+.23*sin(inclination))*sin(p.x*2.8+a+TIME*.273*h*rate);

@@ -81,9 +81,10 @@ func _stable():
 	nav.prefer_stairs=false
 	nav.set_destination("library")
 	nav.refresh(1.,Vector3(-17.,0.,-1.322))
-	var initial=nav.trail.mesh
+	var initial=nav.trail.personal
 	var phase=nav.trail.phase
 	var end=nav.trail.finish.global_position
+	nav.trail._tick(1.6)
 	var lamp=nav.trail.pools[0]
 	var place=lamp.global_position
 	nav.trail._tick(.325)
@@ -91,7 +92,7 @@ func _stable():
 	verify(lamp.visible and lamp.light_energy>.0,"Physical light switched off")
 	for i in 29:
 		nav.refresh(.26,Vector3(-17.-i*.55,0.,-1.322))
-		verify(nav.trail.mesh==initial and end.is_equal_approx(nav.trail.finish.global_position),"Walking along a channel moved the fixed circuit")
+		verify(nav.trail.personal==initial and end.is_equal_approx(nav.trail.finish.global_position),"Walking along a channel moved the fixed circuit")
 	nav.set_destination("")
 	verify(not nav.trail.visible and not nav.trail.finish.visible and not lamp.visible,"Clearing left lights on")
 

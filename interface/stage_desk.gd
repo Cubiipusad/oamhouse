@@ -44,12 +44,17 @@ func _screen_monitor():
 func move_level(x):
 	if page!="theatre" or dragging_fader<0:return
 	var fraction=clampf((x-fader_x)/229.,0.,1.)
-	_desk().set_fader(dragging_fader,snappedf(1.32*fraction,.0066))
+	_set_level(dragging_fader,snappedf(1.32*fraction,.0066))
 	game.lights_tick=0.
+
+func _set_level(index,value):
+	if game.visitors.mode=="client":
+		game.programme.route_panel("mix:%d:%d"%[index,roundi(value*10000.)])
+	else:_desk().set_fader(index,value)
 
 func desk_key(k):
 	if k in [KEY_F1,KEY_F2,KEY_F3]:
-		_recall(k-KEY_F1)
+		if not game.programme.route_panel("recall:"+str(k-KEY_F1)):_recall(k-KEY_F1)
 		return true
 	if k>=KEY_1 and k<=KEY_5:
 		game.choose("cue:"+str(k-KEY_1))
@@ -62,7 +67,7 @@ func desk_key(k):
 		var value=_desk().fader_value(index)
 		value+=.066 if k==KEY_RIGHT else -.066
 		if k==KEY_HOME or k==KEY_END:value=0. if k==KEY_HOME else 1.32
-		_desk().set_fader(index,value)
+		_set_level(index,value)
 		return true
 	if k in [KEY_LEFT,KEY_RIGHT] and show_tab==1 and game.services.slides:
 		game.choose("slide:-1" if k==KEY_LEFT else "slide:1")

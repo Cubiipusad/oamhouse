@@ -148,9 +148,10 @@ func _globe(g):
 	var collider=CollisionShape3D.new()
 	var shape=CylinderShape3D.new()
 	shape.radius=1.301
-	shape.height=1.71
+	# Stop at the desktop so the two tilted touchscreens remain exposed.
+	shape.height=.88
 	collider.shape=shape
-	collider.transform=g.xf*Transform3D(Basis.IDENTITY,U*.856)
+	collider.transform=g.xf*Transform3D(Basis.IDENTITY,U*(shape.height*.5))
 	g.root.shell.add_child(collider)
 	var pole:=v(0,1.933,0)
 	var globe=SphereMesh.new()

@@ -108,7 +108,7 @@ func _public_spaces():
 	preload("res://rooms/grounds.gd").new().build(grounds)
 	grounds.finish()
 	_sun_surfaces(grounds)
-	_reveal(core,Vector3(0,3.894,0),Vector3(18.4,7.95,18.4))
+	_reveal(core,Vector3(0,3.16,0),Vector3(18.4,6.48,18.4))
 	_reveal(atrium,Vector3(0,4.172,-23),Vector3(28.2,12.345,27.187))
 	_add_door(Vector3(0,0,-9.814),0,5.694,3.501,"auto","atrium",false)
 	_add_door(Vector3(0,0,28.077),0,4.515,4.02,"auto","entrance",false)

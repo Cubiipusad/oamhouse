@@ -10,6 +10,18 @@ const BAY=1.2
 const START=Vector3(0,0,-.693)
 const SIDES=[-1,1]
 const LIGHT=Color("fff1da")
+const FLIGHTS=4
+const STEPS=16
+
+# Walking data must land on the real flats. A diagonal through the whole
+# stairwell cuts through the top of each of the lower two ramps.
+static func profile(ground:Vector3):
+	var path=[]
+	for i in FLIGHTS:
+		var foot=ground+START+Y*(i*RISE)+F*(i*(RUN+BAY))
+		path.append(foot)
+		path.append(foot+F*RUN+Y*RISE)
+	return path
 
 func build(b,stop:int):
 	var gardens=stop==3
@@ -27,11 +39,11 @@ func build(b,stop:int):
 		b.box(Vector3(s*2.447,.157,1.212),Vector3(.09,.314,3.864),"bronze")
 		b.box(Vector3(s*2.419,.363,1.212),Vector3(.04,.036,3.864),"glow")
 		b.box(Vector3(s*1.712,4.293,1.213),Vector3(.128,.084,3.852),"glow")
-		R.run(b,Vector3(s*R.LANE,0,3.12),Vector3(s*R.LANE,0,-.679))
-	for i in 4:
+		R.run(b,Vector3(s*R.LANE,0,3.112),Vector3(s*R.LANE,0,-.679))
+	for i in FLIGHTS:
 		var head=base+F*RUN+Y*RISE
 		_flight(b,base,head)
-		if i<3:
+		if i<FLIGHTS-1:
 			base=head+F*BAY
 			_landing(b,head,base,stop)
 	_roof(b)
@@ -62,9 +74,9 @@ func _flight(b,foot,top):
 	var mid=(foot+top)*.5
 	b.collider(mid-normal*.087,Vector3(5.,.174,length+.004),slope)
 	b.block(mid-normal*.162,Vector3(4.993,.296,length),"ivory",slope)
-	for j in 16:
-		var edge=foot+Y*(RISE*(j+1)/16.)+F*(RUN*j/16.)
-		b.box(edge+Vector3(0,-.11,-RUN/32.),Vector3(4.998,.22,RUN/16.+.002),"stone")
+	for j in STEPS:
+		var edge=foot+Y*(RISE*(j+1)/STEPS)+F*(RUN*j/STEPS)
+		b.box(edge+Vector3(0,-.11,-RUN/(2.*STEPS)),Vector3(4.998,.22,RUN/STEPS+.002),"stone")
 		b.box(edge+Vector3(0,-.016,.006),Vector3(4.948,.034,.026),"bronze")
 		b.box(edge+Vector3(0,-.011,-.047),Vector3(4.919,.025,.029),"ivory")
 	for s in SIDES:
@@ -122,10 +134,14 @@ func _roof(b):
 		b.block(start+tangent*cover*.5+Vector3(s*1.71,-.056,0),Vector3(.207,.104,cover),"bronze",slope)
 		b.block(start+tangent*cover*.5+Vector3(s*1.71,-.114,0),Vector3(.091,.036,cover),"glow",slope)
 		b.block(start+tangent*(cover+pane*.5)+Vector3(s*1.71,-.031,0),Vector3(.096,.099,pane),"chrome",slope)
-	for i in 9:
-		var span=Vector3(0,1.35,-2.7)*i
-		var frame=b.group(START+span)
-		R.surround(frame,4.684,4.041,.502,.192,.165,"ivory",.19)
-		R.surround(frame,4.66,4.029,.49,.023,.184,"bronze",.39)
-		R.surround(frame,4.737,4.068,.529,.037,.177,"glow",1.18)
-		if i%2:frame.light(Y*3.114,LIGHT,2.489,6.791)
+	# Pair the portals around each flight. The landing's 1.2 m sign bay
+	# stays clear on both sides even though the roof has a constant pitch.
+	for flight in FLIGHTS:
+		for setback in [.7,RUN-.7]:
+			var run=flight*(RUN+BAY)+setback
+			var frame=b.group(START+F*run+Y*run*.5)
+			var foot=flight*RISE+setback*RISE/RUN-run*.5
+			R.surround(frame,4.684,4.041,.502,.192,.165,"ivory",foot+.19)
+			R.surround(frame,4.66,4.029,.49,.023,.184,"bronze",foot+.39)
+			R.surround(frame,4.737,4.068,.529,.037,.177,"glow",foot+1.18)
+			if setback>.8:frame.light(Y*3.114,LIGHT,2.489,6.791)

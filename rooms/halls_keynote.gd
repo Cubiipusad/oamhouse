@@ -221,7 +221,9 @@ func _concourse(b,s:float):
 		panel.box(Vector3(0,.025,0),Vector3(.348,.05,.211),pewter,0,false,.025)
 		panel.box(Vector3(0,.219,-.031),Vector3(.133,.438,.044),pewter)
 		panel.box(Vector3(0,.362,.014),Vector3(.736,.436,.055),pewter,0,false,.024)
-		panel.quad(Vector3(0,.362,.046),.691,.389,console_face)
+		var face=Vector3(0,.362,.046)
+		panel.quad(face,.691,.389,console_face)
+		panel.root.terminals.append([panel.xf.translated_local(face),3,"desk",Vector2(.691,.389)])
 		_tablet(f,Vector3(q*1.647,1.056,.167),.0)
 		f.box(Vector3(q*3.418,1.121,-.016),Vector3(.442,.133,.388),dark,0,false,.047)
 		f.box(Vector3(q*3.418,1.187,.016),Vector3(.383,.063,.283),pearl,0,false,.027)
@@ -622,7 +624,8 @@ func _recess(g,j:int):
 			for k in 4:
 				tray.box(Vector3(0,.029+.071*k,.182),Vector3(.394,.061,.314),pearl if k%2 else band)
 			tray.block(Vector3(0,.621,.135),Vector3(.379,.529,.074),dark,Vector3(-.318,0,0))
-			_status(tray,Vector3(0,.632,.171),.326,.472,-.318)
+			# _status takes the pitch from horizontal. This stand is upright.
+			_status(tray,Vector3(0,.634,.175),.326,.472,HALF-.318)
 
 func _return_lane(b,s:float):
 	var x:=s*P.LANE

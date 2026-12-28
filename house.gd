@@ -38,12 +38,17 @@ var chosen_seat=Vector3.INF:
 			site.parts.keynote.get_meta("seat_lights").mark(value)
 var identity
 var visitors
+var motion=preload("res://shared_motion.gd").new()
 var ceremonial=true
 var show_device=false
+var _solo_pass=[]
+var _last_auth=""
+var programme
+var work
 var automated=false
 
 func _ready():
-	get_window().title="OAM House    /    Edition 04"
+	get_window().title="OAM House    /    Edition 05"
 	automated=DisplayServer.get_name()=="headless" or get_tree().root.get_meta("review",false)
 	set_meta("temperature",21.0)
 	var plane=CanvasLayer.new()
@@ -80,6 +85,19 @@ func _ready():
 	visitors=preload("res://visitors.gd").new()
 	add_child(visitors)
 	visitors.bind(self)
+	motion.bind(self)
+	visitors.message.connect(_on_packet)
+	visitors.peer_ready.connect(_peer_joined)
+	visitors.peer_left.connect(_peer_departed)
+	visitors.session_ending.connect(motion.reset)
+	visitors.session_changed.connect(_session_changed)
+	visitors.profile_changed.connect(_profile_changed)
+	programme=preload("res://programme.gd").new()
+	add_child(programme)
+	programme.attach(self)
+	work=preload("res://workplace.gd").new()
+	add_child(work)
+	work.attach(self)
 	load_preferences()
 	_index_seats()
 	player.footfall.connect(_step)
@@ -87,7 +105,55 @@ func _ready():
 	ui.ready_to_visit=true
 	loaded=true
 	building_ready.emit()
-	print("OAM House ready | Edition 04 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
+	print("OAM House ready | Edition 05 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
+
+func _on_packet(sender,channel,data):
+	if channel=="motion":motion.receive(sender,data)
+
+func _peer_joined(id):
+	motion.joined(id)
+	ui.alert(visitors.display_name(id)+" joined    ·    N    People & permissions")
+
+func _peer_departed(id):
+	motion.departed(id)
+	ui.alert(visitors.display_name(id)+" left the visit")
+
+func _session_changed():
+	if visitors.mode=="client":
+		_solo_pass=[watch,ceremonial]
+		_last_auth=""
+		_profile_changed()
+	elif _solo_pass:
+		watch=_solo_pass[0]
+		ceremonial=_solo_pass[1]
+		_solo_pass.clear()
+		_last_auth=""
+		if ui.page not in ["","visits"]:ui.open("")
+		ui.alert("Visit ended    ·    Back in your own house")
+	cooldown=0.
+
+func _profile_changed():
+	if visitors.mode!="client":return
+	var job=visitors.role()
+	var auth=job+visitors.department()
+	if auth==_last_auth:return
+	var before=_last_auth
+	_last_auth=auth
+	watch=job in ["Director","Watch"]
+	ceremonial=job=="Director"
+	if ui.page not in ["","visits"]:ui.open("")
+	var loc=site.plan.location(player.position)
+	var restricted=P.private(loc) and not (job=="Staff" and loc in motion.STAFF_AREAS)
+	if (not watch and (restricted or in_watch_lift() or (loc in ["east","west","stairs"] and P.near_level(player.position.y) in [0,3]))) or (not ceremonial and loc in ["regalia","foundation","reserve"]):
+		player.stand()
+		player.position=Vector3(0,.04,5.41)
+		player.velocity=Vector3.ZERO
+		player.rotation=Vector3.ZERO
+		route.set_destination("")
+		where="reception"
+		site.cull(player.position)
+	if before!="":ui.alert("Access updated    ·    "+job+"    /    "+visitors.department())
+	cooldown=0.
 
 func _step():
 	var soft=where in ["ceremony","sanctum","class","meeting1","meeting2","lounge","apartment","training","keynote","board"]
@@ -113,6 +179,10 @@ func _change_model(step:int):
 
 func _input(event):
 	if not loaded:return
+	if work and work.active:
+		work.handle(event)
+		get_viewport().set_input_as_handled()
+		return
 	if identity and focused and ui.page=="" and identity.tailor_input(event,ui):return
 	if event is InputEventMouseButton and not event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		ui.release()
@@ -132,7 +202,7 @@ func _input(event):
 		elif ui.page!="":choose(ui.click(event.position))
 		elif site.train.driver:
 			var cmd=site.train.press_pad(player)
-			if cmd=="dock":ui.alert(site.train.toggle_dock(),1.72)
+			if cmd=="dock":ui.alert(motion.toggle_dock(),1.72)
 			elif cmd=="service" or (cmd=="automatic" and site.train.phase=="idle"):ui.open("rail")
 			elif cmd=="automatic":interact()
 			if cmd!="":audio.play("click",1.08,-6.)
@@ -191,22 +261,30 @@ func _input(event):
 	if k in [KEY_Q,KEY_E,KEY_BRACKETLEFT,KEY_BRACKETRIGHT] and _change_model(-1 if k in [KEY_Q,KEY_BRACKETLEFT] else 1):return
 	if k==KEY_H:ui.clean=not ui.clean
 	if player.seated and player.swivel and k in [KEY_A,KEY_D]:return
-	if player.seated and k in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_E,KEY_SPACE]:
+	if player.seated and k==KEY_E:
+		interact()
+		return
+	if player.seated and k in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_SPACE]:
 		player.stand()
 		return
 	if site.train.driver and k in [KEY_X,KEY_SPACE,KEY_0]:
-		if k==KEY_X:ui.alert(site.train.toggle_dock(),1.72)
+		if k==KEY_X:ui.alert(motion.toggle_dock(),1.72)
 		else:site.train.coast()
 		audio.play("click",.96,-9)
 		return
 	if k==KEY_SPACE:pending_jump=true
 	elif k==KEY_E:interact()
 	elif k==KEY_L and context=="door" and subject.mode=="lock":
+		if motion.lock(subject):return
 		ui.alert(subject.toggle(_allowed(subject),true))
 		audio.play("click")
 
 func choose(id):
 	if id=="":return
+	if visitors.mode=="client" and id in ["guest","watch","ceremonial","heat-","heat+","cycle","auto","hour-","hour+","power-","power+","local+","local-"]:
+		ui.alert("These settings are managed by the host")
+		return
+	if programme.route_panel(id) or motion.choose(id):return
 	audio.play("click")
 	if id=="recover":
 		if ui.page!="":ui.open("")
@@ -251,7 +329,8 @@ func choose(id):
 		route.set_destination(room)
 		ui.open("")
 		ui.welcome_time=0
-		if P.private(room) and not watch:ui.alert("Watch card required   ·   P   Device")
+		if P.private(room) and not watch and not (visitors.role()=="Staff" and room.get_slice("/",0) in motion.STAFF_AREAS):
+			ui.alert("Ask your host for access" if visitors.mode=="client" else "Watch card required   ·   P   Device")
 	elif id=="clear":
 		chosen_seat=Vector3.INF
 		route.set_destination("")
@@ -327,17 +406,21 @@ func in_watch_lift():
 
 func interact(point:bool=false):
 	if site.train.driver:
-		ui.alert(site.train.leave_controls(),1.88)
+		ui.alert(motion.leave_controls(),1.88)
 		audio.play("click")
 		cooldown=0
 		return
 	if player.seated:
+		var station=information.nearest(where,player.eye)
+		if station!="" and work.begin(station):return
 		player.stand()
 		return
 	# Sample the object at key-down. A lift may have just finished opening
 	# or the visitor may have turned to a neighbouring seat since the HUD tick.
 	_context(player.position)
+	if motion.interact(context,subject):return
 	match context:
+		"work":work.begin(subject)
 		"facility":facilities.use()
 		"identity":_change_model(1)
 		"door":
@@ -380,23 +463,32 @@ func interact(point:bool=false):
 				audio.play("open",.61,-7)
 				ui.alert("Archive    /    Moving shelves",1.6)
 			else:audio.play("deny")
-		"seat":
-			player.sit(subject[0],subject[1],subject[2] if subject.size()>2 else null)
-			if site.plan.location(subject[0])=="keynote":
-				var eye=site.parts.keynote.to_local(player.resting+Vector3.UP*1.183)
-				player.pitch=atan2(6.65-eye.y,Vector2(eye.x,eye.z+33.96).length())
-			if subject[0].is_equal_approx(chosen_seat):
-				chosen_seat=Vector3.INF
-				if route.target.begins_with("keynote/seat_"):route.set_destination("")
-			cooldown=0
+		"seat":take_seat(subject)
+
+func take_seat(entry):
+	player.sit(entry[0],entry[1],entry[2] if entry.size()>2 else null)
+	if site.plan.location(entry[0])=="keynote":
+		var eye=site.parts.keynote.to_local(player.resting+Vector3.UP*1.183)
+		player.pitch=atan2(6.65-eye.y,Vector2(eye.x,eye.z+33.96).length())
+	if entry[0].is_equal_approx(chosen_seat):
+		chosen_seat=Vector3.INF
+		if route.target.begins_with("keynote/seat_"):route.set_destination("")
+	cooldown=0
 
 func _allowed(door):
-	return watch and (door.rank==0 or ceremonial)
+	return motion.allowed(door,visitors._self_id)
 
 func _context(p):
 	context=""
 	subject=null
 	ui.hint=""
+	if work and work.active:return
+	var station_key=information.nearest(where,player.eye)
+	if station_key!="":
+		context="work"
+		subject=station_key
+		ui.hint="E    "+work.prompt(station_key)+("     /     Space    Stand" if player.seated else "")
+		return
 	if player.seated:
 		ui.hint="A / D    Swivel      E    Stand" if player.swivel else "E    Stand"
 		return
@@ -451,6 +543,9 @@ func _context(p):
 			ui.hint="E    Sit"
 			return
 		var side=t.controls_at(p)
+		if side and motion.other_driver()!="":
+			ui.hint=motion.other_driver()+" is driving"
+			return
 		if side and t.phase in ["idle","run"]:
 			var index=t.station+side
 			if index>=0 and index<P.STATIONS.size() and (t.phase=="idle" or side==t.direction):
@@ -588,17 +683,17 @@ func _physics_process(dt):
 	facilities.tick(dt)
 	recovery.tick(self,dt)
 	var p=player.position
-	var can_move=focused and ui.page=="" and not (identity and identity.tailoring())
+	var can_move=focused and ui.page=="" and not work.active and not (identity and identity.tailoring())
 	var carry=false
 	var motor=0.0
 	for lift in site.lifts:
 		var last_phase=lift.phase
-		if lift.tick(dt,player) and lift.position.distance_to(Vector3(p.x,0,p.z))<7:audio.play("lift")
+		if motion.tick_lift(lift,dt) and lift.position.distance_to(Vector3(p.x,0,p.z))<7:audio.play("lift")
 		if lift.phase!=last_phase:cooldown=0.
 		if lift.passenger:
 			carry=true
 			motor=absf(lift.speed)*.138
-	if site.train.tick(dt,player,can_move) and site.train.car.global_position.distance_to(p)<10:
+	if motion.tick_train(dt,can_move) and site.train.car.global_position.distance_to(p)<10:
 		audio.play("lift",.81)
 		ui.alert(P.STATIONS[site.train.station]+"   ·   Doors opening",1.74)
 		cooldown=0
@@ -613,11 +708,10 @@ func _physics_process(dt):
 	if visitors:visitors.tick(dt)
 	p=player.position
 	var gate_state=site.check_phase
-	if site.scan(dt,p,watch):audio.play("verify")
+	if motion.scan(dt,p):audio.play("verify")
 	if gate_state!="scan" and site.check_phase=="scan":audio.play("sweep",1.0,-11.)
 	for door in site.doors:
-		if door.amount==0 and not door.target and door.position.distance_squared_to(p)>77:continue
-		door.update(dt,p,_allowed(door))
+		if not motion.tick_door(door,dt,p):continue
 		if door.target!=door.sound_open:
 			door.sound_open=door.target
 			if door.distance(p)<5:audio.play("open",1.12 if door.target else .97)
@@ -625,6 +719,8 @@ func _physics_process(dt):
 		if door.target!=door.sound_open:
 			door.sound_open=door.target
 			if door.distance(p)<7:audio.play("open")
+	motion.tick(dt)
+	programme.tick(dt)
 	cooldown-=dt
 	lights_tick-=dt
 	if cooldown<=0 or p.distance_to(old_position)>.839:

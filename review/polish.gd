@@ -110,7 +110,7 @@ func _progress():
 	car.request(3,true)
 	await ticks(94)
 	var initial=car.progress()
-	var valid=initial>.01 and "UP TO 2" in car.indicators[3].text
+	var valid=initial>.01 and car.lanterns[3].emission_energy_multiplier>.5 and car.lanterns[0].emission_energy_multiplier<.2
 	press(KEY_U)
 	await ticks(4)
 	check(car.inside(p.position) and car.cabin.to_local(p.position).distance_to(Vector3(0,0,2.08))<.105,"Recovery stays in a moving lift")
@@ -119,13 +119,13 @@ func _progress():
 		if car.phase=="idle":break
 		var delta=car.progress()
 		valid=valid and delta>=initial-.0001
-		for marker in car.pointers:valid=valid and absf(marker.position.y-.39*(delta-1.5))<.0002
-		valid=valid and absf(car.travel_marker.position.x-.627*(delta-1.5))<.0002
+		for label in car.landing_labels:valid=valid and label.text==car.floor_letter.text
+		valid=valid and absf(car.travel_marker.position.x-car.TILE_STEP*(delta-1.5))<.0002
 		initial=delta
 		count+=1
 		await physics_frame
-	check(count>180 and valid and car.progress()==3.,"Lift A pointer and cabin strip travel together over all floors")
-	check("HERE" in car.indicators[3].text and "CAR AT" in car.indicators[0].text,"Both ends of the journey show the arrival")
+	check(count>180 and valid and car.progress()==3.,"Lift A call-panel and cabin displays agree through all floors")
+	check(car.lanterns[3].emission_energy_multiplier>1.8 and car.lanterns[0].emission_energy_multiplier<.2 and car.landing_labels[0].text=="2","Only the arrival frame lights up while all call panels report the level")
 
 func _outer_stairs():
 	for station in [3,4]:

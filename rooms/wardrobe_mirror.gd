@@ -28,6 +28,7 @@ var nameplate:Label3D
 var swatches=[]
 var previews=[]
 var highlight=0.
+var prime_glass=false
 signal changed(index:int)
 
 func install(space):
@@ -46,7 +47,11 @@ func install(space):
 	if DisplayServer.get_name()=="headless":return
 	window=SubViewport.new()
 	window.name="Looking glass"
-	window.size=Vector2i(1344,912)
+	# Keep the exact glass aspect and avoid supersampling the entire mirror
+	# on smaller displays. A fixed allocation survives door and look changes.
+	var units=clampi(roundi(float(get_window().size.y)/19.),32,48)
+	window.size=Vector2i(28,19)*units
+	window.use_occlusion_culling=true
 	window.world_3d=get_viewport().world_3d
 	window.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	# The House uses an MSAA viewport. Give the reflected eye multisample
@@ -58,8 +63,10 @@ func install(space):
 	reflected=Camera3D.new()
 	reflected.name="Reversed eye"
 	reflected.set_cull_mask_value(SILVER,false)
+	reflected.set_cull_mask_value(20,false) # A private desktop never reflects.
 	reflected.keep_aspect=Camera3D.KEEP_HEIGHT
 	window.add_child(reflected)
+	prime_glass=true
 	var finish=StandardMaterial3D.new()
 	finish.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	finish.albedo_texture=window.get_texture()
@@ -74,6 +81,7 @@ func install(space):
 		var env=scene.duplicate()
 		env.ssr_enabled=false
 		env.ssil_enabled=false
+		env.ssao_enabled=false
 		env.tonemap_mode=Environment.TONE_MAPPER_LINEAR
 		env.tonemap_exposure=1.
 		env.adjustment_enabled=false
@@ -191,6 +199,14 @@ func tick(dt:float):
 	if not tailoring():_reflect(visitor.eye)
 
 func _process(dt):
+	if prime_glass:
+		# The glass needs its own MSAA target and shader pipelines. Warm
+		# them once during construction, away from the first fitting.
+		prime_glass=false
+		if window.render_target_update_mode==SubViewport.UPDATE_DISABLED:
+			reflected.global_transform=room.global_transform*Transform3D(Basis(Vector3.UP,PI),PLANE-Vector3.BACK*4.)
+			reflected.set_frustum(HEIGHT,Vector2.ZERO,4.,35.)
+			window.render_target_update_mode=SubViewport.UPDATE_ONCE
 	if room.is_visible_in_tree() and (not visitor or room.global_position.distance_squared_to(visitor.global_position)<107.):
 		for specimen in previews:
 			specimen.preview(dt,specimen.selection,specimen.selection==choice)
@@ -205,7 +221,11 @@ func _reflect(eye:Camera3D):
 		window.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		return
 	var local=room.to_local(eye.global_position)-PLANE
-	if local.z<=.09 or local.z>13.2 or absf(local.x)>6.5 or absf(local.y)>3.2:
+	# Outside the room the reflection is bounded by the doorway.
+	# Project both outer edges of the glass through the opposite jamb.
+	var doorway=3.5-PLANE.z
+	var blocked=local.z>doorway and absf(local.x)>1.72+(WIDTH*.5+1.72)*(local.z/doorway-1.)
+	if blocked or local.z<=.09 or local.z>13.2 or absf(local.x)>6.5 or absf(local.y)>3.2:
 		window.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		return
 	var position=PLANE+Vector3(local.x,local.y,-local.z)
@@ -219,7 +239,6 @@ func _reflect(eye:Camera3D):
 	var source=room.get_world_3d().environment
 	if source and reflected.environment:
 		reflected.environment.ambient_light_energy=source.ambient_light_energy
-		reflected.environment.ssao_enabled=source.ssao_enabled
 	var centre=rect.get_center()
 	var ratio=minf(1.,1.055*maxf(rect.size.x/WIDTH,rect.size.y/HEIGHT))
 	ratio=maxf(.065,ratio)

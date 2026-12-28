@@ -29,6 +29,11 @@ func run():
 	for j in 7:wheel(1)
 	check(tr.demand==1.,"end stop on power")
 	await ticks(122)
+	press(KEY_R)
+	await ticks(12)
+	check(tr.demand==1. and h.ui.page=="rail","automatic selector preserves the manual lever")
+	press(KEY_R)
+	await ticks(3)
 	var speed=tr.speed
 	press(KEY_SPACE)
 	await ticks(24)
@@ -44,6 +49,10 @@ func run():
 		await physics_frame
 	check(tr.station==2 and tr.next==3 and tr.phase=="run" and tr.driver,"pass East wing and retain manual control")
 	check(cruise>14 and tr.speed>14 and interlocked,"line speed with platform and car doors shut")
+	var onward=tr.metres_to(tr.next)
+	await ticks(21)
+	check(tr.traction>.99 and not tr.assist and tr.demand==1.,"speed governor never moves handle into the docking brake")
+	check(tr.metres_to(tr.next)<onward and tr.metres_to(tr.target)>tr.metres_to(tr.next),"next and final distances independent while skipping stops")
 	press(KEY_X)
 	check(tr.target==3 and not tr.will_pass(),"dock at next station with a single key")
 	await standby(tr)
@@ -59,6 +68,7 @@ func run():
 		if tr.car.position.x<65.:break
 		await physics_frame
 	check(tr.driver and tr.direction==-1 and tr.speed>14 and tr.passing,"westbound through run")
+	check(not tr.assist and tr.traction>.99 and tr.metres_to(tr.next)==ceili(tr.car.position.x-55.),"westbound cab shows real distance and held power")
 	press(KEY_X)
 	check(tr.target==1 and tr.will_pass() and not tr.passing,"late request goes to the first reachable platform")
 	await standby(tr)

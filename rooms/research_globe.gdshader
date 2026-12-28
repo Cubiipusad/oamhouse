@@ -20,7 +20,9 @@ void fragment(){
 	vec3 survey=texture(districts,uv).rgb;
 	float grid=paper_grid(uv*vec2(24.,12.));
 	float fine=paper_grid(uv*vec2(72.,36.));
-	float edge=pow(1.-max(dot(NORMAL,VIEW),0.),2.8);
+	// Near the lens axis interpolated normals can exceed unit length
+	// by a few ulps. A negative base in pow() blooms across the sphere.
+	float edge=pow(1.-clamp(dot(normalize(NORMAL),VIEW),0.,1.),2.8);
 	float incidence=clamp(.72+.314*dot(n,normalize(vec3(.43,.56,.73))),.0,1.);
 	vec3 deep=vec3(.009,.046,.078);
 	vec3 sea=vec3(.03,.137,.204);

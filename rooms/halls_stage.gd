@@ -227,6 +227,10 @@ func _speaker(b):
 	_race(g,Vector3(0,1.126,.012),1.179,.692,.032,porcelain)
 	g.block(Vector3(0,1.184,-.049),Vector3(.517,.027,.317),dark,Vector3(-.182,0,0))
 	g.block(Vector3(0,1.201,-.053),Vector3(.482,.017,.294),console_face,Vector3(-.182,0,0))
+	# The public face of the lectern points downstage. The touch display
+	# faces its speaker and moves with the wheeled preset.
+	var panel=Transform3D(Basis.from_euler(Vector3(.182-PI*.5,PI,0)),Vector3(0,1.211,-.055))
+	b.set_meta("speaker_display",g.xf*panel)
 	for hand:float in LEFT_RIGHT:
 		var base:=Vector3(hand*.326,1.149,.104)
 		g.cyl(base,.042,.016,finish_set[MASK],false,16)

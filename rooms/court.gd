@@ -155,7 +155,9 @@ func _garden_walk(b,s):
 	var x0=-42.619 if left else 16.848
 	var x1=-16.823 if left else 43.406
 	var outer=-38.375 if left else 38.375
-	var shade=6.005
+	# The colonnade soffit includes a 528 mm structural cap. Leave a
+	# rebate below the 6.52 m upper slab in both lecture and office wings.
+	var shade=5.955
 	var line=wall("S",21.315,centre-8.229,centre+8.228,-.063,6.036,
 		[[centre+3.956,2.291,4.167,2.329]],2.715,.087)
 	var back=wall("S",20.846,outer-4.316,outer+4.311,-.072,6.032,

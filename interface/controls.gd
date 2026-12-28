@@ -115,7 +115,16 @@ func walls_page():
 func menu_page():
 	header("OAM House","Visitor guide")
 	var rows=[
-		["W A S D    /    Mouse","Walk and look around"],["Shift    /    Space","Sprint and jump"],["E   or   Click","Use a control, open a door or sit"],["L","Lock or unlock the nearest private door"],["M    /    P","Find a room or adjust the house controls"],["R    on board","Ride to a stop on automatic"],["E    at a desk","Drive the train or hand back control"],["W   /   S   /   Wheel","Set throttle or brake. Space to coast."],["X    at a desk","Switch between docking and passing stops"],["H    /    F11","Hide the interface or toggle full screen"]]
+		["W A S D    /    Mouse","Walk and look around"],
+		["Shift    /    Space","Sprint and jump"],
+		["E   or   Click","Use a computer, lectern, door or seat"],
+		["L","Lock or unlock the nearest private door"],
+		["M    /    P","Find a room or adjust the house controls"],
+		["R    on board","Ride to a stop on automatic"],
+		["E    in a cab","Drive the train or hand back control"],
+		["W   /   S   /   Wheel","Set throttle or brake. Space to coast."],
+		["X    in a cab","Switch between docking and passing stops"],
+		["H    /    F11","Hide the interface or toggle full screen"]]
 	for i in rows.size():
 		var y=133+35*i
 		draw_text(38,y+28,rows[i][0],18,TEAL,font)
@@ -124,7 +133,7 @@ func menu_page():
 	var f=zone(35,491,600,44,"lan:open")
 	box(35,491,600,44,PALE.lerp(Color("d1e3e2"),f),6)
 	draw_text(49,519,"N",18,TEAL,font)
-	draw_text(83,519,"Visit together",18,DEEP,font)
+	draw_text(83,519,"Multiplayer",18,DEEP,font)
 	draw_text(254,519,"Y",17,TEAL,font)
 	draw_text(280,519,"Wave",17,DEEP,light_font)
 	var online="visitors" in game and game.visitors and game.visitors.connected

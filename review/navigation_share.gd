@@ -5,7 +5,7 @@ const Nav=preload("res://guidance.gd")
 const Build=preload("res://build.gd")
 const Stock=preload("res://inlay_stock.gd")
 const Hall=preload("res://rooms/halls_routes.gd")
-const Lens=preload("res://inlay.gd")
+const Lane=preload("res://detail.gd").LANE
 class Site extends Node3D:
 	var plan=preload("res://plan.gd").new()
 	var train={"aboard":false,"driver":false}
@@ -36,18 +36,11 @@ func powered(item):
 		total+=row.y-row.x
 	return total
 
-func metres(mesh):
-	if mesh==null:return 0.
-	var arrays=mesh.surface_get_arrays(0)
-	var v=arrays[Mesh.ARRAY_VERTEX]
-	var ix=arrays[Mesh.ARRAY_INDEX]
-	var area=0.
-	for i in range(0,ix.size(),3):
-		var a=v[ix[i]]
-		var b=v[ix[i+1]]
-		var c=v[ix[i+2]]
-		area+=(b-a).cross(c-a).length()*.5
-	return area/(2.*Lens.CHANNEL)
+func shared_length():
+	var length=0.
+	for path in trail.visitors:
+		for pair in path.spans:length+=pair.y-pair.x
+	return length
 
 func lamps():
 	var lit=0
@@ -60,28 +53,43 @@ func _lines():
 	nav.instruction="Keep going"
 	var own=line(-12,8)
 	trail.render(own)
-	var mesh=trail.mesh
+	var original=trail.personal
 	var version=trail.changed
 	var first=lamps()
 	var back=PackedVector3Array([Vector3(8,0,0),Vector3(3,0,0),Vector3(-12,0,0)])
 	nav.share_path(15,back)
 	check(trail.shared[15].spans.is_empty(),"reverse visitor owns no part of local line")
-	check(trail.other_mesh.mesh==null and lamps()==first,"no doubled lens or lights")
+	check(trail.lit.size()==1 and lamps()==first,"no doubled lens or lights")
 	nav.share_path(52,line(17,1))
-	check(absf(metres(trail.other_mesh.mesh)-9.)<.001,"only the 9 m extension lights")
-	var still=trail.other_mesh.mesh
+	check(absf(shared_length()-9.)<.001,"only the 9 m extension lights")
+	var still=trail.shared[52]
 	for i in 128:nav.share_path(52,line(17,1))
-	check(trail.other_mesh.mesh==still,"identical packets preserve the branch mesh")
+	check(trail.shared[52]==still,"identical packets preserve the active channel")
 	nav.share_path(15,line(20,4))
 	check(trail.shared[52].spans.is_empty(),"stable visitor order")
-	check(absf(metres(trail.other_mesh.mesh)-12.)<.001,"overlapping visitors have one 12 m extension")
+	check(absf(shared_length()-12.)<.001,"overlapping visitors have one 12 m extension")
 	nav.share_path(15,PackedVector3Array())
-	check(not trail.shared.has(15) and absf(metres(trail.other_mesh.mesh)-9.)<.001,"peer exit returns shared section to remaining visitor")
+	check(not trail.shared.has(15) and absf(shared_length()-9.)<.001,"peer exit returns shared section to remaining visitor")
 	nav.clear_shared()
-	check(own==trail.polyline and trail.mesh==mesh and version==trail.changed,"shared edits preserve local mesh, polyline and revision")
+	check(own==trail.polyline and trail.personal==original and version==trail.changed,"shared edits preserve local circuit, polyline and revision")
 	check(nav.target=="tea" and nav.instruction=="Keep going" and trail.finish.position==own[-1],"shared edits preserve destination and instruction")
-	check(trail.shared.is_empty() and trail.other_mesh.mesh==null and lamps()==first,"remote geometry and lights cleared")
+	check(trail.shared.is_empty() and shared_length()==0. and lamps()==first,"remote geometry and lights cleared")
 	nav.set_destination("")
+
+func _bare_floor():
+	var own=line(-12,8,2)
+	trail.render(own)
+	nav.share_path(12,line(19,-8,1))
+	trail._tick(1.5)
+	check(not trail.visible and trail.lit.is_empty() and not lamps(),"bare floor has no route mesh or spill")
+	check(trail.polyline==own and trail.shared[12].spans.is_empty(),"unlit walking data stays intact")
+	trail.render(line(-9,4))
+	trail._tick(.2)
+	nav.share_path(12,line(0,11,4))
+	check(absf(strip.cues[0].y-trail.personal.started-.2)<.001,"independent gradient start times")
+	check(absf(strip.lens.get_shader_parameter("clock")-strip.cues[0].y)<.001,"channels use one pulse clock")
+	nav.clear_shared()
+	trail.clear()
 
 func _channels():
 	var own=line(6,18,4)
@@ -90,7 +98,7 @@ func _channels():
 	nav.share_path(17,line(1,29,4))
 	check(absf(powered(strip)-28.)<.001 and strip.ranges.size()==4,"common metal channel has disjoint ownership")
 	check(strip.ranges[0].z<0 and strip.ranges[1].z>0,"each free section has the correct direction")
-	check(trail.mesh==null and trail.other_mesh.mesh==null,"no cover mesh on installed channel")
+	check(trail.lit==[strip] and trail.find_children("*","MeshInstance3D",false,false).is_empty(),"no cover mesh on installed channel")
 	nav.share_path(14,PackedVector3Array())
 	check(absf(powered(strip)-28.)<.001 and strip.ranges.size()==3,"widest remaining path takes over released interval")
 	nav.clear_shared()
@@ -121,7 +129,7 @@ func _curve():
 	nav.share_path(2,reverse)
 	check(trail.shared[9].spans.is_empty(),"opposite rotunda arc shares existing light")
 	check(absf(powered(ring)-.552*ring.radius)<.001 and ring.ranges.size()==2,"circle wraps without duplicate or blank intervals")
-	check(trail.other_mesh.mesh==null,"single original circular lens")
+	check(trail.lit==[ring],"single original circular lens")
 	nav.share_path(2,PackedVector3Array())
 	check(absf(powered(ring)-.552*ring.radius)<.001 and not trail.shared[9].spans.is_empty(),"wrapped circle restores remaining traveller")
 	nav.clear_shared()
@@ -133,15 +141,15 @@ func _stairs():
 		var b=xf*run[1]
 		nav.share_path(1,PackedVector3Array([a,b]))
 		nav.share_path(2,PackedVector3Array([b,a]))
-		check(not trail.visible and lamps()==0 and trail.other_mesh.mesh==null,"clear theatre stair "+str(run[0]))
+		check(not trail.visible and lamps()==0 and trail.lit.is_empty(),"clear theatre stair "+str(run[0]))
 	for edge in nav.network.edges:
 		if edge.steps<=0:continue
 		nav.share_path(1,PackedVector3Array(edge.line))
-		check(not trail.visible and lamps()==0 and trail.other_mesh.mesh==null,"clear "+edge.zone+" stair")
+		check(not trail.visible and lamps()==0 and trail.lit.is_empty(),"clear "+edge.zone+" stair")
 	var front=xf*Vector3(0,Hall.SKY_RAIL,Hall.SKY_FIRST)
 	var rear=xf*Vector3(0,Hall.SKY_DECK,Hall.BACK)
 	nav.share_path(1,PackedVector3Array([front,rear]))
-	check(trail.visible and absf(metres(trail.other_mesh.mesh)-front.distance_to(rear))<.003,"upper circle rake stays on")
+	check(trail.visible and absf(shared_length()-front.distance_to(rear))<.003,"upper circle rake stays on")
 	nav.clear_shared()
 
 func _real_trip():
@@ -199,6 +207,11 @@ func run():
 	site.add_child(floor)
 	Stock.run(floor,Vector3(0,0,4),Vector3(32,0,4))
 	Stock.circle(floor,Vector3(0,0,14),4.)
+	# Physical diffusers in the test floor. The route cannot invent them.
+	Stock.run(floor,Vector3(-12,0,0),Vector3(20,0,0))
+	Stock.run(floor,Vector3(-68,0,-Lane),Vector3(-11,0,-Lane))
+	var xf=site.plan.rooms.keynote.xf
+	Stock.run(floor,xf*Vector3(0,Hall.SKY_RAIL,Hall.SKY_FIRST),xf*Vector3(0,Hall.SKY_DECK,Hall.BACK))
 	strip=floor.get_child(0)
 	ring=floor.get_child(1)
 	nav=Nav.new()
@@ -206,6 +219,7 @@ func run():
 	nav.attach(site)
 	trail=nav.trail
 	_lines()
+	_bare_floor()
 	_channels()
 	_curve()
 	_stairs()

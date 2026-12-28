@@ -14,6 +14,9 @@ var target=false
 var width=3.6
 var height=3.35
 var wings=[]
+# Saturated signal lenses remain legible at the house's warm exposure.
+const GRANTED=Color("09eb2a")
+const RESTRICTED=Color("ff0810")
 var status:StandardMaterial3D
 var finish_closing=false
 var open_age=0.0
@@ -105,6 +108,9 @@ func install(parent:Node3D,origin:Vector3,yaw:float,wide:float,tall:float,kind:S
 	add_child(frame)
 	frame.init(wide,.15,tall)
 	status=frame.mat("red" if locked else "green").duplicate()
+	status.albedo_color=RESTRICTED if locked else GRANTED
+	status.emission=status.albedo_color
+	status.emission_energy_multiplier=1.12
 	if kind in ["manual","lock","gate"]:
 		var x=width/2+(.497 if arched else .228)
 		for side in [-1,1]:
@@ -221,12 +227,16 @@ func update(dt:float,p:Vector3,watch:bool):
 	if close and amount>.28:
 		if manual and not target:finish_closing=true
 		target=true
+	apply_state(dt,permitted)
+
+# Clients drive the same leaves and indicators from the host's decision.
+func apply_state(dt:float,permitted:bool):
 	if satin_glass:
 		var tint=1.0 if locked and not target else (.35 if mode=="lock" else .0)
 		if privacy!=tint:
 			privacy=move_toward(privacy,tint,dt*1.75)
 			satin_glass.set_shader_parameter("privacy",privacy)
-	var c=Color("5aefca") if permitted and not locked else Color("ee805c")
+	var c=GRANTED if permitted and not locked else RESTRICTED
 	if manual and permitted and not locked and not target:c=Color("75cbfc")
 	if mode=="gate" and permitted and not target:c=Color("75abc5")
 	if mode=="sensor" and not target:c=Color("f5b54a")

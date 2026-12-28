@@ -8,7 +8,7 @@ The scene `house.tscn` holds the root and its script. While the loading screen i
 
 ## Display content
 
-The root emits `building_ready` once the geometry, display registry, player and controls exist. A future data adapter can wait for that signal and publish a Texture2D or a SubViewportTexture. The caller supplies all content and determines its own refresh rate.
+The root emits `building_ready` once the geometry, display registry, player and controls exist. A local display adapter can wait for that signal and publish a Texture2D or a SubViewportTexture. The caller supplies all content and determines its own refresh rate.
 
 ```gdscript
 func put_in_office(office_texture: Texture2D):
@@ -21,12 +21,15 @@ func put_in_office(office_texture: Texture2D):
         displays.publish(keys[0], office_texture)
 ```
 
-- `information.list_screens()` lists all 164 keys in this edition. A room ID filters that list.
+- `information.list_screens()` lists all 378 keys in this edition. A room ID filters that list.
 - `information.screens[key]` is a Marker3D with metadata for `endpoint`, `category`, `room_id` and `face_size`. Dimensions are in metres. Keys use the form `room/category/number`. The number is the registration order within that room and category.
 - `information.publish(key, null)` restores the authored image. A missing key returns false.
 - `information.room_entered(room_id)` and `information.display_changed(key)` are signals. The marker nodes are also in the group `oam_displays`.
 - The keynote screen uses `keynote/panorama/01` and its curved shader. `atlas/map/01` points to the central 2:1 map plane. The two charts are `atlas/chart/01` and `atlas/chart/02`. The nine `oam_atlas_pins` markers carry `city`, `latitude` and `longitude` metadata.
-- The sample card and access controls are local gameplay state. A future service should enforce its own permissions before sending information to a screen.
+- 286 of these endpoints in 49 rooms are interactive. The `stations` subset of `screens` holds the terminal markers. When adding a display, set its actual size, keep local +Z toward the viewer and place it within reach of clear floor or a working seat. The moving Keynote lectern uses a marker attached to its carriage. `review/desk_reach.gd` audits approach positions and sightlines.
+- A direct `publish` call is local to one process. Reserve it for public material. Private document text uses the separate desk camera and a private render layer. For new CCTV, relay or reflection cameras, exclude layer 20.
+- `workplace.gd` handles input on the physical screen. `filing.gd` validates and stores revisions on the host and filters responses by role, department and station. Keep new fields out of shared packets unless intended for all visitors. `programme.gd` publishes the current slide or alert, chooses an aspect ratio for each display and restores the old feed on exit.
+- `visit_link.gd` handles the direct TLS session. `visitors.gd` handles invitations, membership, roster, motion and appearance updates. `shared_motion.gd` coordinates scene controllers on the host. Never use client-provided roles, file paths or executable content. Location is a simulation rule and must remain separate from real organisation identity checks.
 
 ## Plan and geometry
 
@@ -74,7 +77,31 @@ The first two visual scripts populate the numbered PNGs in `Current views`. The 
 
 The display check exercises publication and reset on every registered surface. The clearance check samples selected routes against static architecture. Dynamic doors and moving floors are covered separately in the interactive walkthrough and transport checks. The review and tools folders have `.gdignore` markers and are excluded from the playable build.
 
-Use matching 4.7.2 Windows export templates for a standalone release. Run `tools/notices.gd` with the same Godot version and export the **Windows Desktop** preset. The preset embeds the data in `Windows/OAM House 2.exe`. Include `Windows/Notices.txt` when distributing the application.
+## Packaging and testing Edition 05
+
+Use Godot 4.7.2 with matching Windows and Linux export templates and Python 3.11 or newer. Both presets embed the project in the executable. No signing credentials or player records belong in the project folder. The source backup intentionally omits the exported executables.
+
+From the project directory on Windows, with `GODOT_BIN` pointing to the Godot console executable, run the following commands.
+
+```powershell
+.\tools\engine.ps1 --headless --import
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/filing.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/visit_link.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/shared_motion.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/desk_reach.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/workstations.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/on_air.gd
+.\tools\engine.ps1 --headless --script tools/notices.gd
+.\tools\engine.ps1 --headless --export-release "Windows Desktop" "Windows/OAM House 5.exe"
+.\tools\engine.ps1 --headless --export-release Linux "Linux/OAM House 5.x86_64"
+python tools/test_visit.py
+python tools/package.py
+python tools/package.py --check
+```
+
+For physical mouse and keyboard coverage run `review/interaction.gd` with a rendering driver and a fixed frame rate of 60. For screenshots run `review/workstations.gd` or `review/on_air.gd` with a rendering driver and pass an existing output directory after `--`. The multiplayer test uses two editor processes on loopback with temporary profiles. Each runs the embedded project from a different release via `--main-pack`. This exercises the exported game data on one operating system. Also launch the extracted executable on each target OS to check the native runtime.
+
+The packager writes `OAM House releases/Edition 05` beside the project by default. Set `--out` for a different folder. Each archive includes the executable, first-visit instructions, the work guide, and notices. The packager checks the headers, embedded pack, contents, hashes and Linux permissions. Pass `--verify-to` with an empty scratch directory to retain extracted copies for further checks.
 
 The optional generators in this folder are for rebuilding art. The final meshes, images and shaders are already included. The original OAM SVG and the derived bevelled relief are both in `art`. The Natural Earth source and channel layout are documented in `suites_geodata.py`.
 

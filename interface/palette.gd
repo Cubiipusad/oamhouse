@@ -75,9 +75,7 @@ func attach(main):
 	light_face=B.sign_face(0,412)
 	caps=B.sign_face(.02,545)
 	number=B.sign_face(.01,478)
-	light_font=SystemFont.new()
-	light_font.font_names=PackedStringArray(["Segoe UI","Inter","Noto Sans"])
-	light_font.font_weight=400
+	light_font=B.ui_face()
 	return self
 
 func house_level():

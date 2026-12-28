@@ -6,6 +6,7 @@ const EARTH = "res://art/suites_earth.png"
 const ATLAS_SHADER = "res://art/suites_atlas.gdshader"
 const SIGNAL_SHADER = "res://art/suites_signal.gdshader"
 const Mill = preload("res://rooms/millwork.gd")
+const Inlay = preload("res://inlay_stock.gd")
 const SIDES = [-1, 1]
 const HALF = PI * 0.5
 const WARM = Color(1.0, 0.953, 0.916)
@@ -188,6 +189,9 @@ func _strip(b, x, z1, z2, yaw = 0.0):
 	for s in SIDES:
 		g.box(v(s * 0.79, 0.007, 0), v(0.019, 0.01, z2 - z1), "bronze")
 		g.box(v(s * 0.856, 0.007, 0), v(0.017, 0.01, z2 - z1), "brass")
+		# A 46 mm lens fits the 48 mm recess between the bronze and brass.
+		var half_run = (z2 - z1) * 0.5
+		Inlay.run(g, v(s * 0.823, 0, -half_run), v(s * 0.823, 0, half_run), "bronze", "ivory", 0.011, 0.046, 0.036)
 	for end in SIDES:
 		g.box(v(0, 0.007, end * ((z2 - z1) * 0.5 - 0.026)), v(1.573, 0.01, 0.024), "bronze")
 
@@ -537,7 +541,14 @@ func _apse(b):
 		var m = row[4]
 		var thick = row[3] - row[2]
 		var offset = (row[2] + row[3]) * 0.5
-		b.box(v(0, y, rear - offset), v(2 * dx, h, thick), m, 0, m == "stone")
+		# The return band terminates at the tall central tablet. Cutting
+		# its two ends here avoids a second surface behind the light strips.
+		if y >= 3.79 and y < 3.96:
+			var shoulder = (dx - 2.416) * 0.5
+			for s in SIDES:
+				b.box(v(s * (dx - shoulder), y, rear - offset), v(2 * shoulder, h, thick), m)
+		else:
+			b.box(v(0, y, rear - offset), v(2 * dx, h, thick), m, 0, m == "stone")
 		for s in SIDES:
 			var a = PI if s == -1 else HALF
 			b.arc(v(s * dx, y, dz), radius + row[2], radius + row[3], h, a, a + HALF, m, m == "stone")
@@ -590,12 +601,13 @@ func _apse(b):
 		curve.arc(v(0, 0.909, 0), radius - 0.644, radius, 0.029, t1, t2, "brass")
 		b.light(v(s * 4.082, 3.411, -9.231), AMBER, 0.861, 3.851)
 		_double_spot(b, s * 1.271, -9.361, 4.545, v(s * 0.767, 2.348, rear + 0.224), 1.726)
-		b.box(v(s * 2.325, 2.162, rear + 0.076), v(0.181, 3.021, 0.131), "bronze")
-		b.box(v(s * 2.218, 2.162, rear + 0.132), v(0.032, 3.043, 0.035), "brass")
-		b.box(v(s * 2.135, 2.162, rear + 0.112), v(0.032, 3.043, 0.041), HONEY)
-	# One OAM relief on a single uninterrupted stone face.
-	b.box(v(0, 2.078, rear + 0.13), v(4.221, 3.151, 0.181), "plaster", 0, false, 0.066)
-	b.logo(v(0, 2.277, rear + 0.209), 1.541)
+		# The cream infill, warm light channel and flanking battens meet
+		# the same rolled ceiling return across the full height of the bay.
+		b.box(v(s * 2.323, 2.238, rear + 0.103), v(0.186, 3.564, 0.211), "bronze")
+		b.box(v(s * 2.213, 2.238, rear + 0.176), v(0.034, 3.564, 0.081), "brass")
+		b.box(v(s * 2.155, 2.238, rear + 0.172), v(0.083, 3.564, 0.067), HONEY)
+	b.box(v(0, 2.238, rear + 0.126), v(4.232, 3.564, 0.199), "plaster", 0, false, 0.019)
+	b.logo(v(0, 2.389, rear + 0.225), 1.541)
 	_cred(b, v(0, 0, rear + 0.617), 5.731, 0, "ivory", "ivory")
 	_armillary(b, v(2.102, 0.863, rear + 0.625), 0.353)
 	_folio(b, v(-1.23, 0.863, rear + 0.598), 1)
@@ -679,8 +691,8 @@ func _office(b):
 	_round_meeting(huddle, v(0.024, 0, 3.367), 0.919, 4, "ivory", true, true)
 	_meeting_camera(huddle, v(0.024, 0.777, 3.367))
 	for s in SIDES:
-		_canopy(b, s * 7.935, -7.521, 4.152, 6.417)
-		_umbrella_light(b, v(s * 7.891, 4.123, -7.733), 1.414)
+		_canopy(b, s * 8.023, -7.521, 3.011, 5.637)
+		_umbrella_light(b, v(s * 8.023, 4.123, -7.733), 1.414)
 		b.light(v(s * 7.891, 2.641, -7.51), AMBER, 1.173, 5.487)
 		b.box(v(s * 2.089, 0.01, 8.49), v(0.024, 0.007, 5.791), "brass")
 		b.downlight(v(s * 1.928, 4.599, 8.532), 0.119)
@@ -688,6 +700,7 @@ func _office(b):
 	# Low concentric inlay marks the intersection of the three private paths.
 	b.ring(v(0, 0.008, 1.712), 2.037, 0.013, "brass")
 	b.ring(v(0, 0.009, 1.712), 1.946, 0.012, "bronze")
+	Inlay.circle(b, v(0, 0, 1.712), 1.9915, "bronze", "ivory", 0.011, 0.062, 0.048)
 	_halo(b, v(0, 4.583, 1.717), 1.037, 0.737, "brass")
 
 
@@ -985,6 +998,7 @@ func _frost(b, pos, width, height):
 func _print(b, regional):
 	# Silver map panels are inset flush between the floor cabinet and the
 	# illuminated pelmet. The small trays remain usable below the charts.
+	b.box(v(0, 2.061, -0.055), v(5.59, 4.122, 0.24), "stone")
 	b.box(v(0, 2.021, 0.093), v(5.541, 2.294, 0.114), "chrome")
 	b.box(v(0, 2.021, 0.157), v(5.493, 2.226, 0.022), "#bbbbba")
 	_map(b, v(0, 2.018, 0.179), 4.292, 0.0, true, regional)
@@ -998,9 +1012,14 @@ func _print(b, regional):
 		var x = 1.517 * (j - 1)
 		b.block(v(x, 0.941, 0.593), v(0.504, 0.065, 0.326), "chrome", v(0.312, 0, 0))
 		b.block(v(x, 0.979, 0.604), v(0.451, 0.018, 0.288), "#a9c1c8", v(0.312, 0, 0))
-	_disc(b, v(0, 3.562, 0.095), 0.202, 0.076, "chrome")
-	_disc(b, v(0, 3.562, 0.147), 0.173, 0.043, "glow")
-	b.ring(v(0, 3.562, 0.173), 0.112, 0.014, "brass", v(HALF, 0, 0))
+	var lamp = b.group(v(0, 3.741, 0.095))
+	var face = lamp.group(Vector3.ZERO)
+	face.rotation.x = HALF
+	face.xf = lamp.xf * face.transform
+	face.cyl(Vector3.ZERO, 0.202, 0.076, "chrome", false, 72)
+	face.cyl(v(0, 0.052, 0), 0.173, 0.043, "glow", false, 72)
+	lamp.ring(v(0, 0, 0.075), 0.157, 0.007, "brass", v(HALF, 0, 0))
+	lamp._place(preload("res://art/suites_oam.obj"), "black", Basis.from_scale(Vector3.ONE * 0.195), v(0, 0, 0.082))
 	b.box(v(0, 3.231, 0.152), v(5.577, 0.098, 0.192), "plaster")
 	b.box(v(0, 3.173, 0.208), v(5.495, 0.018, 0.031), "glow")
 
@@ -1328,23 +1347,6 @@ func _apartment(b):
 		b.downlight(v(-5.534, b.h, 6.303 - j * 2.099))
 
 
-func _disc(b, p, radius, thick, finish):
-	# Vertical turned-metal plates need more radial divisions than a narrow beam.
-	var face = MeshInstance3D.new()
-	var disc = CylinderMesh.new()
-	disc.radial_segments = 72
-	disc.rings = 0
-	disc.height = thick
-	disc.top_radius = radius
-	disc.bottom_radius = radius
-	face.mesh = disc
-	face.material_override = b.mat(finish)
-	face.rotation.x = HALF
-	face.position = p
-	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b.add_child(face)
-
-
 # The departments have their own front of house, glazed internal street,
 # service counters and lockable director's rooms. All walls are two-sided.
 const AMBER = Color(1.0, 0.827, 0.626)
@@ -1658,7 +1660,7 @@ func _intake(b, x, z, name_text, width, seats):
 	b.light(v(x, 3.209, z + 0.593), AMBER, 1.104, 5.739)
 
 
-func _turnaround(b, pos, width, yaw = 0.0, art_style = 3, soffit = 4.6, wall_z = -0.036):
+func _turnaround(b, pos, width, yaw = 0.0, art_style = 3, soffit = 4.6, wall_z = -0.079):
 	var g = b.group(pos, yaw)
 	_rug(g, 0, 1.988, width + 0.072, 3.882)
 	g.sofa(v(0, 0, 0.711), width - 1.456)
@@ -2120,6 +2122,22 @@ func _pinboard(b, center, width, depth, columns):
 				board.box(v(x - step * 0.218 + size / 2, y + (1 - n) * depth * 0.032, 0.134), v(size, 0.012, 0.006), ink)
 
 
+func _presenter_pad(b, p, yaw):
+	# A low folding console beside the chair's papers. The raised edge
+	# faces the displays, so the controls face the seated presenter.
+	var foot = b.group(p, yaw)
+	foot.box(v(0, 0.011, 0), v(0.372, 0.022, 0.219), "bronze", 0, false, 0.01)
+	foot.box(v(0, 0.073, -0.063), v(0.251, 0.115, 0.039), "chrome", 0, false, 0.014)
+	var face = foot.group(v(0, 0.109, 0))
+	face.rotation.x = -0.968
+	face.xf = foot.xf * face.transform
+	face.box(Vector3.ZERO, v(0.435, 0.268, 0.032), "chrome", 0, false, 0.014)
+	face.box(v(0, 0, 0.016), v(0.422, 0.253, 0.006), "ink", 0, false, 0.003)
+	var center = v(0, 0, 0.02)
+	face.picture(center, 0.396, 0.223, "res://art/lcd_2.png", 0, true)
+	face.root.terminals.append([face.xf.translated_local(center), 2, "desk", Vector2(0.396, 0.223)])
+
+
 func _meeting(b, id):
 	if id == "meeting1":
 		_round_room(b)
@@ -2134,6 +2152,7 @@ func _round_room(b):
 	b.ring(center + v(0, 0.026, 0), 2.951, 0.011, "brass")
 	b.ring(center + v(0, 0.026, 0), 2.834, 0.008, "ivory")
 	var c = _round_meeting(b, center, 1.582, 8, "plaster", true, true)
+	_presenter_pad(c, v(0, 0.777, 1.301), -0.324)
 	c.cyl(v(0, 0.779, 0), 0.479, 0.024, "brass", false, 48)
 	c.cyl(v(0, 0.794, 0), 0.424, 0.03, "bronze", false, 48)
 	c.cyl(v(0, 0.824, 0), 0.229, 0.049, "ink", false, 48, 0.187)
@@ -2215,6 +2234,7 @@ func _long_meeting(b):
 	_rug(center, 0, 0, 5.351, 7.654)
 	_conference(center, 5.318, 1.916, 4, "ivory")
 	_meeting_camera(center, v(0, 0.817, 0))
+	_presenter_pad(center, v(-0.457, 0.79, 2.191), 0.297)
 	# Long, translucent downlight over the cable spine. Travertine baffles and
 	# suspended satin end pieces sit above eye level.
 	_canopy(b, 0, -0.112, 4.156, 7.754, 4.126, "#b7aea2")

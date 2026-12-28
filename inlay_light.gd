@@ -1,6 +1,6 @@
-extends MeshInstance3D
-## A single lighting clock for every visitor. The local polyline and mesh
-## remain independent of shared state, even while riding a lift or a train.
+extends Node3D
+## A shared pulse clock for all installed diffusers. Only the walking data
+## travels over the network. Local and remote guides share each strip.
 const Lens=preload("res://inlay.gd")
 const SPACING=6.56
 const SPEED=2.24
@@ -12,13 +12,10 @@ const LOBES=[Vector2(.282,.071),Vector2(-.317,.119),Vector2(-.644,.061)]
 const MAX_PEERS=7
 const MAX_POINTS=1024
 const MAX_LAMPS=96
-var lens=ShaderMaterial.new()
-var second_lens:ShaderMaterial
 var pools=[]
 var personal=Lens.Course.new()
 var shared={}
 var visitors=[]
-var other_mesh:MeshInstance3D
 var polyline:PackedVector3Array:
 	get:return personal.polyline
 var marks:PackedFloat32Array:
@@ -44,16 +41,6 @@ func install(site):
 	room=site.plan.rooms.keynote
 	for channel in site.get_tree().get_nodes_in_group(Lens.Stock.NAME):
 		if site.is_ancestor_of(channel):stock.append(channel)
-	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lens.shader=preload("res://rooms/guide.gdshader")
-	lens.set_shader_parameter("pitch",SPACING)
-	material_override=lens
-	other_mesh=MeshInstance3D.new()
-	other_mesh.name="Other visitors"
-	second_lens=lens.duplicate()
-	other_mesh.material_override=second_lens
-	other_mesh.cast_shadow=cast_shadow
-	add_child(other_mesh)
 	finish=Node3D.new()
 	finish.name="Destination reference"
 	finish.visible=false
@@ -65,6 +52,7 @@ func _exit_tree():
 	for channel in lit:
 		if is_instance_valid(channel):
 			channel.ranges.clear()
+			channel.cues.clear()
 			channel.apply()
 
 func clear():
@@ -73,10 +61,10 @@ func clear():
 	progress=-1.
 	destination_mark=-1.
 	changed+=1
-	_compose(true)
+	_compose()
 
 func share_path(peer:int,line:PackedVector3Array):
-	if _replace(peer,line):_compose(false)
+	if _replace(peer,line):_compose()
 
 func share_batch(changes:Dictionary):
 	# Several people may join or leave in the same frame. Release stale
@@ -86,7 +74,7 @@ func share_batch(changes:Dictionary):
 		if changes[peer].is_empty() and shared.erase(peer):dirty=true
 	for peer in changes:
 		if not changes[peer].is_empty() and _replace(peer,changes[peer]):dirty=true
-	if dirty:_compose(false)
+	if dirty:_compose()
 
 func _replace(peer:int,line:PackedVector3Array) -> bool:
 	if peer<=0:return false
@@ -104,29 +92,29 @@ func _replace(peer:int,line:PackedVector3Array) -> bool:
 		if i>0:distance+=line[i-1].distance_to(p)
 		if distance>4096.:return false
 	if distance<.02:return false
-	shared[peer]=Lens.survey(line.duplicate(),room,stock)
+	shared[peer]=Lens.survey(line.duplicate(),room,stock,age)
 	return true
 
 func clear_shared():
 	if shared.is_empty():return
 	shared.clear()
-	_compose(false)
+	_compose()
 
-func _compose(redraw):
+func _compose():
 	# Local direction wins on common sections. Remaining sections always
 	# use the same peer order, regardless of packet arrival order.
 	for channel in lit:
 		channel.ranges.clear()
+		channel.cues.clear()
 		channel.owned=0
 	var occupied={}
-	var own_mesh=Lens.paint([personal],occupied,redraw)
+	Lens.paint([personal],occupied)
 	for channel in stock:channel.owned=channel.ranges.size()
-	if redraw:mesh=own_mesh
 	visitors.clear()
 	var ids=shared.keys()
 	ids.sort()
 	for id in ids:visitors.append(shared[id])
-	other_mesh.mesh=Lens.paint(visitors,occupied) if visitors else null
+	if visitors:Lens.paint(visitors,occupied)
 	for channel in lit:
 		if channel.ranges.is_empty():channel.apply()
 	lit.clear()
@@ -135,7 +123,7 @@ func _compose(redraw):
 			channel.apply()
 			channel.lens.set_shader_parameter("pitch",SPACING)
 			lit.append(channel)
-	visible=mesh!=null or other_mesh.mesh!=null or not lit.is_empty()
+	visible=not lit.is_empty()
 	if not visible:age=0.
 	_tick(0.)
 
@@ -157,12 +145,12 @@ func render(line):
 		clear()
 		return
 	if not polyline.is_empty() and line[-1].distance_squared_to(polyline[-1])<.0025 and _continues(line):return
-	personal=Lens.survey(line,room,stock)
+	personal=Lens.survey(line,room,stock,age)
 	progress=-1.
 	destination_mark=-1.
 	if not polyline.is_empty():finish.position=polyline[-1]
 	changed+=1
-	_compose(true)
+	_compose()
 
 func _continues(line):
 	if polyline.size()<line.size():return false
@@ -210,19 +198,12 @@ func _tick(dt):
 	var advance=clampf((destination_mark-progress)*(1.-exp(-13.*dt)),-10.*dt,10.*dt)
 	progress+=advance
 	phase=fposmod(phase+SPEED*dt+maxf(0.,advance),SPACING)
-	var energy=.21+.79*smoothstep(0.,.292,age)
 	var traveller=length-progress if progress>=0. else -1.
-	lens.set_shader_parameter("phase",phase)
-	lens.set_shader_parameter("energy",energy)
-	lens.set_shader_parameter("traveller",traveller)
-	if visitors:
-		second_lens.set_shader_parameter("phase",phase)
-		second_lens.set_shader_parameter("energy",energy)
-	for channel in lit:channel.power(phase,energy,traveller)
-	var count=_pulses(personal,0,energy)
+	for channel in lit:channel.power(phase,age,traveller)
+	var count=_pulses(personal,0)
 	var camera=get_viewport().get_camera_3d() if visitors else null
 	for path in visitors:
-		count=_pulses(path,count,energy,camera)
+		count=_pulses(path,count,camera)
 	for i in range(count,pools.size()):pools[i].visible=false
 
 func _place(count,p,flux):
@@ -233,7 +214,7 @@ func _place(count,p,flux):
 	lamp.visible=true
 	return count+1
 
-func _pulses(path,count,energy,camera=null):
+func _pulses(path,count,camera=null):
 	if path.spans.is_empty() or count>=MAX_LAMPS:return count
 	var target=path.length-fposmod(-phase,SPACING)
 	var end=path.marks.size()-1
@@ -254,7 +235,11 @@ func _pulses(path,count,energy,camera=null):
 				var fade=1.-smoothstep(25.,36.,p.distance_to(camera.global_position)) if camera else 1.
 				if leading>=0.:fade*=1.-smoothstep(FADE_NEAR,FADE_FAR,leading-target)
 				if fade>0.:
-					var scale=energy*fade*minf(smoothstep(0.,.615,target-lower),smoothstep(0.,.615,upper-target))
+					# Keep the pools in phase with the shader, including each
+					# visitor's fade-in and the last few cm at a bare threshold.
+					var energy=smoothstep(0.,.68,age-path.started-minf(.89,target*.035))
+					var edge=minf(target-path.spans[section].x,path.spans[section].y-target)
+					var scale=energy*fade*smoothstep(0.,.42,edge)*minf(smoothstep(0.,.615,target-lower),smoothstep(0.,.615,upper-target))
 					# Merge the samples at a distance to keep the lamp budget
 					# bounded, even for a very long itinerary.
 					var detail=1.-smoothstep(13.,22.,target-leading) if leading>=0. else 0.

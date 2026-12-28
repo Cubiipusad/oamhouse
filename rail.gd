@@ -474,10 +474,12 @@ func toggle_dock():
 
 func _read_handle(dt,controls):
 	if not driver:return 0.
+	if has_meta("remote_control"):return demand
 	if not controls:
-		# A menu does not silently increase the throttle. Brake settings hold.
-		demand=minf(0.,demand)
+		# The selector and map suspend key-repeat, never the held detent.
+		# Choosing a destination explicitly hands the service to automatic.
 		key_axis=0
+		repeat_after=0.
 		return demand
 	var plus=Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)
 	var minus=Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
@@ -536,6 +538,10 @@ func slide_handle(offset):
 	set_notch(handle_input)
 	return true
 
+func metres_to(index:int):
+	# Match both cab dials and HUD. Only read zero at the platform.
+	return ceili(absf(P.STOPS[index]-car.position.x))
+
 func can_select(index:int):
 	if index<0 or index>=P.STOPS.size():return false
 	if phase!="run":return index!=station
@@ -590,9 +596,7 @@ func take_controls(player,side:int):
 		target=next
 	elif phase!="run" or side!=direction:
 		return "Controls at the leading end"
-	else:
-		# Keep the automatic destination when taking over an express trip.
-		departure=station
+	# Keep both original departure and destination on a moving takeover.
 	passing=target!=next
 	_reset_power()
 	driver=true
@@ -652,12 +656,13 @@ func tick(dt,player,controls:bool):
 				aboard=inside(player.position)
 				next=station+direction
 				speed=0
-				if driver and not aboard:driver=false
+				if driver and not aboard and not has_meta("remote_control"):driver=false
 	elif phase=="run":
 		var remaining=absf(P.STOPS[target]-car.position.x)
 		# Brake only for the requested platform. Keep full wheel speed
 		# over skipped platforms, with both sets of doors interlocked.
-		var limit=minf(MAX_SPEED,sqrt(2.*SERVICE_BRAKE*remaining))
+		var stop_limit=sqrt(2.*SERVICE_BRAKE*remaining)
+		var limit=minf(MAX_SPEED,stop_limit)
 		var requested=13.84
 		var rate=4.16
 		if driver:
@@ -670,7 +675,9 @@ func tick(dt,player,controls:bool):
 			else:
 				requested=maxf(speed-dt*.234,0.)
 				if remaining<1.19:requested=maxf(requested,.68)
-		assist=limit<speed+.04 and speed>.21
+		# Cruising at the governor is not a station brake application.
+		# Pass-through platforms must never pull the handle into brake.
+		assist=stop_limit<speed+.04 and speed>.21
 		if assist or not driver and speed>requested:rate=maxf(rate,6.966)
 		speed=move_toward(speed,minf(requested,limit),dt*rate)
 		var old=car.position.x
@@ -740,7 +747,7 @@ func _update_displays():
 		var dest=P.STATIONS[toward].to_upper() if toward>=0 and toward<P.STOPS.size() else "TERMINUS"
 		item[2].text=dest
 		item[2].pixel_size=(.047 if dest.length()>9 else .062)/56.0
-		var m=absi(roundi(P.STOPS[clampi(toward,0,P.STOPS.size()-1)]-car.position.x))
+		var m=metres_to(clampi(toward,0,P.STOPS.size()-1))
 		item[3].text=("%02d m"%m) if dest!="TERMINUS" else "—"
 		var state="READY"
 		if rolling:state="AUTO" if direction==signum else "INACTIVE"

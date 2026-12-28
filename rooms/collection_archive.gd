@@ -53,7 +53,7 @@ func _obstructed(bank: Dictionary, p: Vector3) -> bool:
 	# The player must be outside the swept volume, including their capsule.
 	# Stop if anyone steps into a closing aisle. The wheels are outside the
 	# shelving, so the visitor can turn them from the central walkway.
-	if p.x * bank.sign < 1.269 or p.x * bank.sign > 7.19 or p.y > 3.211:
+	if p.x * bank.sign < 1.269 or p.x * bank.sign > 7.19 or p.y < -0.55 or p.y > 3.211:
 		return false
 	var first = mini(bank.destination, bank.gap)
 	var last = maxi(bank.destination, bank.gap) - 1
@@ -126,8 +126,63 @@ func moving():
 		if bank.gap!=bank.destination:return true
 	return false
 
+# Each visit has its own world. Use the player of this house even in a
+# test with multiple independent viewports, and include guests in the stop.
+var visit
+
+func snapshot():
+	var result=[]
+	for bank in banks:
+		result.append_array([bank.gap,bank.destination,roundi(bank.time*1000),int(bank.paused)])
+	var ticket=get_meta("ticket",Vector2i(-1,0))
+	result.append(ticket.x*COUNT+ticket.y if ticket.x>=0 else -1)
+	return result
+
+func install(state:Array,force:bool):
+	var n=int(state[8])
+	var old=get_meta("ticket",Vector2i(-1,0))
+	var ticket=Vector2i(n/COUNT,n%COUNT) if n>=0 else Vector2i(-1,0)
+	if old!=ticket:
+		if n>=0:set_meta("ticket",ticket)
+		else:remove_meta("ticket")
+	for j in banks.size():
+		var b=banks[j]
+		var i=j*4
+		var clock=state[i+2]*.001
+		var snap=force or old!=ticket or b.gap!=state[i] or b.destination!=state[i+1]
+		if snap or absf(b.time-clock)>.11 or state[i+3]!=int(b.paused):
+			b.gap=int(state[i])
+			b.destination=int(state[i+1])
+			b.time=clock
+			b.paused=bool(state[i+3])
+			_roll(b,true)
+	if n>=0 and not moving():_highlight()
+	set_physics_process(moving())
+
+func _highlight():
+	if has_meta("ticket"):
+		var ticket=get_meta("ticket")
+		var lamp=banks[ticket.x].rows[ticket.y].light
+		lamp.albedo_color=Color("38caff")
+		lamp.emission=lamp.albedo_color
+
+func _roll(bank,snap=false):
+	var weight = smoothstep(0.0, TRAVEL, bank.time)
+	var color = Color("ff7754") if bank.paused else Color("ffcb69")
+	if bank.time >= TRAVEL:
+		color = Color("6cc7b3")
+	for i in COUNT:
+		var in_motion = i >= mini(bank.destination, bank.gap) and i < maxi(bank.destination, bank.gap)
+		if not in_motion and not snap:continue
+		var row = bank.rows[i]
+		row.car.position.z = lerpf(_position(i, bank.gap), _position(i, bank.destination), weight)
+		row.wheel.rotation.z = -bank.sign * (row.car.position.z - FRONT + STEP * i) * TAU / CLEAR
+		var tint = color if in_motion else Color("a3a19a")
+		row.light.albedo_color = tint
+		row.light.emission = tint
+
 func _physics_process(dt: float):
-	var scene = get_tree().current_scene
+	var scene = visit.game if visit else get_tree().current_scene
 	var player = scene.get("player") if scene and "player" in scene else null
 	var busy = false
 	for bank in banks:
@@ -136,25 +191,19 @@ func _physics_process(dt: float):
 		busy = true
 		if player is Node3D:
 			bank.last_position = to_local(player.global_position)
-		bank.paused = _obstructed(bank, bank.last_position)
-		if not bank.paused:
+		if not visit or not visit._client():
+			bank.paused = _obstructed(bank, bank.last_position)
+			if visit and visit.net.mode=="host" and not bank.paused:
+				for id in visit.net.people:
+					var pos=visit._position(id)
+					if pos.is_finite() and _obstructed(bank,to_local(pos)):
+						bank.paused=true
+						break
+		if not bank.paused and not _obstructed(bank,bank.last_position):
 			bank.time = minf(TRAVEL, bank.time + dt)
-		var weight = smoothstep(0.0, TRAVEL, bank.time)
-		var color = Color("ff7754") if bank.paused else Color("ffcb69")
-		if bank.time >= TRAVEL:
-			color = Color("6cc7b3")
-		for i in range(mini(bank.destination, bank.gap), maxi(bank.destination, bank.gap)):
-			var row = bank.rows[i]
-			row.car.position.z = lerpf(_position(i, bank.gap), _position(i, bank.destination), weight)
-			row.wheel.rotation.z = -bank.sign * (row.car.position.z - FRONT + STEP * i) * TAU / CLEAR
-			row.light.albedo_color = color
-			row.light.emission = color
+		_roll(bank)
 		if bank.time >= TRAVEL:
 			bank.gap = bank.destination
 	if not busy:
-		if has_meta("ticket"):
-			var ticket=get_meta("ticket")
-			var lamp=banks[ticket.x].rows[ticket.y].light
-			lamp.albedo_color=Color("38caff")
-			lamp.emission=lamp.albedo_color
+		_highlight()
 		set_physics_process(false)

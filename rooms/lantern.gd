@@ -4,7 +4,7 @@ extends "res://rooms/wing.gd"
 const Cabinet=preload("res://rooms/lantern_door.gd")
 const Pumps=preload("res://rooms/lantern_pumps.gd")
 const BOTTLES=["#30453d","#6e3631","#344c49","#906349","#473734","#8e6a45","#555744"]
-const INKBLUE="#344946"
+const GRAPHITE="#29292c"
 
 func furnish(b,id):
 	if id=="lantern":_public_house(b)
@@ -190,7 +190,7 @@ func _international_organization(b):
 		face(g,"W" if s>0 else "E",12.146*s,8,17.64,[[11.30,2.15,2.88,"hidden"]])
 		# Give the common wall its real depth. Its north face stays in
 		# The Lantern while the darker lining only shows in the offices.
-		face(g,"N",17.64,-12.146 if s<0 else 7.17,-7.17 if s<0 else 12.146,[],[],INKBLUE)
+		face(g,"N",17.64,-12.146 if s<0 else 7.17,-7.17 if s<0 else 12.146,[],[],GRAPHITE)
 		_cove(g,-15.25 if s<0 else x,10.828,margin,5.66,.136,.301)
 		_cove(g,-14.75 if s<0 else x,15.636,5.5 if s<0 else 4.47,3.734,.173,.309)
 		# The hidden passage turns through a series of satin metal rings.
@@ -201,10 +201,10 @@ func _international_organization(b):
 			arch.downlight(v(0,4.48,.479),.063)
 			arch.box(v(0,.013,.0),v(4.372 if s<0 else 3.565,.017,.056),"bronze")
 		var recess=g.group(v(-15.25 if s<0 else x,0,8.056))
-		_lining(recess,0,.01,margin-.458,.019,4.053,INKBLUE)
+		_lining(recess,0,.01,margin-.458,.019,4.053,GRAPHITE)
 		exhibits.screen(recess,v(0,2.238,.131),margin*.612,margin*.344,1 if s<0 else 2)
 		_cred(recess,v(0,0,.429),margin-.62,0,"ivory","oak")
-		recess.box(v(0,3.596,.101),v(2.226,.253,.039),INKBLUE)
+		recess.box(v(0,3.596,.101),v(2.226,.253,.039),GRAPHITE)
 		recess.letters(v(0,3.596,.121),"OIO    /    WEST" if s<0 else "OIO    /    EAST",.101,3.269,"ivory")
 		recess.light(v(0,3.059,2.789),MILK,1.636,6.221)
 		g.light(v(x,2.839,15.574),WARM,1.591,5.193)
@@ -219,7 +219,7 @@ func _international_organization(b):
 		study.box(v(1.326,1.464,.039),v(.129,.284,.077),"chrome",0,false,.018)
 		study.box(v(1.327,1.502,.09),v(.082,.023,.031),"glow")
 		var casework=g.group(v(16.452*s,0,22.613),-s*HALF)
-		_cred(casework,v(0,0,.433),9.267,0,INKBLUE,"ivory")
+		_cred(casework,v(0,0,.433),9.267,0,GRAPHITE,"ivory")
 		var bay=g.group(v(s*11.905,0,25.654))
 		if s<0:
 			exhibits.field_case(casework)
@@ -246,14 +246,14 @@ func _international_organization(b):
 	slab(g,-7.,18.318,7.,28.52,"tile","plaster",.54)
 	var raised=g.group(v(0,.54,0))
 	raised.h=4.06
-	face(raised,"N",18.318,-7,7,[],[],INKBLUE)
-	face(raised,"S",28.52,-7,7,[],[],INKBLUE)
+	face(raised,"N",18.318,-7,7,[],[],GRAPHITE)
+	face(raised,"S",28.52,-7,7,[],[],GRAPHITE)
 	_cove(raised,0,23.419,13.746,10.21,.169,.301,"plaster",4.055)
 	var north=raised.group(v(0,0,18.388))
-	north.box(v(0,3.119,-.028),v(5.356,.59,.122),INKBLUE)
+	north.box(v(0,3.119,-.028),v(5.356,.59,.122),GRAPHITE)
 	north.letters(v(0,3.248,.034),"OIO",.221,3.433,"brass",0,.485)
 	north.letters(v(0,2.948,.034),"Office of the International Organization",.109,5.084,"ivory")
-	_cred(north,v(0,0,.438),9.747,0,LAKE,"ivory")
+	_cred(north,v(0,0,.438),9.747,0,GRAPHITE,"ivory")
 	var brief=preload("res://rooms/coherence_brief.gd").new()
 	brief.name="City links"
 	b.add_child(brief)
@@ -265,7 +265,7 @@ func _international_organization(b):
 	_map_table(table)
 	var lamp=raised.group(v(0,0,25.131))
 	lamp.h=4.06
-	_canopy(lamp,0,0,7.12,3.503,3.563,LAKE)
+	_canopy(lamp,0,0,7.12,3.503,3.563,GRAPHITE)
 	for x in [-2.104,0.,2.104]:
 		lamp.downlight(v(x,3.562,0))
 		lamp.spot(v(x,3.503,0),v(.93*x,.96,0),COOL,1.233,4.165,31.)

@@ -1,10 +1,14 @@
-# OAM House  ·  Edition 04
+# OAM House  ·  Edition 05
 
 A walkable digital headquarters for the Organization for the Anthropocentrical Movement and The Watch. The exterior court, reception, two-storey atrium, public wings, private suites, basement railway and sculpture gardens with a First Goetheanum stop share one continuous Godot world.
 
-**[Run the Windows edition](Windows/OAM%20House%204.exe)** or open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The script in [house.gd](house.gd) constructs the world at runtime. The scene tree will look sparse in the editor before you play. The Windows application has its resources embedded. The GitHub backup contains the rebuildable project and its photos. To regenerate the local Windows executable, install the matching Godot export templates and export the Windows Desktop preset.
+**[Play on Windows](Windows/OAM%20House%205.exe) · [Play on Linux](Linux/OAM%20House%205.x86_64) · [Visit and work together](Work%20systems.md)**
 
-[Edition 04 gallery](Edition%2004/index.html)  ·  [The Lantern](Lantern.md)  ·  [Work systems proposal](Work%20systems.md)  ·  [Previous gallery](Edition%2003/index.html)  ·  [First Goetheanum](Goetheanum.md)  ·  [Companions](Identity.md)  ·  [Room construction and display API](tools/API.md)  ·  [Ceremonial design](Ceremonial%20design.md)
+Both local executables have the project embedded. For a friend, send the matching archive from `OAM House releases/Edition 05` next to the project folder. Each contains the application, a quick start, work guide and credits. The source repository contains the project and review images. See [Building the releases](tools/API.md#packaging-and-testing-edition-05) to recreate the archives. To edit the project open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The world is built at runtime by [house.gd](house.gd).
+
+**Play together.** Use the same network, a private VPN or a reachable host. Press **N → Start hosting → Copy invitation**. A friend presses **N → Paste → Join**. Use **People & permissions** to assign roles. The host keeps the records. Use sample information in this edition.
+
+[Edition 05 gallery](Edition%2005/index.html)  ·  [The Lantern](Lantern.md)  ·  [Work and presentations](Work%20systems.md)  ·  [Edition 04](Edition%2004/index.html)  ·  [Exterior and floor additions](Edition%2003/index.html)  ·  [First Goetheanum](Goetheanum.md)  ·  [Companions](Identity.md)  ·  [Room construction and display API](tools/API.md)  ·  [Ceremonial design](Ceremonial%20design.md)
 
 Outside the main entrance, open **M → Grounds** to follow the garden paths around the whole building. The 724 m loop has six orientation signs. Use the previous gallery to search the original exterior walkthrough by room or plot number. The original survey is preserved. Older film, photos and camera paths labelled Edition 02 show the previous building.
 
@@ -22,21 +26,21 @@ Outside the main entrance, open **M → Grounds** to follow the garden paths aro
 | --- | --- |
 | Mouse, W A S D | Look and walk |
 | Shift, Space | Sprint and jump |
-| E or left click | Use the nearby door, reader, lift, archive wheel, chair, train or plant controls |
+| E or left click | Use the nearby desk, lectern, door, reader, lift, archive wheel, chair, train or plant controls |
 | L | Lock or unlock a nearby private door |
 | M or Tab | Floor plan, destination and route controls |
 | P | Lighting, clock, climate, card, motion, sound and rendering options |
 | B, G, 1, 2 | Pick a level while the lift panel is open |
 | R on the train | Automatic destinations, then 1–5 |
 | X at the controls | Dock or pass the next available stop |
-| N, Y | Local network visitors and wave |
+| N, Y | Multiplayer and wave |
 | U | Step back to a nearby clear patch of floor, or use Unstick in the Escape menu |
 | Q / E, F at mirror | Change character and open the fitting panel |
 | H | Toggle the interface for a clean view |
 | F11 | Toggle full screen |
 | Esc | Close a panel or open the visitor guide and quit menu |
 
-Start with a **Watch** card so that every space can be visited. Switch to **Guest** in the device on a public floor to try the restricted doors. The basement and level 2 require a Watch card, as do the internal training and office rooms. The entry scan is public. On the West stair use **E** to open each restricted landing gate. Ceremonial clearance starts enabled. Door states and display feeds last for the current session. Character choices and visitor preferences are saved locally.
+In solo mode start with a **Watch** card so that every space can be visited. Switch to **Guest** in the device on a public floor to try the restricted doors. The basement and level 2 require a Watch card, as do the internal training and office rooms. Connected visitors receive access from their host. The entry scan is public. On the West stair use **E** to open each restricted landing gate. Ceremonial clearance starts enabled. Door states and display feeds last for the current session. Character choices and visitor preferences are saved locally.
 
 **Doors and seating.** Glass doors open on approach. Follow the prompt at manual doors and card readers. Use **L** for privacy. If you are standing in a doorway, step clear for it to close. Look at a seat and press **E** to sit down. Press **E** or move to stand. A short wait in either reception salon calls you forward to the service rooms.
 
@@ -55,16 +59,18 @@ Start with a **Watch** card so that every space can be visited. Switch to **Gues
 
 ## A shared visit
 
-Use **N** for an optional session on a trusted private LAN. Try three tailored crystal figures and four original companions in the Mirror room opposite Keynote Hall. Stand on the circle and face the mirror. Choose a figure with **Q / E**. Press **F** to fit a suit. The suit detail settings stay on this device. The visit shares appearances, positions, gestures, wayfinding, time and theatre controls. Vehicles and doors are local. **Y** waves. With no network session, the building works offline.
+Up to eight people share the building. Your appearance, wave, seat, shared directions, doors, scanner, lifts, train, archive aisles, room lighting and presentations are visible to the others. Press **N** to manage your visit, **Y** to wave and **U** to step clear if you get stuck. Try the three tailored figures and four original companions in the Mirror room opposite Keynote Hall. Stand on the circle and face the mirror. Choose a figure with **Q / E**. Press **F** to fit a suit.
 
 For a screening, enter the member cinema from the west wing. At the rear booth choose the course, live stage feed or a local Ogg Theora video (.ogv). The door beside the screen leads to the course desk and bookshop.
 
-## Future information system
+## Workstations and talks
 
-The house starts offline. The records are illustrative. Security views and the stage relay come from the local 3D scene. There is no account, external service or personal knowledge base connected. The 353 registered display surfaces include the curved keynote screen, the World Table and both wall charts. A separate adapter can publish a Godot texture or live viewport to any individual surface. See [the integration guide](tools/API.md).
+Aim at a workstation and press **E**. The camera moves to the physical screen. Use **Write** to create a plain-text document, a presentation, a spending request or an enquiry. The host saves drafts and revisions. **Inbox** collects reviews and responses. **Find files** searches records available to you there. At the archive use **Open file bank** to move the shelves.
+
+Staff can use the lectern in a presentation room to change slides and lights. In Keynote Hall use **C** and **V** for the curtains and **1–5** for lighting scenes. Watch and Director users can post notices and emergency banners. The [work guide](Work%20systems.md) covers audiences, limitations and backups. The [integration guide](tools/API.md) explains the 378 registered displays and 286 usable workstations.
 
 ## Design and credits
 
 The interiors draw on the supplied photographs and the [Flag Building tour](https://www.scientology.org/churches/flag-land-base/scientology-the-new-flag-building.html). Champagne metal marks the public reception and principal arrival axis. Brushed silver carries through the working areas, with smoked stone and darker metal on The Watch level. The ceremonial spaces adapt the documented room arrangement described in [the research notes](Ceremonial%20design.md).
 
-The [Goetheanum glass image credits](art/goetheanum_windows/README.md) cover the enlarged historical triptychs and their CC BY-NC-SA terms. The OAM mark was supplied by the project owner. Its relief mesh was generated from that SVG. The stone floor uses [Marble 01 by Poly Haven](https://polyhaven.com/a/marble_01) under CC0. The maps use [public-domain Natural Earth data](https://www.naturalearthdata.com/about/terms-of-use/). The architectural meshes, display layouts, interior finishes, foliage, motion and synthesized sound effects are project assets. [Godot and third-party notices](Windows/Notices.txt) accompany the Windows build.
+The [Goetheanum glass image credits](art/goetheanum_windows/README.md) cover the enlarged historical triptychs and their CC BY-NC-SA terms. The OAM mark was supplied by the project owner. Its relief mesh was generated from that SVG. The stone floor uses [Marble 01 by Poly Haven](https://polyhaven.com/a/marble_01) under CC0. The maps use [public-domain Natural Earth data](https://www.naturalearthdata.com/about/terms-of-use/). The architectural meshes, display layouts, interior finishes, foliage, motion and synthesized sound effects are project assets. [Godot and third-party notices](Windows/Notices.txt) accompany both releases.

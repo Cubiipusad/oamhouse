@@ -555,7 +555,9 @@ func _international(b):
 		var a:=TAU*j/8.
 		var g=table.group(_circle(1.568,a),a)
 		g.block(Vector3(0,.967,0),Vector3(.748,.113,.343),bronze,Vector3(.301,0,0))
-		g.quad(Vector3(0,1.027,.023),.706,.269,_matrix(b,[6,7,8,10][j%4]),Vector3(.301-HALF,0,0))
+		var panel:=Transform3D(Basis(Vector3.RIGHT,.301-HALF),Vector3(0,1.027,.023))
+		g.quad(panel.origin,.706,.269,_matrix(b,[6,7,8,10][j%4]),panel.basis.get_euler())
+		g.root.terminals.append([g.xf*panel,3,"desk",Vector2(.706,.269)])
 	for s:float in SIDES:
 		table.box(Vector3(s*1.267,1.568,0),Vector3(.089,1.228,.169),champagne)
 		table.box(Vector3(s*1.266,1.476,.087),Vector3(.037,1.003,.038),honey)
@@ -796,6 +798,9 @@ func _classroom(b):
 	teaching.box(Vector3(0,2.191,0),Vector3(6.484,4.378,.238),stone,0,true)
 	teaching.box(Vector3(0,2.404,.117),Vector3(6.187,3.608,.063),champagne)
 	_panel(teaching,Vector3(0,2.405,.213),5.989,3.371,_matrix(b,3))
+	# Present over the illuminated captions, leaving the idle lesson in place.
+	var screen=teaching.xf.translated_local(Vector3(0,2.405,.287))
+	b.root.terminals.append([screen,3,"wall",Vector2(5.989,3.371)])
 	system.display=_caption(teaching,Vector3(0,3.576,.279),.194,"")
 	for i in 4:
 		system.steps.append(_caption(teaching,Vector3((i-1.5)*1.413,1.692,.282),.108,""))
@@ -807,7 +812,7 @@ func _classroom(b):
 	var desk=b.group(Vector3(4.11,.012,-3.294))
 	_race(desk,Vector3(0,.486,0),1.828,.771,.926,stone,true)
 	_race(desk,Vector3(0,.994,0),2.017,.904,.079,alabaster,true)
-	_tablet(desk,Vector3(0,1.033,.172),.0)
+	_tablet(desk,Vector3(0,1.033,-.172),PI)
 	_microphone(desk,Vector3(-.539,1.033,.018),0.,true)
 	_book(desk,Vector3(.484,1.065,.0),2,.161)
 	for row in 2:

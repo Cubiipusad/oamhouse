@@ -5,10 +5,10 @@ const Build=preload("res://build.gd")
 const DialFace=preload("res://rooms/oio_optics.gdshader")
 const F=Vector3.BACK
 const X=Vector3.RIGHT
-const JADE="#244540"
-const SHELL="#57665f"
-const ENAMEL="#213738"
-const CARBON="#243035"
+const ONYX="#202126"
+const SHELL="#5a5b5d"
+const ENAMEL="#222328"
+const CARBON="#191b1e"
 const PEARL_LIGHT="!f6e4c8"
 const ANGLES=[18,45,75,90]
 const RATES=[1.,2.,.5]
@@ -84,7 +84,7 @@ func hour_row(wall,side):
 		var zone=[-8,-5,-3][i] if side<0 else [3,8,10][i]
 		var clock=wall.group(v((i-1)*1.061,2.404,.157))
 		_roundel(clock,0,0,.029,.445,.051,"bronze")
-		_roundel(clock,0,0,.058,.423,.021,JADE)
+		_roundel(clock,0,0,.058,.423,.021,ONYX)
 		clock.ring(F*.069,.421,.009,"brass",v(HALF,0,0))
 		for j in 60:
 			var a=TAU*j/60.
@@ -178,7 +178,7 @@ func field_case(q):
 		q.box(v(signum*2.139,2.129,.402),v(.089,2.445,.31),"brass",0,false,.019)
 		var shutter=_moving(q,v(signum*1.079,2.152,.683),"Sliding screen")
 		shutter.box(Vector3.ZERO,v(2.153,2.417,.095),"bronze",0,false,.037)
-		shutter.box(F*.053,v(2.115,2.363,.041),JADE,0,false,.018)
+		shutter.box(F*.053,v(2.115,2.363,.041),ONYX,0,false,.018)
 		for i in 23:
 			var x=signum*(.979-.065*i)
 			shutter.box(v(x,.0,.085),v(.017,2.266,.032),SHELL,0,false,.007)
@@ -195,7 +195,7 @@ func field_case(q):
 	q.box(v(0,1.323,.452),v(4.119,.016,.29),PEARL_LIGHT)
 	for i in range(-1,2):
 		var x=i*1.341
-		q.box(v(x,2.29,.31),v(1.307,1.856,.039),"#38504f",0,false,.018)
+		q.box(v(x,2.29,.31),v(1.307,1.856,.039),"#393a40",0,false,.018)
 		q.box(v(x,1.789,.439),v(1.018,.093,.323),"bronze",0,false,.023)
 		q.box(v(x,1.834,.45),v(.958,.018,.309),PEARL_LIGHT)
 		q.letters(v(x,1.554,.336),["Field camera","Chronometer","Optics"][i+1],.048,1.133,"sign_light",0,.152)
@@ -258,7 +258,7 @@ func orbit_table(q):
 	q.arc(U*.743,.386,1.036,.067,0,TAU,"ivory")
 	q.ring(U*.779,.954,.007,"brass")
 	q.ring(U*.777,.39,.008,"brass")
-	q.ring(U*.771,.411,.009,PEARL_LIGHT)
+	q.arc(U*.779,.404,.424,.006,.0,TAU,PEARL_LIGHT)
 	var housing=CollisionShape3D.new()
 	housing.shape=CylinderShape3D.new()
 	housing.shape.height=.724
@@ -268,9 +268,9 @@ func orbit_table(q):
 	for signum in SIDES:
 		var cover=_moving(q,U*.704,"Iris")
 		cover.arc(Vector3.ZERO,.0005,.389,.012,.0,signum*PI,"brass")
-		cover.arc(U*.007,.0002,.367,.005,.0,signum*PI,JADE)
-		cover.arc(U*.01,.303,.313,.004,.0,signum*PI,"brass")
-		cover.arc(U*.011,.195,.201,.004,.0,signum*PI,"brass")
+		cover.arc(U*.007,.0002,.367,.005,.0,signum*PI,ONYX)
+		cover.arc(U*.012,.303,.313,.004,.0,signum*PI,"brass")
+		cover.arc(U*.012,.195,.201,.004,.0,signum*PI,"brass")
 		cover.finish()
 		covers.append(cover)
 	for j in 4:
@@ -280,15 +280,23 @@ func orbit_table(q):
 		_cup(dinner,v(.342,.781,.67))
 	var key=q.group(v(0,.782,-.795))
 	key.cyl(U*.008,.089,.015,"bronze",false,28)
-	key.cyl(U*.022,.069,.016,JADE,false,28)
+	key.cyl(U*.022,.069,.016,ONYX,false,28)
 	key.ring(U*.032,.042,.005,PEARL_LIGHT)
 	key.ball(U*.031,v(.021,.016,.021),"brass")
+	# Small, moving polished rings acted like a flashing point source
+	# under the table light. Give this instrument a satin finish only.
+	var gold=q.mat("brass").duplicate()
+	var nickel=q.mat("chrome").duplicate()
+	for metal in [gold,nickel]:
+		metal.roughness=.575
+		metal.metallic=.39
+		metal.metallic_specular=.245
 	instrument=_moving(q,U*.366,"Orrery")
 	instrument.cyl(-U*.343,.377,.032,ENAMEL,false,72)
-	instrument.ring(-U*.326,.352,.004,"brass")
+	instrument.ring(-U*.326,.352,.004,gold)
 	instrument.cyl(-U*.31,.267,.035,"bronze",false,48)
-	instrument.cyl(-U*.291,.176,.032,"brass",false,48,.134)
-	instrument.cyl(-U*.215,.031,.157,"brass")
+	instrument.cyl(-U*.291,.176,.032,gold,false,48,.134)
+	instrument.cyl(-U*.215,.031,.157,gold)
 	instrument.cyl(-U*.144,.048,.023,"bronze")
 	var globe=ShaderMaterial.new()
 	globe.shader=preload("res://rooms/research_globe.gdshader")
@@ -299,20 +307,20 @@ func orbit_table(q):
 	body.radial_segments=64
 	body.rings=32
 	instrument._place(body,globe,Basis.IDENTITY,Vector3.ZERO)
-	instrument.ring(Vector3.ZERO,.171,.005,"brass",v(HALF,0,.313))
-	instrument.ring(Vector3.ZERO,.246,.006,"chrome",v(-.583,.197,0))
-	instrument.ring(Vector3.ZERO,.264,.005,"brass",v(.482,.298,.712))
+	instrument.ring(Vector3.ZERO,.171,.005,gold,v(HALF,0,.313))
+	instrument.ring(Vector3.ZERO,.246,.006,nickel,v(-.583,.197,0))
+	instrument.ring(Vector3.ZERO,.264,.005,gold,v(.482,.298,.712))
 	for j in SIDES:
-		instrument.ball(Basis.from_euler(v(HALF,0,.313))*(X*.171*j),v(.023,.023,.023),PEARL_LIGHT)
+		instrument.ball(Basis.from_euler(v(HALF,0,.313))*(X*.171*j),v(.023,.023,.023),"ivory")
 	instrument.finish()
 	wheel=_moving(instrument,Vector3.ZERO,"Transit")
 	wheel.rotation.x=.316
-	wheel.ring(Vector3.ZERO,.31,.004,"brass")
+	wheel.ring(Vector3.ZERO,.31,.0055,gold)
 	var sat=wheel.group(F*.311)
-	sat.cyl(Vector3.ZERO,.026,.044,"brass",false,12)
-	sat.cyl(U*.029,.023,.014,"chrome",false,12,.039)
-	sat.ball(U*.036,v(.019,.019,.019),PEARL_LIGHT)
-	sat.beam(-X*.101,X*.101,.004,"brass")
+	sat.cyl(Vector3.ZERO,.026,.044,gold,false,12)
+	sat.cyl(U*.029,.023,.014,nickel,false,12,.039)
+	sat.ball(U*.036,v(.019,.019,.019),"ivory")
+	sat.beam(-X*.101,X*.101,.004,gold)
 	for s in SIDES:
 		sat.box(X*s*.076,v(.066,.046,.006),ENAMEL)
 		for j in range(-1,2):
@@ -323,7 +331,7 @@ func orbit_table(q):
 func meridian_wall(q):
 	# A physical brass longitude index rotates around a flush glass lens.
 	# The selected city's location always coincides with the etched cross.
-	q.box(v(0,1.957,.047),v(12.336,3.381,.082),JADE,0,false,.035)
+	q.box(v(0,1.957,.047),v(12.336,3.381,.082),ONYX,0,false,.035)
 	for signum in SIDES:
 		var block=q.group(v(3.807*signum,0,.105))
 		block.box(v(0,1.998,.057),v(3.902,3.227,.103),"ivory",0,false,.044)

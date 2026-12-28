@@ -53,7 +53,7 @@ func station_page():
 			var behind=(P.STOPS[i]-pos)*train.direction<0
 			draw_text(dx-13,y+44,"Passed" if behind else "Too close",16,SOFT,font,1.)
 		else:
-			var dist="%d m"%ceili(absf(P.STOPS[i]-pos))
+			var dist="%d m"%train.metres_to(i)
 			var note="Stopping here" if destination else ("On your route" if suggest==i else "Direct")
 			draw_text(dx-47,y+33,dist,17,ink,number,1.)
 			draw_text(dx-47,y+55,note,15,TEAL if accent else SOFT,light_font,1.)
@@ -85,8 +85,11 @@ func _train_display(train,mx):
 		return
 
 	var start=train.departure if travelling else train.station
-	var remaining=absf(P.STOPS[train.target]-train.car.position.x)
-	var total=maxf(1.,absf(P.STOPS[train.target]-P.STOPS[start]))
+	# Manual controls toggle the stopping pattern, never the scale. The
+	# line stays fixed and the highlighted platform moves when X is used.
+	var end=train.end_stop() if manual else train.target
+	var remaining=absf(P.STOPS[end]-train.car.position.x)
+	var total=maxf(1.,absf(P.STOPS[end]-P.STOPS[start]))
 	var progress=clampf(1.-remaining/total,0.,1.)
 	var left=mx-(402. if manual else 309.)
 	_rail_outline(left,24,804. if manual else 618.,107)
@@ -110,15 +113,18 @@ func _train_display(train,mx):
 	var simple_leg=manual and not train.will_pass()
 	var heading="Eastbound" if train.direction>0 else "Westbound"
 	if simple_leg:cap(to,55,"Garden line",STONE,1.)
-	else:draw_text(to,55,"%d m"%ceili(remaining),16,STONE,number,1.)
+	else:
+		var destination=("Dock in   " if manual else "")+str(train.metres_to(train.target))+" m"
+		draw_text(to,55,destination,16,STONE,number,1.)
 	draw_text(from,87,heading if simple_leg else LINE_STOPS[train.target],24,WHITE,font)
 	var bead=lerpf(from,to,progress)
 	line(from,108,to,108,SLATE,3.)
 	if progress>0:line(from,108,bead,108,IVY,3.)
-	for j in range(mini(start,train.target),maxi(start,train.target)+1):
+	for j in range(mini(start,end),maxi(start,end)+1):
 		var point=lerpf(from,to,absf(P.STOPS[j]-P.STOPS[start])/total)
 		dot(point,108,4.1,WHITE if j in [start,train.target] else STONE)
 		if j not in [start,train.target]:dot(point,108,2.28,DASH)
+		if j==train.target and manual:circle(point,108,7.,IVY,1.28)
 	dot(bead,108,6.9,DASH)
 	dot(bead,108,4.74,IVY)
 	line(to+23,44,to+23,110,DIM_RULE)
@@ -130,7 +136,7 @@ func _train_display(train,mx):
 	var passing=train.will_pass()
 	var next_color=GLINT if passing else IVY
 	var at=to+47.
-	var distance=ceili(absf(P.STOPS[train.next]-train.car.position.x))
+	var distance=train.metres_to(train.next)
 	cap(at,55,("Passing" if passing else "Stopping at"),next_color)
 	draw_text(left+779,55,str(distance)+" m",16,STONE,number,1.)
 	draw_text(at,83,LINE_STOPS[train.next],21,WHITE,font)

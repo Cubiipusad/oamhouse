@@ -112,7 +112,7 @@ func guarding():
 	for ip in [LOCAL,"192.168.1.27","172.31.1.5","172.16.1.3","10.23.14.5"]:
 		check(Visitors.local_ip(ip),"valid local address "+ip)
 	for pair in [
-		[Visitors.Kind.POSE,PackedFloat32Array([0,0,0,0,0,0,0,0,4,0,0,0])],
+		[Visitors.Kind.POSE,PackedFloat32Array([0,0,0,0,0,0,0,0,7,0,0,0])],
 		[Visitors.Kind.POSE,PackedFloat32Array([0,0,0,NAN,0,0,0,0,1,0,0,0])],
 		[Visitors.Kind.HOUSE,PackedInt32Array([23,8])],
 		[Visitors.Kind.GUIDE,PackedVector3Array([Vector3.INF,Vector3.ZERO])],
@@ -186,56 +186,66 @@ func panel_checks():
 	panel_button(ui,"lan:open",449,517,true)
 	check(ui.page=="visits" and ui.visit_back,"guide to local visits")
 	await panel_view(ui,"offline")
-	panel_button(ui,"lan:host",509,228)
+	panel_button(ui,"lan:host",509,312)
 	panel_button(ui,"close",570,40)
-	panel_button(ui,"lan:share",568,505,true)
+	panel_button(ui,"lan:share",568,551,true)
 	check(not a.visitors.share,"privacy switch off")
-	panel_button(ui,"lan:share",551,507,true)
+	panel_button(ui,"lan:share",551,552,true)
 	check(a.visitors.share,"privacy switch on")
 	panel_key(ui,KEY_TAB,true,true)
 	check(ui.nav==ui.choices[-1],"backward keyboard focus starts at last control")
-	panel_button(ui,"lan:address",203,385,true)
-	panel_key(ui,KEY_6)
-	panel_key(ui,KEY_5)
-	panel_key(ui,KEY_2)
-	panel_key(ui,KEY_LEFT)
-	panel_key(ui,KEY_BACKSPACE)
-	check(ui.visit_address=="62" and ui.visit_caret==1,"mid-string address editing")
+	panel_button(ui,"lan:address",203,445,true)
+	ui._edit_address(LOCAL,LOCAL.length())
 	panel_key(ui,KEY_ENTER)
-	check(ui.visit_note!="" and a.visitors.mode=="offline","invalid input stays offline")
+	check(ui.visit_note!="" and a.visitors.mode=="offline","invalid invitation stays offline")
 	await panel_view(ui,"invalid")
-	panel_key(ui,KEY_A,true)
-	for ch in LOCAL:panel_key(ui,ch.unicode_at(0))
-	check(ui.visit_address==LOCAL,"replacement IPv4 address")
-	await panel_view(ui,"typing")
-	panel_button(ui,"lan:erase",391,379)
-	panel_button(ui,"lan:join",511,383)
-	if ui.visit_address!=LOCAL or not host.visitors.host(Visitors.DEFAULT_PORT,LOCAL):
+	panel_button(ui,"lan:erase",315,437,true)
+	check(ui.visit_address=="","clear incomplete invitation")
+	panel_button(ui,"lan:paste",385,444)
+	panel_button(ui,"lan:join",511,444)
+	if not host.visitors.host(PORT,LOCAL):
 		check(false,"loopback fixture unavailable")
 		quit(1)
 		return
 	ui.game=host
-	# Render the alternate-adapter affordance without binding a second address.
 	ui.visit_interfaces=PackedStringArray([LOCAL,"192.168.26.4"])
 	await panel_view(ui,"interfaces")
 	panel_button(ui,"lan:network",507,288)
 	ui.game=a
+	ui.visit_name="Rae"
+	var invite=host.visitors.invitation
+	ui._edit_address(invite,invite.length())
+	await panel_view(ui,"typing")
 	panel_key(ui,KEY_ENTER)
-	check(a.visitors.mode=="client","join from address field")
+	check(a.visitors.mode=="client","join from invitation field")
 	await panel_view(ui,"joining")
-	panel_button(ui,"lan:leave",122,588)
-	await frames(60)
-	check(host.visitors.count==2 and a.visitors.connected,"connected to loopback")
+	panel_button(ui,"lan:leave",122,598)
+	await frames(70)
+	check(host.visitors.count==2 and a.visitors.connected and a.visitors.role()=="Visitor","connected to loopback as visitor")
 	await panel_view(ui,"client")
-	panel_button(ui,"lan:copy",501,248)
-	panel_button(ui,"lan:wave",282,590)
+	panel_button(ui,"lan:roster",432,447)
+	panel_button(ui,"lan:wave",282,594)
 	panel_key(ui,KEY_Y)
 	check(a.identity.actor.wave_left>0,"Y while connected")
 	ui.game=host
 	ui.visit_feedback=""
 	await panel_view(ui,"host")
 	check("lan:network" not in ui.choices,"cannot change adapters once someone joins")
-	panel_button(ui,"lan:leave",131,590,true)
+	panel_button(ui,"lan:copy",501,248)
+	panel_button(ui,"lan:roster",481,446,true)
+	await panel_view(ui,"roster")
+	panel_button(ui,"lan:edit:"+str(a.visitors._self_id),300,249,true)
+	await panel_view(ui,"manage")
+	panel_button(ui,"lan:role:2",289,245,true)
+	panel_button(ui,"lan:dept:1",206,395,true)
+	await panel_view(ui,"assign")
+	panel_button(ui,"lan:save",483,608,true)
+	await frames(32)
+	check(a.visitors.role()=="Staff" and a.visitors.department()=="Public Affairs","role and department updated on guest")
+	await panel_view(ui,"after")
+	panel_button(ui,"lan:back",129,603,true)
+	await panel_view(ui,"host2")
+	panel_button(ui,"lan:leave",131,601,true)
 	await frames(55)
 	check(host.visitors.mode=="offline" and a.visitors.mode=="offline","end loopback visit")
 	ui.game=a
@@ -291,7 +301,7 @@ func _presence_timing():
 	var trails=[]
 	for i in range(1,Visitors.CAPACITY):
 		var other=make_person(i)
-		check(other.visitors.join(LOCAL,PORT),"join "+str(i))
+		check(other.visitors.join(h.visitors.invitation),"join "+str(i))
 		h.route.set_destination(["coursepacks","library","visiting","guard","keynote/seat_54_12","chapel","tea"][i-1])
 		h.route.refresh(.26,h.player.position)
 		var line=h.route.trail.polyline
@@ -368,7 +378,7 @@ func run():
 	host.route.trail.render(path(-49,-18))
 	check(host.visitors.host(PORT,LOCAL),"loopback host")
 	check(host.visitors.connected and host.visitors.address==LOCAL,"host endpoint")
-	check(a.visitors.join(LOCAL,PORT),"first join")
+	check(a.visitors.join(host.visitors.invitation),"first join")
 	await frames(45)
 	print("Connection ",host.visitors.status," ",host.visitors.count," / ",a.visitors.status," ",a.visitors.count)
 	check(a.visitors.connected and a.visitors.count==2 and host.visitors.count==2,"two participants")
@@ -405,8 +415,8 @@ func run():
 	check(remote.actor.selection==3 and remote.actor.global_position.distance_to(a.player.position)<.02,"moving and changing appearance")
 	check(absf(remote.actor.rotation.y-.92)<.03 and absf(remote.actor.lean-.53)<.05 and remote.actor.spring>.9,"head and airborne pose")
 	check(remote.actor.wave_left>0. and a.identity.actor.wave_left>0.,"remote and local gesture")
-	check(host.route.trail.shared.has(aid) and host.route.trail.other_mesh.mesh==null,"opposite routes share the metal insert")
-	check(b.visitors.join(LOCAL,PORT),"second join")
+	check(host.route.trail.shared.has(aid) and host.route.trail.shared[aid].spans.is_empty() and host.route.trail.lit.size()==1,"opposite routes share the metal insert")
+	check(b.visitors.join(host.visitors.invitation),"second join")
 	await frames(53)
 	var bid=b.visitors._self_id
 	for h in copies:check(h.visitors.count==3 and h.visitors.connected,"late join roster")
@@ -429,7 +439,7 @@ func run():
 	if picture!="" or capacity:
 		for idx in range(3,Visitors.CAPACITY if capacity else 5):
 			var other=make_person(idx)
-			check(other.visitors.join(LOCAL,PORT),"portrait join "+str(idx))
+			check(other.visitors.join(host.visitors.invitation),"portrait join "+str(idx))
 		await frames(40)
 		for h in copies:
 			check(h.visitors.count==copies.size(),"full roster")
@@ -449,5 +459,5 @@ func run():
 	for h in copies:
 		check(h.visitors.mode=="offline" and h.visitors.count==1 and h.visitors._wire==null,"offline after end")
 		check(h.route.trail.shared.is_empty() and h.visitors.get_child_count()==0,"no ghost actor or path")
-	print("Local ENet visitors | ",copies.size()," copies | ",checks," checks | ",failures," failures")
+	print("Pinned TLS visitors | ",copies.size()," copies | ",checks," checks | ",failures," failures")
 	quit(1 if failures else 0)

@@ -3,6 +3,7 @@ extends RefCounted
 ## and accessible rakes, but the graph keeps the full stair and vehicle links.
 const P=preload("res://plan.gd")
 const D=preload("res://detail.gd")
+const Station=preload("res://rooms/station_stair.gd")
 const L=D.LANE
 const A=D.ARRIVAL
 const R=D.GUIDE
@@ -296,12 +297,13 @@ func _station():
 			link(at,station,zone)
 			if i<3:link(lane(0,x1,1),gate,"walk0")
 			else:
-				var foot=node("bottom%d_%d"%[i,s],Vector3(x1,y,-.693))
-				var head=node("top%d_%d"%[i,s],Vector3(x1,0,-22.293))
+				var stair=Station.profile(Vector3(x1,y,0.))
+				var foot=node("bottom%d_%d"%[i,s],stair.front())
+				var head=node("top%d_%d"%[i,s],stair.back())
 				var entry=node("out%d"%i,Vector3(x,0,-23.11))
 				var dest="gardens" if i==3 else "goetheanum"
 				link(gate,foot,dest)
-				link(foot,head,dest,64)
+				link(foot,head,dest,Station.FLIGHTS*Station.STEPS,stair.slice(1,-1))
 				stroke("exit%d_%d"%[i,s],dest,[head,Vector3(x1,0,-23.11),entry])
 				if s==1:
 					var end=node(dest,plan.goal(dest))

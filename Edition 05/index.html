@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OAM House · Edition 05</title>
+<style>
+:root{--paper:#f7f6f2;--ink:#171e23;--muted:#4e585e;--gold:#8b6838;--line:#d8d4cb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,"Segoe UI",sans-serif}
+main,header,nav{max-width:1510px;margin:auto;padding:0 5vw}
+header{padding-top:58px;padding-bottom:36px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+small,.tag{font-size:.73rem;font-weight:600;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
+h1{font-weight:430;font-size:clamp(2.2rem,4.3vw,4.4rem);margin:.1em 0;letter-spacing:-.04em}
+p{color:var(--muted);max-width:65ch;margin:5px 0;font-size:1rem;line-height:1.5}
+nav{background:var(--paper);display:flex;gap:1.8em;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;overflow:auto;white-space:nowrap}
+a{text-decoration:none;color:inherit;font-size:.96rem;padding:18px 0 15px;border-bottom:3px solid transparent}
+a:hover,a.on{color:var(--gold);border-color:currentColor}
+h2{font-weight:460;font-size:clamp(1.7rem,2.6vw,2.6rem);letter-spacing:-.02em}
+section{scroll-margin-top:77px;margin:3em 0 4em}
+section>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,425px),1fr));gap:38px 26px}
+figure{margin:0}
+button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+figure button{padding:0;display:block;width:100%;overflow:hidden;background:#161b1f}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;transition:transform .28s}
+figure button:hover img{transform:scale(1.015)}
+h3{font-weight:540;letter-spacing:-.01em;font-size:1.22rem;margin:15px 0 0}
+h3 span{display:inline-block;color:var(--gold);margin-right:13px;font-size:13px;font-weight:600}
+dialog{width:min(96vw,1780px);max-width:98vw;padding:0;background:#11171a;color:#fff;border:0}
+dialog::backdrop{background:#070b0dec}
+dialog img{width:100%;height:min(77vh,54vw);object-fit:contain;background:#101316}
+.actions{display:flex;align-items:center;justify-content:space-between;padding:15px 21px;gap:9px}
+.actions button{padding:9px 15px;border:1px solid #ffffff52;border-radius:4px;font-size:18px}
+.actions button:hover{border-color:#ebd1a7;color:#ebd1a7}
+#info{flex:1;margin:0 16px;font-size:1.03em}
+@media(max-width:680px){header{padding-top:25px;padding-bottom:18px}.actions{padding:8px}.actions button{padding:6px 10px}#info{margin:0;font-size:.85rem}section{margin:1.6em 0}.tag{display:none}nav{gap:20px}}
+@media(prefers-reduced-motion:reduce){figure button:hover img{transform:none}}
+</style>
+<header><div><small>OAM House　 /　 Edition 05</small><h1>A shared visit</h1>
+<p>Host a visit with <b>N</b>, find a room with <b>M</b> and use a desk with <b>E</b>. Select any view to enlarge it. Use the arrow keys to move through the house.</p></div><div class="tag">28 game views</div></header>
+<nav><a href="#set0">A shared visit</a><a href="#set1">On the screens</a><a href="#set2">Around the house</a><a href="#set3">Finding your way</a></nav>
+<main>
+<section id="set0"><h2>A shared visit</h2><div>
+<figure><button aria-label="Enlarge Start a visit"><img loading="lazy" src="Views/visits-offline.jpg" alt="Start a visit"></button><figcaption><h3><span>01</span>Start a visit</h3><p>Press N to host or paste the invitation into the joining screen.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Choose access"><img loading="lazy" src="Views/visits-assign.jpg" alt="Choose access"></button><figcaption><h3><span>02</span>Choose access</h3><p>A staff member assigned to Public Affairs can file work and lead a presentation.</p></figcaption></figure>
+<figure><button aria-label="Enlarge At the workstation"><img loading="lazy" src="Views/desk_walk.jpg" alt="At the workstation"></button><figcaption><h3><span>03</span>At the workstation</h3><p>Look at a desk screen and press E to lean in. Esc brings you back to the room.</p></figcaption></figure>
+<figure><button aria-label="Enlarge From draft to talk"><img loading="lazy" src="Views/desk_edit.jpg" alt="From draft to talk"></button><figcaption><h3><span>04</span>From draft to talk</h3><p>Type directly on the desk display. Three dashes on a line begin the next slide.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Check a revision"><img loading="lazy" src="Views/desk_history.jpg" alt="Check a revision"></button><figcaption><h3><span>05</span>Check a revision</h3><p>Inspect earlier versions and decisions under History.</p></figcaption></figure>
+<figure><button aria-label="Enlarge At the lectern"><img loading="lazy" src="Views/desk_lectern.jpg" alt="At the lectern"></button><figcaption><h3><span>06</span>At the lectern</h3><p>Choose a filed presentation, adjust the lights or operate either curtain.</p></figcaption></figure>
+</div></section>
+<section id="set1"><h2>On the screens</h2><div>
+<figure><button aria-label="Enlarge Keynote Hall"><img loading="lazy" src="Views/desk_event.jpg" alt="Keynote Hall"></button><figcaption><h3><span>07</span>Keynote Hall</h3><p>The current slide spans the curved rear display.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Foundation Stone Hall"><img loading="lazy" src="Views/desk_forum.jpg" alt="Foundation Stone Hall"></button><figcaption><h3><span>08</span>Foundation Stone Hall</h3><p>The projection screen is deployed for a talk. End the show to see the crest again.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Seminar room I"><img loading="lazy" src="Views/desk_briefing.jpg" alt="Seminar room I"></button><figcaption><h3><span>09</span>Seminar room I</h3><p>The room display sits behind the demonstration desk.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Circular assembly"><img loading="lazy" src="Views/desk_tall.jpg" alt="Circular assembly"></button><figcaption><h3><span>10</span>Circular assembly</h3><p>A portrait layout keeps the type in proportion on all nine panels.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Member cinema"><img loading="lazy" src="Views/desk_training.jpg" alt="Member cinema"></button><figcaption><h3><span>11</span>Member cinema</h3><p>The lectern can run a deck alongside the existing projection controls.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Reception"><img loading="lazy" src="Views/desk_notice.jpg" alt="Reception"></button><figcaption><h3><span>12</span>Reception</h3><p>A five-minute notice on a public display. The example is test content.</p></figcaption></figure>
+<figure><button aria-label="Enlarge An alert during a talk"><img loading="lazy" src="Views/desk_emergency.jpg" alt="An alert during a talk"></button><figcaption><h3><span>13</span>An alert during a talk</h3><p>A banner reaches connected visitors. Clearing the alert restores the slide.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Operations"><img loading="lazy" src="Views/desk_ops_final.jpg" alt="Operations"></button><figcaption><h3><span>14</span>Operations</h3><p>The primary security view now runs at 1,024 × 576.</p></figcaption></figure>
+</div></section>
+<section id="set2"><h2>Around the house</h2><div>
+<figure><button aria-label="Enlarge OIO · east alcove"><img loading="lazy" src="Views/pumpeast.jpg" alt="OIO · east alcove"></button><figcaption><h3><span>15</span>OIO · east alcove</h3><p>Graphite fabric, a warm light and the edges of a private conversation area.</p></figcaption></figure>
+<figure><button aria-label="Enlarge OIO · west alcove"><img loading="lazy" src="Views/pumpwest.jpg" alt="OIO · west alcove"></button><figcaption><h3><span>16</span>OIO · west alcove</h3><p>The second pair of fabric panels faces the matching meeting area.</p></figcaption></figure>
+<figure><button aria-label="Enlarge House time"><img loading="lazy" src="Views/edgedesk.jpg" alt="House time"></button><figcaption><h3><span>17</span>House time</h3><p>The desk now sits against the clock wall.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Orbital table"><img loading="lazy" src="Views/edge68.jpg" alt="Orbital table"></button><figcaption><h3><span>18</span>Orbital table</h3><p>A closer look at the demonstrator and its controls.</p></figcaption></figure>
+<figure><button aria-label="Enlarge WEARD’s office"><img loading="lazy" src="Views/pass_office3.jpg" alt="WEARD’s office"></button><figcaption><h3><span>19</span>WEARD’s office</h3><p>The illuminated surround continues to the ceiling.</p></figcaption></figure>
+<figure><button aria-label="Enlarge World Table"><img loading="lazy" src="Views/tut_atlas.jpg" alt="World Table"></button><figcaption><h3><span>20</span>World Table</h3><p>A raised light and a small dark OAM mark above the map.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Public Affairs"><img loading="lazy" src="Views/pass_aff2.jpg" alt="Public Affairs"></button><figcaption><h3><span>21</span>Public Affairs</h3><p>The carpet runs through the departmental passage.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Foundation Stone Hall"><img loading="lazy" src="Views/pass_fou2.jpg" alt="Foundation Stone Hall"></button><figcaption><h3><span>22</span>Foundation Stone Hall</h3><p>A clean transition from the entrance ceiling to the tall hall.</p></figcaption></figure>
+</div></section>
+<section id="set3"><h2>Finding your way</h2><div>
+<figure><button aria-label="Enlarge Reception"><img loading="lazy" src="Views/inlay-reception-on.jpg" alt="Reception"></button><figcaption><h3><span>23</span>Reception</h3><p>The blue guide follows the curve of the floor inlay.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Keynote aisle"><img loading="lazy" src="Views/inlay-aisle-on.jpg" alt="Keynote aisle"></button><figcaption><h3><span>24</span>Keynote aisle</h3><p>The route continues towards the selected row.</p></figcaption></figure>
+<figure><button aria-label="Enlarge West stair"><img loading="lazy" src="Views/updated_gate.jpg" alt="West stair"></button><figcaption><h3><span>25</span>West stair</h3><p>Use E to present a card at the restricted landing.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Public concourse"><img loading="lazy" src="Views/updated_landing.jpg" alt="Public concourse"></button><figcaption><h3><span>26</span>Public concourse</h3><p>A line of light announces the lift at the landing.</p></figcaption></figure>
+<figure><button aria-label="Enlarge Inside the lift"><img loading="lazy" src="Views/updated_cabin.jpg" alt="Inside the lift"></button><figcaption><h3><span>27</span>Inside the lift</h3><p>One display combines the floor indicator and the four stops.</p></figcaption></figure>
+<figure><button aria-label="Enlarge First Goetheanum"><img loading="lazy" src="Views/updated_stairs.jpg" alt="First Goetheanum"></button><figcaption><h3><span>28</span>First Goetheanum</h3><p>The station sign is clear of the stair rail.</p></figcaption></figure>
+</div></section>
+</main>
+<dialog aria-label="Enlarged game view"><img id="large" alt=""><div class="actions"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><div id="info"></div><button id="close" aria-label="Close">×</button></div></dialog>
+<script>
+const all=Array.from(document.querySelectorAll('figure button')), modal=document.querySelector('dialog'), large=document.getElementById('large')
+let now=0
+function show(i){
+  now=(i+all.length)%all.length
+  const image=all[now].firstElementChild
+  large.src=image.src
+  large.alt=image.alt
+  document.getElementById('info').textContent=(now+1)+' / '+all.length+'　 '+image.alt
+  if(!modal.open) modal.showModal()
+}
+all.forEach((button,i)=>button.onclick=()=>show(i))
+document.getElementById('prev').onclick=()=>show(now-1)
+document.getElementById('next').onclick=()=>show(now+1)
+document.getElementById('close').onclick=()=>modal.close()
+modal.onclick=e=>{if(e.target===modal)modal.close()}
+modal.onkeydown=e=>{if(e.key==='ArrowRight')show(now+1);if(e.key==='ArrowLeft')show(now-1)}
+function page(){
+  const sets=Array.from(document.querySelectorAll('section'))
+  const active=sets.filter(s=>s.getBoundingClientRect().top<115).pop()||sets[0]
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+active.id))
+}
+window.addEventListener('scroll',page,{passive:true})
+page()
+</script>
+</html>

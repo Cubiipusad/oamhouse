@@ -10,6 +10,7 @@ var bounds:AABB
 var length:float
 var radius:float
 var ranges:Array[Vector4]=[]
+var cues:Array[Vector2]=[]
 var owned=0
 var lens:ShaderMaterial
 var source:StandardMaterial3D
@@ -20,9 +21,9 @@ static func run(b,a:Vector3,c:Vector3,metal="bronze",glass="ivory",height=.004,w
 	var strip=load("res://inlay_stock.gd").new()
 	strip._build(b,a,c,0.,metal,glass,height,width,opening,rise)
 
-static func circle(b,p:Vector3,r:float,metal="brass",glass="ivory"):
+static func circle(b,p:Vector3,r:float,metal="brass",glass="ivory",height=.005,width=.098,opening=.048):
 	var strip=load("res://inlay_stock.gd").new()
-	strip._build(b,p,p,r,metal,glass,.005,.098,.048)
+	strip._build(b,p,p,r,metal,glass,height,width,opening)
 
 static func connect_thresholds(parts):
 	# The gallery and the auditorium are continuations of the public aisles.
@@ -124,17 +125,20 @@ func _sync():
 	old_intensity=source.emission_energy_multiplier
 	lens.set_shader_parameter("lit_energy",old_intensity)
 
-func activate(s:float,t:float,remaining:float,amount:float):
+func activate(s:float,t:float,remaining:float,amount:float,cue:Vector2):
 	var slope=-amount/(t-s)
 	var span=Vector4(minf(s,t),maxf(s,t),slope,remaining-s*slope)
-	if ranges.size()>owned:
+	if ranges.size()>owned and cues[-1]==cue:
 		var previous=ranges[-1]
 		if absf(previous.z-span.z)<.01 and absf(previous.w-span.w)<.061 and maxf(previous.x,span.x)<minf(previous.y,span.y)+.04:
 			previous.x=minf(previous.x,span.x)
 			previous.y=maxf(previous.y,span.y)
 			ranges[-1]=previous
-			return
+			return true
+	if ranges.size()>=32:return false
 	ranges.append(span)
+	cues.append(cue)
+	return true
 
 func measure(a:Vector3,b:Vector3,d:float):
 	# Mapping only. A visitor claiming the path must not overwrite a previous
@@ -166,13 +170,17 @@ func measure(a:Vector3,b:Vector3,d:float):
 func apply():
 	lens.set_shader_parameter("owned",owned)
 	lens.set_shader_parameter("span0",ranges[0] if ranges else Vector4(1,0,0,0))
-	lens.set_shader_parameter("extra_count",clampi(ranges.size()-1,0,31))
+	lens.set_shader_parameter("cue0",cues[0] if cues else Vector2.ZERO)
+	lens.set_shader_parameter("extra_count",maxi(0,ranges.size()-1))
 	if ranges.size()>1:
 		var extra=PackedVector4Array(ranges.slice(1,32))
 		extra.resize(31)
 		lens.set_shader_parameter("extra",extra)
+		var times=PackedVector2Array(cues.slice(1,32))
+		times.resize(31)
+		lens.set_shader_parameter("cues",times)
 
-func power(phase,energy,traveller=-1.):
+func power(phase,age,traveller=-1.):
 	lens.set_shader_parameter("phase",phase)
-	lens.set_shader_parameter("energy",energy)
+	lens.set_shader_parameter("clock",age)
 	lens.set_shader_parameter("traveller",traveller)

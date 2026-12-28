@@ -18,11 +18,11 @@ $items=@(Get-ChildItem -LiteralPath $project -Force -File | Where-Object {$_.Ext
 foreach ($subfolder in @('art','rooms','interface','tools','review')) {
     $items+=Get-ChildItem -LiteralPath (Join-Path $project $subfolder) -Recurse -Force -File | Where-Object { $_.FullName -notmatch '\\__pycache__\\' -and $_.Extension -notin '.log','.tmp','.bak','.pyc' }
 }
-foreach ($relative in @('Windows\.gdignore','Windows\Notices.txt','Edition 03\.gdignore','Edition 04\.gdignore')) {
+foreach ($relative in @('Windows\.gdignore','Windows\Notices.txt','Linux\.gdignore','Edition 03\.gdignore','Edition 04\.gdignore','Edition 05\.gdignore')) {
     if(Test-Path -LiteralPath (Join-Path $project $relative)) {$items+=Get-Item -LiteralPath (Join-Path $project $relative) -Force}
 }
 if ($IncludeReview) {
-    foreach ($edition in @('Edition 03','Edition 04')) {
+    foreach ($edition in @('Edition 03','Edition 04','Edition 05')) {
         $dir = Join-Path $project $edition
         if (Test-Path -LiteralPath $dir) {
             $items+=Get-ChildItem -LiteralPath $dir -Force -Recurse -File | Where-Object {$_.Name -ne '.gdignore'}

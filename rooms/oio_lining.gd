@@ -1,8 +1,8 @@
 extends "res://rooms/wing.gd"
 ## One pair of radius and depth dimensions defines both faces of the
 ## raised briefing gallery. The inner reveal is continuous around the turn.
-const FIELD="#2f4948"
-const BLACKENED="#2d393b"
+const FIELD="#28282b"
+const BLACKENED="#1b1c1e"
 const PROFILE=[.014,.036,.069,.209,.23,.251]
 const SPRING=3.164
 const RADIUS=.451
@@ -115,13 +115,15 @@ func entrance(g,side):
 	q.spot(v(0,4.381,1.755),v(0,1.964,.23),MILK,3.014,4.548,39.)
 
 func desk_area(g,s):
-	var q=g.group(v(s*10.011,0,19.846))
+	# Desk, pair of workstations and overhead tray share the centre
+	# of the clock panel. Leave only a service reveal behind the top.
+	var q=g.group(v(s*9.657,0,18.594))
 	q.shade(Vector3.ZERO,4.256,1.364)
 	q.box(U*.084,v(3.516,.162,.754),"bronze",0,true,.071)
 	q.box(U*.117,v(3.539,.026,.769),"brass",0,false,.012)
 	q.box(v(0,.407,-.196),v(3.602,.513,.496),FIELD,0,true,.112)
 	for i in range(-19,20):
-		q.box(v(i*.085,.408,-.454),v(.046,.46,.028),"bronze" if abs(i)%6==0 else "#47625f",0,false,.011)
+		q.box(v(i*.085,.408,-.454),v(.046,.46,.028),"bronze" if abs(i)%6==0 else "#444448",0,false,.011)
 	for signum in SIDES:
 		q.box(v(1.521*signum,.43,.035),v(.321,.593,.759),"ivory",0,true,.096)
 		q.box(v(1.522*signum,.431,.418),v(.217,.394,.047),"bronze",0,false,.022)
@@ -136,7 +138,7 @@ func desk_area(g,s):
 	q.box(v(0,1.056,-.19),v(.053,.517,.057),"brass",0,false,.018)
 	q.box(v(0,1.337,-.087),v(.917,.044,.199),"bronze",0,false,.019)
 	q.box(v(0,1.312,-.048),v(.856,.021,.087),HONEY,0,false,.009)
-	_canopy(q,0,0,4.361,1.997,4.008)
+	_canopy(q,0,.247,4.361,1.845,4.008)
 	for j in SIDES:
 		q.downlight(v(j*.911,4.007,.036),.077)
 	q.light(v(0,3.064,.048),WARM,1.492,5.282)
@@ -149,6 +151,37 @@ func desk_area(g,s):
 	wash(wall,0,3.8,.27)
 	return wall
 
+func _listening_bays(wall):
+	# Four absorbent returns frame the two meeting alcoves. Use the actual
+	# cinema weave, lamp spacing and dimmer, with a graphite wool dye.
+	var pitch=7.288
+	var felt=ShaderMaterial.new()
+	felt.shader=preload("res://rooms/members_acoustic.gdshader")
+	felt.set_shader_parameter("weave",wall.texture("res://art/weave.jpg"))
+	felt.set_shader_parameter("cloth_color",Vector3(.047,.048,.051))
+	felt.set_shader_parameter("lamp_pitch",pitch)
+	var local_wall=wall.global_transform*Transform3D(Basis(Vector3.UP,HALF),v(0,-.122,0))
+	felt.set_shader_parameter("local",local_wall.affine_inverse())
+	var driver=preload("res://rooms/members.gd").PanelDriver.new()
+	driver.panel=felt
+	wall.root.add_child(driver)
+	for s in SIDES:
+		var bay=wall.group(v(s*pitch*.5,0,0))
+		bay.box(v(0,2.156,.021),v(1.376,3.782,.068),BLACKENED,0,false,.024)
+		for i in [-1,0,1]:
+			bay.box(v(i*.448,2.331,.089),v(.438,3.289,.113),felt,0,false,.022)
+		bay.box(v(0,.474,.096),v(1.336,.394,.094),"bronze")
+		bay.box(v(0,.673,.129),v(1.346,.034,.071),"brass")
+		bay.box(v(0,3.999,.118),v(1.35,.052,.159),BLACKENED)
+		bay.box(v(0,3.966,.177),v(1.326,.024,.038),HONEY)
+		bay.box(v(0,3.417,.16),v(.041,1.085,.041),"bronze")
+		var light=_face_on(bay,v(0,2.853,.183))
+		light.cyl(Vector3.ZERO,.233,.076,BLACKENED,false,56)
+		light.cyl(-U*.042,.204,.035,"chrome",false,56)
+		light.cyl(-U*.065,.172,.028,"glow",false,56)
+		light.ring(-U*.069,.184,.014,"brass")
+		bay.light(v(0,2.853,.511),Color("ffe5c1"),.383,2.245).light_specular=.114
+
 func _profile_path(t,layer,side):
 	# A folded mountain silhouette in sheet metal, cut through at the sun.
 	var angle=t*TAU+side*.614
@@ -156,10 +189,11 @@ func _profile_path(t,layer,side):
 
 func landscape(g,s):
 	var q=g.group(v(s*11.905,2.349,28.727),PI)
-	var finishes=["#99886b","#837f66","#5e6860","#395152","#314549"] if s<0 else ["#879994","#749494","#5d7b82","#426268","#334b50"]
+	_listening_bays(g.group(v(s*11.905,0,28.727),PI))
+	var finishes=["#ac916a","#8c806f","#71675e","#514a47","#322f2f"] if s<0 else ["#989da5","#858891","#666c77","#494d55","#303138"]
 	q.box(Vector3.BACK*.043,v(5.721,2.255,.086),"bronze",0,false,.035)
 	q.box(Vector3.BACK*.104,v(5.612,2.119,.054),"ivory",0,false,.021)
-	q.box(Vector3.BACK*.137,v(5.251,1.83,.031),"#e1ca9d" if s<0 else "#bccfc9",0,false,.014)
+	q.box(Vector3.BACK*.137,v(5.251,1.83,.031),"#e1ca9d" if s<0 else "#cacdd0",0,false,.014)
 	var sun=_face_on(q,v(s*1.278,.404,.166))
 	sun.cyl(Vector3.ZERO,.284,.024,"brass",false,54)
 	sun.cyl(Vector3.DOWN*.018,.254,.013,HONEY,false,54)
@@ -180,8 +214,5 @@ func landscape(g,s):
 	for j in SIDES:
 		q.box(v(0,j*.928,.201),v(5.299,.046,.144),"brass")
 		q.box(v(j*2.644,.0,.201),v(.048,1.816,.144),"brass")
-		q.box(v(j*3.313,-.042,.059),v(.237,3.318,.122),"ivory",0,false,.047)
-		q.box(v(j*3.313,-.042,.128),v(.071,3.139,.032),"bronze",0,false,.013)
-		q.box(v(j*3.313,-.042,.151),v(.031,2.973,.019),HONEY,0,false,.008)
 		q.downlight(v(j*1.135,2.208,1.176),.091)
 		q.spot(v(j*1.135,2.132,1.176),v(j*1.053,.0,.213),MILK,1.624,3.734,37.)

@@ -68,12 +68,25 @@ func run():
 				await go(-75.,0.)
 			print("Level check ",k," at ",p.position)
 	for d in doors:
+		d.move(0)
+		d.target=false
+		d.locked=true
+		d.toggle(true)
+		d.update(.1,d.position+Vector3.BACK,true)
+		var grant=d.status.emission
+		if grant.g<.8 or grant.r>.2 or grant.b>.22:
+			print("Gate grant is not green ",grant)
+			stopped+=1
 		watch=false
 		p.position=d.position+Vector3(0,.04,-1.58)
 		d.move(0)
 		d.target=false
 		d.toggle(false)
 		for i in 68:d.update(.022,p.position,false)
+		var denied=d.status.emission
+		if denied.r<.8 or denied.g>.2 or denied.b>.2:
+			print("Gate denial is not red ",denied)
+			stopped+=1
 		if await walk_to(d.position.x,1.52):
 			stopped+=1
 			print("Guest gate failure ",d.name)

@@ -14,7 +14,7 @@ var terminals:Array=[]
 var luminaires={}
 static var palette:Dictionary={}
 static var shapes:Dictionary={}
-static var typeset:SystemFont
+static var typeset:Font
 static var cache:Dictionary={}
 static var logo_tex:Texture2D
 const COLORS={
@@ -61,11 +61,19 @@ static func texture(path:String):
 		cache[path]=tex
 	return cache[path]
 
+static func ui_face(weight:int=400) -> Font:
+	# A portable Linux install may have neither system fonts nor Fontconfig.
+	# Use our bundled variable font there, including in the filing room.
+	if OS.get_name()=="Linux":
+		if ResourceLoader.exists("res://art/Jost.ttf"):return sign_face(0.,weight)
+		return ThemeDB.fallback_font
+	var result=SystemFont.new()
+	result.font_names=PackedStringArray(["Segoe UI","Inter","Noto Sans","DejaVu Sans","Arial"])
+	result.font_weight=weight
+	return result
+
 static func font():
-	if not typeset:
-		typeset=SystemFont.new()
-		typeset.font_names=PackedStringArray(["Segoe UI","Inter","Noto Sans","Arial"])
-		typeset.font_weight=600
+	if not typeset:typeset=ui_face(600)
 	return typeset
 
 func mat(id) -> Material:

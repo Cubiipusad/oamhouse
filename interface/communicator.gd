@@ -168,6 +168,7 @@ func _scrub(p):
 	if value==last_drag:return
 	last_drag=value
 	var h=ui.game
+	if h.visitors.mode=="client" and dragging in ["local","power","clock"]:return
 	match dragging:
 		"local":h.site.power[h.site.effective(h.where)]=1.45*value
 		"power":h.site.global_power=1.45*value

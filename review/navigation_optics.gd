@@ -39,7 +39,7 @@ func _circuit():
 		trail.render([a,b])
 		var tag=str(strip.get_parent().name," ",a," to ",b)
 		_check(strip in trail.lit and trail.visible,tag+" did not light in place")
-		_check(trail.mesh==null,tag+" has a second mesh")
+		_check(trail.find_children("*","MeshInstance3D",false,false).is_empty(),tag+" has a second mesh")
 		_check(trail.lit.size()==1,tag+" powers another track")
 		if strip.source:
 			var prev_energy=strip.source.emission_energy_multiplier
@@ -49,7 +49,7 @@ func _circuit():
 			strip.source.emission_energy_multiplier=prev_energy
 			strip._process(.01)
 		trail.clear()
-		_check(strip.ranges.is_empty() and not trail.visible and trail.mesh==null,tag+" still on")
+		_check(strip.ranges.is_empty() and not trail.visible,tag+" still on")
 		_check(strip.lens.get_shader_parameter("span0").x>strip.lens.get_shader_parameter("span0").y,tag+" retained old range")
 	_check(stock_runs>20,"Missing inlays")
 	for edge in nav.network.edges:
@@ -65,7 +65,7 @@ func _circuit():
 		for strip in trail.lit:
 			_check(strip.ranges.size()<=4,edge.zone+" interval overflow")
 		if edge.zone.begins_with("walk") and absf(edge.line[0].x-edge.line[-1].x)>.12:
-			_check(trail.mesh==null,edge.zone+" split run "+str(edge.line))
+			_check(not trail.personal.spans.is_empty(),edge.zone+" did not energise the corridor "+str(edge.line))
 	_check(curves>=10,"Missing rotunda circuits")
 
 func _flight(a,b,label):
@@ -75,7 +75,7 @@ func _flight(a,b,label):
 		trail.render(line)
 		var tag=label+" "+str(line)
 		_check(trail.gaps[1]==1,tag+" is missing its break")
-		_check(not trail.visible and trail.mesh==null and trail.lit.is_empty(),tag+" has a guide")
+		_check(not trail.visible and trail.lit.is_empty(),tag+" has a guide")
 		for i in 19:
 			trail._tick(.173)
 			for light in trail.pools:
@@ -93,17 +93,13 @@ func _route(start,dest,expect_steps=true):
 		if not trail.gaps[i]:continue
 		spans.append([trail.polyline[i-1],trail.polyline[i]])
 	if expect_steps:_check(not spans.is_empty(),tag+" does not reach the stair")
-	_check(trail.visible and not trail.finish.visible,tag+" no flat guide or a visible marker")
+	var stair_to_stair=start is String and start.begins_with("stairs/") and dest.begins_with("stairs/")
+	_check(trail.visible!=stair_to_stair and not trail.finish.visible,tag+" incorrect flat illumination or visible marker")
 	for strip in trail.lit:
 		_check(strip.ranges.size()<=4,tag+" interval overflow")
-	if trail.mesh:
-		var vs=trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		for v in vs:
-			for pair in spans:
-				var q=Geometry3D.get_closest_point_to_segment(v,pair[0],pair[1])
-				if q.distance_to(v)<.048 and q.distance_to(pair[0])>.06 and q.distance_to(pair[1])>.06:
-					_check(false,tag+" guide inside stair at "+str(v))
-					return
+		_check(strip in trail.stock and strip.cues.size()==strip.ranges.size(),tag+" uninstalled channel or missing fade")
+	for part in trail.personal.pieces:
+		_check(part.channel in trail.lit,tag+" guide outside an installed channel")
 	# Approach each continuous flight from the corresponding direction.
 	# The route text must remain useful while no floor guide is visible.
 	if not spans.is_empty():
@@ -125,7 +121,7 @@ func _route(start,dest,expect_steps=true):
 					_check(false,tag+" spill near stair at "+str(light.position)+" at "+str(pair))
 					return
 	nav.set_destination("")
-	_check(trail.lit.is_empty() and trail.mesh==null and not trail.visible,tag+" did not turn off")
+	_check(trail.lit.is_empty() and not trail.visible,tag+" did not turn off")
 	for light in trail.pools:
 		if light.visible:_check(false,tag+" lamps did not turn off")
 

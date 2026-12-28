@@ -81,7 +81,7 @@ func _card(y,full=false):
 	for k in range(3):circle(336,y+h*.5,47-k*6,Color(1.,1.,1.,.12),1.)
 	draw_texture_rect(logo,Rect2(314,y+h*.5-26,45,51),false,GLINT)
 	cap(52,y+34,"House pass",GLINT)
-	draw_text(51,y+78,"The Watch" if game.watch else "Visitor",31,WHITE,light_face)
+	draw_text(51,y+78,game.visitors.role() if game.visitors.mode=="client" else ("The Watch" if game.watch else "Visitor"),31,WHITE,light_face)
 	if full:
 		line(52,y+100,281,y+100,Color(1,1,1,.24))
 		draw_text(52,y+132,"All levels" if game.watch else "Public areas",17,STONE,font)
@@ -92,11 +92,12 @@ func _rail(y,title,slider,value,caption,kind):
 	icon(53,y+27,kind,GOLD)
 	draw_text(77,y+33,title,19,INK,font)
 	draw_text(370,y+33,caption,18,TEAL,number,1.)
-	var f=zone(33,y+41,355,44,"slider-"+slider,false)
+	var managed=game.visitors.mode=="client" and slider in ["local","power","clock"]
+	var f=zone(33,y+41,355,44,"slider-"+slider,false) if not managed else 0.
 	box(42,y+60,336,5,LINE,3)
 	var nx=42+336*clampf(value,0.,1.)
 	box(42,y+60,nx-42,5,TEAL,3)
-	dot(nx,y+62,10+2*f,TEAL)
+	dot(nx,y+62,10+2*f,TEAL if not managed else SOFT)
 	dot(nx,y+62,6.+f,WHITE)
 
 func _home():
@@ -133,6 +134,13 @@ func _climate():
 func _access():
 	draw_text(29,153,"Access card",32,INK,light_face)
 	_card(185,true)
+	if game.visitors.mode=="client":
+		cap(31,398,"Visit access",GOLD)
+		draw_text(31,441,game.visitors.department(),26,INK,font)
+		draw_text(31,489,"Your host manages your role and card.",17,SOFT)
+		draw_text(31,532,"Press E to use a workstation or reader.",17,SOFT)
+		button(28,586,364,55,"visits","People in this visit",1,18)
+		return
 	button(28,369,177,50,"guest","Guest",2 if not game.watch else 0,19)
 	button(215,369,177,50,"watch","The Watch",2 if game.watch else 0,19)
 	cap(31,475,"Access",GOLD)

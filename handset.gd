@@ -3,7 +3,7 @@ extends "res://interface/room_desk.gd"
 const PANELS={
 	"command":Vector2(680,784),"cinema":Vector2(513,728),
 	"welcome":Vector2(609,727),"course":Vector2(609,709),
-	"visits":Vector2(628,648),
+	"visits":Vector2(628,668),
 	"seats":Vector2(682,790),"map":Vector2(1332,830),"phone":Vector2(608,670),"help":Vector2(670,752),
 	"rail":Vector2(594,676),"lift":Vector2(536,548),"tea":Vector2(620,724),
 	"catalogue":Vector2(757,698),"assembly":Vector2(740,687),"theatre":Vector2(492,788)
@@ -191,7 +191,7 @@ func _draw():
 		box(mx-144,my+88,288,2,LINE)
 		box(mx-144,my+88,288*loading_fraction,2,GOLD)
 		draw_text(mx,my+130,loading_title,17,SOFT,light_face,.5)
-		cap(mx,size.y-55,"Edition  04",SOFT,.5)
+		cap(mx,size.y-55,"Edition  05",SOFT,.5)
 		return
 	if page!="" or closing!="":
 		var current=page if page!="" else closing
@@ -260,7 +260,9 @@ func _draw():
 		var prompt=hint if game.focused else "Click to resume"
 		if not train.driver or not game.focused:_prompt(mx,(size.y-170 if train.driver else size.y-(101 if welcome_time>0 else 64)),prompt)
 	if welcome_time<=0 and not train.driver and not aboard:
-		box(size.x-245,size.y-64,212,44,Color(.04,.063,.071,.75),5)
+		box(size.x-357,size.y-64,324,44,Color(.04,.063,.071,.75),5)
+		keycap(size.x-344,size.y-42,"N")
+		draw_text(size.x-308,size.y-36,"People",16,WHITE,font)
 		keycap(size.x-233,size.y-42,"M")
 		draw_text(size.x-196,size.y-36,"Map",16,WHITE,font)
 		keycap(size.x-134,size.y-42,"P")
@@ -304,8 +306,8 @@ func _welcome(mx):
 	draw_texture_rect(logo,Rect2(x+20,48,39,44),false,Color(GLINT,u))
 	cap(x+81,62,"OAM House",Color(WHITE,u),0.,17)
 	draw_text(x+81,89,"Enter the glass doors",17,Color(STONE,u),light_face)
-	box(mx-429,size.y-62,858,45,Color(PANEL,PANEL.a*u),5)
-	draw_text(mx,size.y-33,"WASD   Walk       Shift   Sprint       Space   Jump       E   Use       M   Map       P   Device       Esc   Menu",17,Color(WHITE,u),font,.5)
+	box(mx-484,size.y-62,968,45,Color(PANEL,PANEL.a*u),5)
+	draw_text(mx,size.y-33,"WASD   Walk       Shift   Sprint       Space   Jump       E   Use       M   Map       P   Device       N   Multiplayer       Esc   Menu",17,Color(WHITE,u),font,.5)
 
 func _journey():
 	var r=game.route

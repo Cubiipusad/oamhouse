@@ -422,6 +422,7 @@ func make_controls(b,screen:ShaderMaterial):
 			meter.set_shader_parameter("plan",i==1)
 			readouts.append(meter)
 			g.quad(Vector3(0,.349,-.201),.981,.409,meter)
+		g.root.terminals.append([g.xf.translated_local(Vector3(0,.349,-.201)),i+1,"console",Vector2(.718,.404) if i==0 else Vector2(.981,.409)])
 		for j in 12:
 			var v:=float(j-6)*.079+.038
 			g.box(Vector3(v,.077,.229),Vector3(.009,.009,.249),"bronze")

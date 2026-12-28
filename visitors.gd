@@ -1,16 +1,31 @@
 extends Node3D
-## Opt-in LAN presence. This node owns one raw ENet socket, independent of
-## SceneMultiplayer. Joining never grants remote scene or filesystem access.
+## Invite-only presence and host-routed events. Gameplay packets and
+## document requests are separate. No dynamic method or file dispatch.
+const Link=preload("res://visit_link.gd")
+const ROLES=["Visitor","Member","Staff","Watch","Director"]
+const DEPARTMENTS=["General","Public Affairs","Treasury","Membership","Learning","Operations","Watch","OIO"]
+signal peer_ready(id:int)
+signal peer_left(id:int)
+signal session_changed()
+signal session_ending()
+signal profile_changed()
+signal message(sender:int,channel:String,data:Dictionary)
+var nickname=""
+var profiles={}
+var invitation=""
+var _accounts={}
+var _pending={}
+var _device=PackedByteArray()
 const Actor=preload("res://rooms/wardrobe_actor.gd")
 const Desk=preload("res://rooms/halls_technical.gd")
 const DEFAULT_PORT=38431
 const CAPACITY=8
 const MAX_POINTS=1024
 const SERVER=1
-const MAGIC=0x034d414f
+const MAGIC=0x054d414f
 const HEADER=12
 const SNAPSHOT_RATE=1./18.
-enum Kind {ROSTER,POSE,GUIDE,HOUSE,GOODBYE}
+enum Kind {ROSTER,POSE,GUIDE,HOUSE,GOODBYE,EVENT}
 
 var status:String="Offline"
 var mode:String="offline"
@@ -26,7 +41,7 @@ var share:bool=true:
 			_path_revision=-1
 var people={}
 var _house
-var _wire:ENetMultiplayerPeer
+var _wire
 var _self_id=0
 var _lost=false
 var _elapsed=0.
@@ -48,7 +63,7 @@ class Guest:
 	var pitch=0.
 	var last=PackedFloat32Array()
 	var path=PackedVector3Array()
-	var allowance=48.
+	var allowance=146.
 	var sector
 	var sampled=Vector3.INF
 
@@ -69,6 +84,10 @@ class Guest:
 			actor.name="Visitor"
 			world.add_child(actor)
 		if actor.selection!=int(data[8]):actor.fit(int(data[8]))
+		if data.size()==19 and int(data[8])>=Actor.FIRST and (last.size()!=19 or last[8]!=data[8] or last.slice(12)!=data.slice(12)):
+			var fit=[]
+			for i in 7:fit.append(int(data[12+i]))
+			actor.folded.dress(fit)
 		if last.is_empty() or point.distance_squared_to(p)>49. or data[9]!=last[9]:
 			point=p
 			yaw=data[3]
@@ -77,7 +96,7 @@ class Guest:
 		last=data
 
 	func animate(dt,eye):
-		allowance=minf(48.,allowance+dt*34.)
+		allowance=minf(146.,allowance+dt*100.)
 		if actor==null:return
 		var target=Vector3(last[0],last[1],last[2])
 		var blend=1.-exp(-19.1*dt)
@@ -92,10 +111,23 @@ class Guest:
 
 func bind(h):
 	_house=h
+	# Identity never enters the project folder or an export. Tests and other
+	# simulated visitors each get a disposable profile.
+	_device=Crypto.new().generate_random_bytes(32)
+	if not h.automated:
+		var config=ConfigFile.new()
+		var path="user://visit.cfg"
+		config.load(path)
+		var saved=config.get_value("visit","id",PackedByteArray())
+		if saved is PackedByteArray and saved.size()==32:_device=saved
+		else:
+			config.set_value("visit","id",_device)
+			config.save(path)
+		nickname=clean_name(str(config.get_value("visit","name","")))
 	return self
 
 static func local_ip(s:String) -> bool:
-	# Numeric IPv4 only. No DNS lookup, wildcard bind or public endpoints.
+	# Prefer private LAN or VPN adapters. No wildcard listener.
 	if s.length()>15:return false
 	var parts=s.split(".")
 	if parts.size()!=4:return false
@@ -105,7 +137,7 @@ static func local_ip(s:String) -> bool:
 		var number=int(word)
 		if str(number)!=word or number<0 or number>255:return false
 		octets.append(number)
-	if s=="127.0.0.1":return true
+	if s=="127.0.0.1" or (octets[0]==100 and octets[1]>=64 and octets[1]<=127):return true
 	if octets[3]==255 or octets[3]==0:return false
 	return octets[0]==10 or (octets[0]==172 and octets[1]>=16 and octets[1]<=31) or (octets[0]==192 and octets[1]==168)
 
@@ -113,6 +145,8 @@ static func local_interfaces():
 	var available=PackedStringArray()
 	for ip in IP.get_local_addresses():
 		if local_ip(ip) and ip!="127.0.0.1" and not available.has(ip):available.append(ip)
+	for ip in IP.get_local_addresses():
+		if Link.address_valid(ip) and not ip.begins_with("127.") and not ip.begins_with("169.254.") and not available.has(ip):available.append(ip)
 	return available
 
 static func local_address(destination=""):
@@ -136,50 +170,57 @@ func _fail(message):
 
 func _open(ip,number):
 	if not _house or not _house.player or not _house.route:return _fail("House is still opening")
-	if not local_ip(ip):return _fail("Enter a private IPv4 address")
+	if not Link.address_valid(ip):return _fail("Invalid IPv4 address")
 	if number<1024 or number>65535:return _fail("Choose a port from 1024 to 65535")
 	leave()
 	address=ip
 	port=number
-	_wire=ENetMultiplayerPeer.new()
+	_wire=Link.new()
 	_wire.peer_connected.connect(_joined)
 	_wire.peer_disconnected.connect(_departed)
 	return true
 
 func host(number:int=DEFAULT_PORT,bind_ip:String="") -> bool:
 	var ip=local_address() if bind_ip.is_empty() else bind_ip.strip_edges()
+	if ip not in local_interfaces() and ip!="127.0.0.1":return _fail("Choose a local interface")
 	if not _open(ip,number):return false
-	_wire.set_bind_ip(address)
-	if _wire.create_server(port,CAPACITY-1)!=OK:return _fail("Could not host on this address and port")
+	if not _wire.listen(ip,number,CAPACITY-1):return _fail("Host unavailable. Check the address or port.")
 	mode="host"
 	_self_id=SERVER
 	connected=true
+	invitation=_wire.invite
+	profiles[SERVER]=_profile(SERVER,nickname,"Director","General")
 	status="Hosting on "+address
+	session_changed.emit()
 	return true
 
-func join(ip:String,number:int=DEFAULT_PORT) -> bool:
-	if not _open(ip.strip_edges(),number):return false
-	var own=local_address(address)
-	if own=="127.0.0.1" and address!=own:return _fail("No private network available")
-	_wire.set_bind_ip(own)
-	if _wire.create_client(address,port)!=OK:return _fail("Could not start a connection")
+func join(code:String) -> bool:
+	var fields=Link.parse(code)
+	if fields.is_empty():return _fail("Paste a complete OAM 5 invitation.")
+	if not _open(fields.address,fields.port):return false
+	if not _wire.dial(fields):return _fail("Could not start a connection")
 	mode="client"
-	_self_id=_wire.get_unique_id()
 	_restore=_house_state()
 	status="Joining "+address
+	session_changed.emit()
 	return true
 
 func leave():
+	if mode!="offline" and is_inside_tree():session_ending.emit()
 	if _wire:
-		if connected and _wire.get_connection_status()==MultiplayerPeer.CONNECTION_CONNECTED:
+		if connected:
 			_publish(Kind.GOODBYE,_self_id,PackedInt32Array())
-			_wire.get_host().flush()
 		_wire.close()
 		_wire=null
 	for guest in people.values():
 		if is_instance_valid(guest.actor):guest.actor.free()
+	var old_mode=mode
 	people.clear()
 	_guide_updates.clear()
+	_pending.clear()
+	_accounts.clear()
+	profiles.clear()
+	invitation=""
 	if is_instance_valid(_house) and is_instance_valid(_house.route):_house.route.clear_shared()
 	if connected and mode=="client" and is_instance_valid(_house) and is_instance_valid(_house.site) and not _restore.is_empty():
 		_apply_house(_restore)
@@ -199,9 +240,12 @@ func leave():
 	_world_due=0.
 	_world_heartbeat=0.
 	_path_revision=-1
+	if old_mode!="offline":session_changed.emit()
 
 func _exit_tree():
-	if _wire:leave()
+	if _wire:
+		_wire.close()
+		_wire=null
 
 func wave():
 	if _house and _house.identity and _house.identity.actor:_house.identity.actor.wave()
@@ -209,18 +253,34 @@ func wave():
 	_pose_due=0.
 
 func _joined(id:int):
-	var link=_wire.get_peer(id)
-	if not link or not local_ip(link.get_remote_address().trim_prefix("::ffff:")):
-		_wire.disconnect_peer(id,true)
+	if mode=="client":
+		_self_id=_wire.local_id
 		return
-	if mode!="host":return
 	if people.has(id) or id<=SERVER or count>=CAPACITY:
-		_wire.disconnect_peer(id,true)
+		_wire.disconnect_peer(id)
 		return
+	# The next step exchanges a house-specific identity over the pinned
+	# connection. No world traffic until the host has accepted the profile.
+	_pending[id]=_elapsed
+	send_event(id,"welcome",{"house":_house_key()})
+
+func _admit(id:int,hello:Dictionary):
+	if not _pending.has(id):return
+	var token=hello.get("device")
+	var label=hello.get("name")
+	if not _hex(token,64) or not label is String or label.length()>32:
+		_wire.disconnect_peer(id)
+		return
+	var handle=token.sha256_text()
+	if handle in _accounts.values():
+		_wire.disconnect_peer(id)
+		return
+	_pending.erase(id)
+	_accounts[id]=handle
 	people[id]=Guest.new()
+	profiles[id]=_profile(id,label,"Visitor","General")
 	_roster()
-	# A late joiner sees every current traveller and path, even if nobody
-	# moves or changes their destination again.
+	_sync_profiles()
 	_send(id,Kind.HOUSE,SERVER,_house_state())
 	_send(id,Kind.POSE,SERVER,_pose())
 	var path=_path()
@@ -229,6 +289,112 @@ func _joined(id:int):
 		var guest=people[other]
 		if not guest.last.is_empty():_send(id,Kind.POSE,other,guest.last)
 		if not guest.path.is_empty():_send(id,Kind.GUIDE,other,guest.path)
+	peer_ready.emit(id)
+
+static func clean_name(value:String):
+	var words=""
+	for c in value.strip_edges().left(24):
+		if c.unicode_at(0)>=32 and c not in ["[","]","/","\\","\u202e","\u202d","\u200b"]:words+=c
+	return words.strip_edges().left(18)
+
+func rename_person(value:String):
+	nickname=clean_name(value)
+	if _house.automated:return
+	var config=ConfigFile.new()
+	var path="user://visit.cfg"
+	config.load(path)
+	config.set_value("visit","name",nickname)
+	config.save(path)
+
+static func _hex(value,size):
+	if not value is String or value.length()!=size:return false
+	for c in value:
+		if c not in "0123456789abcdef":return false
+	return true
+
+func _house_key():
+	return ("house/"+_device.hex_encode()).sha256_text()
+
+func _profile(id,label,job,dept):
+	var display=clean_name(label)
+	if display=="" or (id!=1 and display.to_lower()=="host"):
+		display="Host" if id==1 else "Guest "+str(id-1)
+	for other in profiles:
+		if other!=id and profiles[other].label.to_lower()==display.to_lower():display=display.left(12)+" · "+str(id)
+	return {"id":id,"label":display,"role":job,"dept":dept}
+
+func account(id=1):
+	if mode=="client":return ""
+	return "owner" if id==SERVER else _accounts.get(id,"")
+
+func role(id=0):
+	if mode=="offline" or (mode=="host" and id in [0,1]):return "Director"
+	return profiles.get(_self_id if id==0 else id,{}).get("role","Visitor")
+
+func department(id=0):
+	return profiles.get(_self_id if id==0 else id,{}).get("dept","General")
+
+func display_name(id=0):
+	return profiles.get(_self_id if id==0 else id,{}).get("label",nickname if nickname!="" else "Host")
+
+func assign(id:int,job:String,dept:String):
+	if mode!="host" or id==SERVER or not people.has(id) or not job in ROLES or not dept in DEPARTMENTS:return false
+	profiles[id].role=job
+	profiles[id].dept=dept
+	_sync_profiles()
+	return true
+
+func dismiss(id:int):
+	if mode=="host" and people.has(id):
+		_wire.disconnect_peer(id)
+		# An excluded guest mustn't get back in with an old invitation.
+		invitation=_wire.refresh()
+
+func _sync_profiles():
+	send_event(0,"profiles",{"people":profiles.values()})
+	profile_changed.emit()
+
+func _profile_list(rows):
+	if not rows is Array or rows.size()!=count:return
+	var next={}
+	for entry in rows:
+		if not entry is Dictionary or typeof(entry.get("id")) not in [TYPE_INT,TYPE_FLOAT]:return
+		var id=int(entry.id)
+		if (id!=_self_id and not people.has(id)) or next.has(id):return
+		if not entry.get("label") is String or entry.get("role") not in ROLES or entry.get("dept") not in DEPARTMENTS:return
+		next[id]={"id":id,"label":clean_name(entry.label),"role":entry.role,"dept":entry.dept}
+	profiles=next
+	profile_changed.emit()
+
+func send_event(target:int,channel:String,data:Dictionary,reliable:bool=true):
+	if not _wire:return false
+	var bytes=JSON.stringify([channel,data],"",false).to_utf8_buffer()
+	if bytes.size()>Link.MAX_FRAME-HEADER:return false
+	if mode=="client" and target!=SERVER:return false
+	if target==0 and mode=="host":
+		for peer in people:_send(peer,Kind.EVENT,_self_id,bytes,reliable)
+	else:_send(target,Kind.EVENT,_self_id,bytes,reliable)
+	return true
+
+func _event(sender,bytes):
+	var parsed=JSON.parse_string(bytes.slice(HEADER).get_string_from_utf8())
+	if not parsed is Array or parsed.size()!=2 or not parsed[0] is String or not parsed[1] is Dictionary:return
+	var channel=parsed[0]
+	var data=parsed[1]
+	if mode=="host" and _pending.has(sender):
+		if channel=="hello":_admit(sender,data)
+		return
+	if mode=="client":
+		if channel=="welcome" and not connected and _hex(data.get("house"),64):
+			# A different host gets a different anonymous return identifier.
+			var token=Crypto.new().hmac_digest(HashingContext.HASH_SHA256,_device,data.house.to_utf8_buffer())
+			send_event(SERVER,"hello",{"device":token.hex_encode(),"name":nickname})
+			return
+		if not connected:return
+		if channel=="profiles":
+			_profile_list(data.get("people"))
+			return
+	if channel in ["motion","records","programme"]:message.emit(sender,channel,data)
 
 func _remove(id):
 	if not people.has(id):return
@@ -239,9 +405,14 @@ func _remove(id):
 
 func _departed(id:int):
 	if mode=="host":
+		_pending.erase(id)
 		if people.has(id):
+			peer_left.emit(id)
 			_remove(id)
+			_accounts.erase(id)
+			profiles.erase(id)
 			_roster()
+			_sync_profiles()
 	elif id==SERVER:_lost=true
 
 func _roster():
@@ -268,10 +439,8 @@ func _send(target,kind,author,value,reliable=true):
 	bytes.encode_u32(0,MAGIC)
 	bytes.encode_u32(4,kind)
 	bytes.encode_u32(8,author)
-	bytes.append_array(var_to_bytes(value))
-	_wire.set_target_peer(target)
-	_wire.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
-	_wire.put_packet(bytes)
+	bytes.append_array(value if kind==Kind.EVENT else var_to_bytes(value))
+	_wire.send(target,bytes,reliable)
 
 func _publish(kind,author,value,initial=false):
 	# Membership and a guest's first pose must travel in order. Motion
@@ -294,7 +463,7 @@ static func _payload(bytes:PackedByteArray,kind:int):
 		Kind.ROSTER:
 			if n<2 or n>CAPACITY:return null
 		Kind.POSE:
-			if n!=12:return null
+			if n not in [12,19]:return null
 			tag=TYPE_PACKED_FLOAT32_ARRAY
 		Kind.GUIDE:
 			if n==1 or n>MAX_POINTS:return null
@@ -317,6 +486,10 @@ static func _payload(bytes:PackedByteArray,kind:int):
 		if data[8]!=int(data[8]) or data[8]<0. or data[8]>=Actor.LABELS.size():return null
 		if data[9] not in [0.,1.] or data[10] not in [0.,1.] or data[9]+data[10]>1.:return null
 		if data[11]<0. or data[11]>2.14:return null
+		if n==19:
+			for i in 7:
+				var item=data[12+i]
+				if int(item)!=item or item<0 or item>=Actor.Fold.OPTIONS[i].size():return null
 	elif kind==Kind.GUIDE:
 		var run=0.
 		for i in n:
@@ -334,14 +507,21 @@ func _read(sender,bytes):
 	var kind=bytes.decode_u32(4)
 	var author=bytes.decode_u32(8)
 	if mode=="host":
-		if not people.has(sender) or sender!=author or kind not in [Kind.POSE,Kind.GUIDE,Kind.GOODBYE]:return
+		if sender!=author or kind not in [Kind.POSE,Kind.GUIDE,Kind.GOODBYE,Kind.EVENT]:return
+		if _pending.has(sender):
+			if kind==Kind.EVENT and bytes.size()<768:_event(sender,bytes)
+			return
+		if not people.has(sender):return
 		var visitor=people[sender]
-		var cost=4. if kind==Kind.GUIDE else 1.
+		var cost=4. if kind==Kind.GUIDE else (1.+float(bytes.size())/4096.)
 		if visitor.allowance<cost:return
 		visitor.allowance-=cost
 	elif sender!=SERVER or author==_self_id:return
-	elif kind in [Kind.ROSTER,Kind.HOUSE,Kind.GOODBYE] and author!=SERVER:return
-	elif kind!=Kind.ROSTER and not people.has(author):return
+	elif kind in [Kind.ROSTER,Kind.HOUSE,Kind.GOODBYE,Kind.EVENT] and author!=SERVER:return
+	elif kind not in [Kind.ROSTER,Kind.EVENT] and not people.has(author):return
+	if kind==Kind.EVENT:
+		_event(sender,bytes)
+		return
 	var value=_payload(bytes,kind)
 	if value==null:return
 	var initial=kind==Kind.POSE and people[author].last.is_empty()
@@ -360,7 +540,10 @@ func _pose():
 	var feet=p.resting if p.seated else p.global_position
 	var v=Vector3.ZERO if p.seated else p.velocity
 	var choice=_house.identity.choice if _house.identity else 0
-	return PackedFloat32Array([feet.x,feet.y,feet.z,p.global_rotation.y,p.pitch,v.x,v.y,v.z,choice,int(p.seated),int(not p.is_on_floor() and absf(v.y)>1.1),_wave_left])
+	var result=PackedFloat32Array([feet.x,feet.y,feet.z,p.resting_yaw if p.seated else p.global_rotation.y,p.pitch,v.x,v.y,v.z,choice,int(p.seated),int(not p.is_on_floor() and absf(v.y)>1.1),_wave_left])
+	if choice>=Actor.FIRST and _house.identity and "looks" in _house.identity:
+		result.append_array(PackedFloat32Array(_house.identity.looks[choice-Actor.FIRST]))
+	return result
 
 func _path():
 	return _house.route.trail.polyline if share else PackedVector3Array()
@@ -403,14 +586,14 @@ func tick(dt:float):
 	if not _wire:return
 	_elapsed+=dt
 	_wire.poll()
-	if _lost or _wire.get_connection_status()==MultiplayerPeer.CONNECTION_DISCONNECTED:
-		_fail("Host disconnected" if connected else "Could not reach the host")
-		return
-	for i in mini(128,_wire.get_available_packet_count()):
-		var sender=_wire.get_packet_peer()
-		_read(sender,_wire.get_packet())
-	if _lost or (not connected and _elapsed>9.):
-		_fail("Session ended" if _lost else "No response from the host")
+	for i in 192:
+		var frame=_wire.take()
+		if frame==null:break
+		_read(frame[0],frame[1])
+	for id in _pending.keys():
+		if _elapsed-_pending[id]>8.:_wire.disconnect_peer(id)
+	if _lost or (not connected and _elapsed>17.):
+		_fail(_wire.error if _wire.error!="" else (("Visit ended" if connected else "Check the invitation and host address.") if _lost else "No response. Check your network or VPN."))
 		return
 	if not connected:return
 	if _guide_updates:

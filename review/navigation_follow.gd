@@ -111,11 +111,17 @@ func _doors():
 		var p=r.door-Vector3(0.,0.,r.side*1.783)+Vector3(5.,0.,0.)
 		nav.set_destination(id)
 		nav.refresh(1.,p)
-		var count=0
-		if nav.trail.mesh:
-			for v in nav.trail.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-				if absf(v.x-r.door.x)<.1 and absf(v.z-r.side*3.121)<.08 and v.y>r.door.y+.0101:count+=1
-		_check(count>=4,"Spur hidden under the sill at "+id)
+		# The installed corridor strip stops at the turn. Bare door sills
+		# continue to appear in the walk directions, without a floating spur.
+		var end=r.door+Vector3(0.,0.,r.side*Lane-r.door.z)
+		var nearest=INF
+		for part in nav.trail.personal.pieces:
+			var strip=part.channel
+			var a=strip.begin+strip.axis*part.s
+			var b=strip.begin+strip.axis*part.t
+			nearest=minf(nearest,end.distance_to(Geometry3D.get_closest_point_to_segment(end,a,b)))
+		_check(nearest<.02,"Corridor not lit up to the door turn at "+id)
+		_check(nav.trail.personal.spans[-1].y<nav.trail.length-1.,"Route over bare sill at "+id)
 
 func _foyer(xf,side):
 	# The side salons run all the way back to the wall with the main doors.
@@ -172,6 +178,18 @@ func run():
 		var center=Vector3(s*(nav.network.GALLERY_X-curve),6.52,nav.network.GALLERY_Z-curve)
 		var turn=[center+Vector3(s,0,1).normalized()*curve,Vector3(7.*s,6.52,-12.)]
 		_connector(Vector3(s*10.998,6.52,-19.),"lantern",turn)
+	# The long metal pairs and office ring carry light, with the bare
+	# path onward to desks and doors left untouched.
+	for side in [-1.,1.]:
+		var offset=.823*side
+		for room in ["treasury","relations"]:
+			var at=site.plan.rooms[room].xf
+			var dest="treasury/3" if room=="treasury" else "relations/2"
+			if side>0.:dest="treasury/4" if room=="treasury" else "relations/3"
+			_connector(at*Vector3(offset,0,12.1),dest,[at*Vector3(offset,0,11.8),at*Vector3(offset,0,6.1),at*Vector3(offset,0,5.)])
+		var office=site.plan.rooms.office.xf
+		var point=Vector3(0,0,1.712)+Vector3(side,0,1.).normalized()*1.9915
+		_connector(office*Vector3(0,0,7.1),"atlas" if side>0 else "apartment",[office*point])
 	_doors()
 	_drift()
 	for row in range(1,Hall.ROWS_TOTAL+1):

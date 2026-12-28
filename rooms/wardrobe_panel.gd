@@ -36,6 +36,7 @@ func begin(owner,interface):
 		camera=Camera3D.new()
 		camera.name="Fitting eye"
 		camera.set_cull_mask_value(studio.SILVER,false)
+		camera.set_cull_mask_value(20,false)
 		studio.room.add_child(camera)
 	age=0.
 	nav=""

@@ -31,6 +31,10 @@ func run():
 	room=s.parts.wardrobe
 	if "fast" in args:h.choose("fast")
 	h.ui.visible=false
+	await sweep()
+	quit(1 if bad>0 else 0)
+
+func sweep():
 	await put(room.to_global(Vector3(0,0,4.37)),room.rotation.y)
 	await ticks(60)
 	for i in 72:
@@ -45,7 +49,6 @@ func run():
 		await RenderingServer.frame_post_draw
 		await sample("sweep%02d"%i,i in [1,13,23])
 	print("Mirror doorway frames ",samples," dark frames ",bad," | peak frame difference ",snappedf(peak,.001)," | luminance ",snappedf(darkest,.001),"–",snappedf(brightest,.001))
-	quit(1 if bad>0 else 0)
 
 func place(v,look):
 	p.position=room.to_global(v)

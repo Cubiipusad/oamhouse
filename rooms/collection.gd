@@ -1114,10 +1114,9 @@ func _drafting_desk(b, p, yaw, count, row):
 	for j in count:
 		var x = (j - (count - 1) * 0.5) * pitch
 		var n = posmod(j * 5 + row, 6)
-		# Tutors can walk the inside of the horseshoe. Each place has its
-		# own drafting mat, angle or scale, and a copy of the exercise.
-		c.chair(v(x, 0, 0.867), PI + 0.057 * sin(j + row), "fabric")
-		c.box(v(x, 0.776, 0.018), v(0.922, 0.005, 0.622), "#73827e")
+		# A matte work surface keeps the page readable under the ribs.
+		c.chair(v(x, 0, 0.867), PI + 0.057 * sin(j + row), b.textile("6d675f"))
+		c.box(v(x, 0.776, 0.018), v(0.922, 0.005, 0.622), "#736961")
 		if n == 0:
 			_open_volume(c, v(x - 0.073, 0.779, 0.053), 0.07)
 		else:
@@ -1156,14 +1155,50 @@ func _contours(c):
 		c._place(st.commit(), ["#93a38a", "#b3b79b", "#cec1a4", "#dacebb", "#eee6cc"][j >> 1], Basis.IDENTITY, Vector3.ZERO)
 
 
-func _seminar(b):
-	# Small-group cartography studio. A horseshoe of writing desks leaves a
-	# through aisle at the door, with direct sightlines to the tutor's model.
-	var kit = Joinery.new()
+func _seminar_vault(b, kit):
+	# The lit ribs turn onto a shared cornice over both writing walls.
+	# Their inner ends disappear into the lighting spine over the aisle.
 	kit._cove(b, 0, 0, b.w, b.d, 0.229, 0.45)
-	kit._canopy(b, 0, -0.059, 12.527, 12.918, 4.106)
-	_pane(b, v(0, 2.049, -7.784), 5.974, 4.047, "stone", 1.996)
-	_screen(b, v(0, 2.354, -7.76), 5.091, "lecture_1")
+	var points = []
+	var normals = []
+	for j in 17:
+		var t = HALF * j / 16.0
+		var n = v(cos(t), sin(t), 0)
+		points.append(v(6.563, 3.594, 0) + n * 0.691)
+		normals.append(n)
+	points.append(v(1.225, 4.285, 0))
+	normals.append(Vector3.UP)
+	var pieces = _cove_profile(b, points, normals, 0.281, 0.434)
+	kit._canopy(b, 0, 0, 2.819, 14.366, 4.099)
+	for s in SIDES:
+		var axis = Basis(Vector3.UP, 0 if s > 0 else PI)
+		b.box(v(s * 7.53, 3.777, 0), v(0.693, 0.429, 14.739), "plaster", 0, false, 0.106)
+		b.box(v(s * 7.457, 3.553, 0), v(0.367, 0.031, 14.593), "chrome")
+		b.box(v(s * 7.429, 3.535, 0), v(0.151, 0.013, 14.498), "glow")
+		for z in [-5.4, -1.8, 1.8, 5.4]:
+			for j in 3:
+				b._place(pieces[j], ["plaster", "chrome", "glow"][j], axis, v(0, 0, z))
+		for z in [-3.6, 0.0, 3.6]:
+			for x in [2.157, 5.995]:
+				b.downlight(v(s * x, 4.596, z), 0.082)
+		for k in SIDES:
+			kit._double_spot(b, s * 4.909, k * 6.392, 4.558, v(s * 4.683, 1.384, k * 7.371), 1.53)
+	for z in [-3.6, 0.0, 3.6]:
+		b.cyl(v(0, 4.082, z), 0.757, 0.044, "chrome", false, 64)
+		b.cyl(v(0, 4.044, z), 0.683, 0.049, "glow", false, 64, 0.716)
+		b.ring(v(0, 4.024, z), 0.627, 0.009, "brass")
+		b.cyl(v(0, 4.017, z), 0.12, 0.023, "bronze")
+		b.light(v(0, 3.739, z), PEARL, 0.788, 6.345)
+
+
+func _seminar(b):
+	# Both banks face the demonstrator. Leave the centre, both sides and
+	# the spaces between rows open for circulating during practical work.
+	var kit = Joinery.new()
+	_seminar_vault(b, kit)
+	b.box(v(0, 2.049, -7.865), v(5.974, 4.047, 0.259), "stone")
+	b.box(v(0, 2.347, -7.721), v(5.686, 3.317, 0.067), "#615d56", 0, false, 0.032)
+	_screen(b, v(0, 2.354, -7.693), 5.091, "lecture_1")
 	b.box(v(0, 3.933, -7.709), v(6.073, 0.156, 0.289), "ivory", 0, false, 0.047)
 	b.box(v(0, 3.849, -7.636), v(5.694, 0.039, 0.062), "glow")
 	for s in SIDES:
@@ -1173,11 +1208,17 @@ func _seminar(b):
 		_pane(side, v(0, 2.041, 0.051), 9.437, 4.016, "stone", 1.533)
 		kit._whiteboard(side, v(0, 2.311, 0.139), 5.772, 2.241)
 		for k in SIDES:
-			kit._relief(side, k * 3.94, 0.096, 1.324, 0.828, 2.85)
+			kit._relief(side, k * 3.94, 0.096, 1.324, 0.718, 2.772)
 			kit._double_spot(side, k * 1.321, 1.374, 4.559, v(k * 1.245, 1.881, 0.218), 1.781)
-		b.plant(v(s * 6.971, 0, -6.989), 1.742)
-		_drafting_desk(b, v(s * 4.196, 0, -0.582), s * 1.339, 5, s)
-		_drafting_desk(b, v(s * 2.628, 0, 4.304), s * 0.056, 3, -s + 3)
+		var files = b.group(v(s * 4.986, 0, -7.473))
+		_sideboard(files, Vector3.ZERO, 3.565, "ivory")
+		_ribs(files, v(0, 1.106, -0.327), 3.493, 0.421, "plaster", 0.067)
+		for j in 3:
+			_laid_volume(files, v(-s * 1.206, 0.867 + 0.044 * j, 0.033), 0.09 * (j - 1), j)
+		b.plant(v(s * 7.047, 0, -6.641), 1.541)
+		for row in 3:
+			var center = v(s * (2.884 + row * 0.165), 0, -1.864 + 2.777 * row)
+			_drafting_desk(b, center, s * (0.321 - 0.052 * row), 3, row * 2 + s)
 		# Handouts and two standing catalogue readers are behind the seats,
 		# leaving the room's focal wall free for live instruction.
 		var back = b.group(v(4.632 * s, 0, 7.606), PI)
@@ -1186,23 +1227,18 @@ func _seminar(b):
 		_touchscreen(back, v(s * 1.306, 1.1, 0.086), 0)
 		_laid_volume(back, v(-s * 1.203, 1.1, 0.032), 0.061, 1)
 		back.art(v(0, 2.46, -0.386), 3.623, 1.481, 0, 4 if s > 0 else 2)
-		for k in [-1, 1]:
-			kit._double_spot(b, s * 4.826, k * 4.778, 4.073, v(s * 4.391, 0.831, k * 4.014), 1.49)
-		for i in range(-2, 3):
-			b.downlight(v(s * 5.537, 4.069, i * 2.528), 0.079)
-		_luminous_bar(b, v(s * 2.918, 4.063, 0), 10.634, HALF, "chrome")
-		b.light(v(s * 1.463, 3.411, -4.478), PEARL, 1.21, 5.463)
 	b.box(v(0, 0.039, -4.93), v(3.239, 0.077, 0.886), "bronze", 0, false, 0.033)
 	b.box(v(0, 0.476, -4.93), v(3.105, 0.811, 0.736), "stone", 0, true, 0.124)
 	b.box(v(0, 0.913, -4.93), v(3.464, 0.085, 1.003), "ivory", 0, true, 0.041)
-	b.box(v(0, 0.876, -4.564), v(2.988, 0.023, 0.086), "glow")
+	b.box(v(0, 0.868, -4.93), v(3.281, 0.022, 0.887), "brass", 0, false, 0.01)
+	b.box(v(0, 0.844, -4.93), v(3.252, 0.027, 0.824), "glow", 0, false, 0.012)
+	_ribs(b, v(0, 0.446, -4.565), 2.708, 0.659, "chrome", 0.049)
+	for s in SIDES:
+		b.box(v(s * 1.366, 0.446, -4.55), v(0.039, 0.659, 0.093), "brass", 0, false, 0.013)
 	_contours(b.group(v(0.484, 0.956, -4.931)))
 	_touchscreen(b.group(v(-1.168, 0.956, -5.123), PI), Vector3.ZERO, 0)
 	_open_volume(b, v(-0.636, 0.956, -4.884), PI)
-	for z in [-4.181, -1.414, 1.414, 4.181]:
-		for s in SIDES:
-			b.downlight(v(s * 1.68, 4.076, z), 0.113)
-	kit._double_spot(b, 0.418, -4.007, 4.066, v(0.484, 1.167, -4.93), 2.649)
+	kit._double_spot(b, 0.418, -4.959, 4.077, v(0.484, 1.167, -4.93), 2.649)
 
 
 func _demonstration(b):

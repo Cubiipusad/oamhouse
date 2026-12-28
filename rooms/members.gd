@@ -234,7 +234,9 @@ func _projection(b):
 		var k=g.group(Vector3((i-.5)*.867,.774,.488),.081 if i else -.081)
 		k.box(Vector3(0,.117,-.199),Vector3(.079,.301,.084),nickel)
 		k.box(Vector3(0,.329,-.171),Vector3(.778,.422,.05),housing,0,false,.024)
-		k.quad(Vector3(0,.329,-.144),.692,.389,b.get_meta("cinema_screen") if i else _meters())
+		var face:=Vector3(0,.329,-.144)
+		k.quad(face,.692,.389,b.get_meta("cinema_screen") if i else _meters())
+		k.root.terminals.append([k.xf.translated_local(face),i,"desk",Vector2(.692,.389)])
 		k.box(Vector3(0,.024,.114),Vector3(.781,.048,.313),housing,0,false,.023)
 		for j in 11:
 			var x:=.062*(j-5)

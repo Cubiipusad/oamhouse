@@ -91,6 +91,9 @@ func archive_code(n:int):
 	return ("A" if n<7 else "B")+"%02d"%[n%7+1]
 
 func request(n:int):
+	if game.visitors.connected:
+		game.motion._send("bank",n)
+		return
 	var room=game.site.parts.files
 	var c=room.get_meta("archive")
 	if c.retrieve(n/7,n%7,room.to_local(game.player.position)):
@@ -212,7 +215,7 @@ func import_media(paths:PackedStringArray):
 	if mode=="theatre":
 		slides=selected
 		slide=0
-		game.information.publish(SCENE,slides[0][1])
+		game.programme.use_image()
 		game.site.parts.keynote.get_meta("theatre").set_curtain(true)
 	elif selected.size()==1:_assign(selected[0][1])
 	else:

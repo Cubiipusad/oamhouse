@@ -38,6 +38,10 @@ var chooser:FileDialog
 var output:SubViewport
 var deck:Control
 var _feed:Texture2D
+var override_texture:Texture2D:
+	set(tex):
+		override_texture=tex
+		if screen:_show(_feed)
 var _lesson=-1
 var _signal=-1.
 var _dim_restore=1.
@@ -156,11 +160,11 @@ func _select(channel:String):
 
 func _show(tex:Texture2D):
 	if screen==null:return
-	if _feed!=tex:
-		_feed=tex
-		screen.set_shader_parameter("feed",_feed)
-	screen.set_shader_parameter("show_feed",_feed!=null)
-	screen.set_shader_parameter("house_cue",4 if source==BLANK else 0)
+	_feed=tex
+	var active=override_texture if override_texture else tex
+	screen.set_shader_parameter("feed",active)
+	screen.set_shader_parameter("show_feed",active!=null)
+	screen.set_shader_parameter("house_cue",4 if source==BLANK and not override_texture else 0)
 
 
 func _sync(draw:bool):

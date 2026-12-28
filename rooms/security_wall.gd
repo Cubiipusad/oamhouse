@@ -3,7 +3,8 @@ extends Node
 ## fixed while the centre feed follows the operator's choice. No video leaves
 ## the local visit. Update one camera per interval only when the room is used.
 const P=preload("res://plan.gd")
-const VIEWS=preload("res://rooms/watch_console.gd").VIEWS+[
+const Monitor=preload("res://rooms/watch_console.gd")
+const VIEWS=Monitor.VIEWS+[
 	["West wing",Vector3(-12.497,3.91,-2.264),Vector3(-24.6,1.291,1.464)],
 	["East wing",Vector3(12.497,3.91,2.264),Vector3(24.6,1.291,-1.464)],
 	["Atrium",Vector3(6.128,5.581,-12.634),Vector3(-2.391,1.214,-22.133)],
@@ -14,6 +15,7 @@ var house
 var feeds=[]
 var sensors=[]
 var channel=2
+const ORDER=[1,0,1,2]
 var current=0
 var next_frame=0.
 var circuits=[[],[],[],[]]
@@ -27,6 +29,18 @@ func attach(game):
 		if not door.mode in ["manual","lock"]:continue
 		if door.area in ["operations","guard"]:continue
 		circuits[P.near_level(door.position.y)].append(door)
+	# Allocate the displays while the house is assembling and prime them
+	# once. Walking through this door should only resume the camera clock.
+	_open()
+	if feeds:get_tree().process_frame.connect(_prime,CONNECT_ONE_SHOT)
+
+func _prime():
+	# A first compatibility frame may use the renderer's fallback pipelines.
+	# Give each actual point of view another frame during the opening.
+	for i in ORDER:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree() or active:return
+		Monitor.capture(feeds[i],sensors[i])
 
 func _open():
 	if not feeds.is_empty() or DisplayServer.get_name()=="headless":return
@@ -36,14 +50,14 @@ func _open():
 		var view=SubViewport.new()
 		view.render_target_update_mode=SubViewport.UPDATE_DISABLED
 		view.world_3d=get_viewport().world_3d
-		view.size=Vector2i(736,414) if i==1 else Vector2i(480,270)
+		view.size=Vector2i(1024,576) if i==1 else Vector2i(672,378)
 		add_child(view)
 		var lens=Camera3D.new()
 		view.add_child(lens)
 		lens.near=.13
 		lens.far=45.
 		lens.fov=68.
-		lens.cull_mask=7
+		Monitor.prepare(view,lens)
 		lens.current=true
 		feeds.append(view)
 		sensors.append(lens)
@@ -54,8 +68,9 @@ func _open():
 
 func aim(slot,index):
 	if slot==1:
+		if index<0 or index>=VIEWS.size():return
 		channel=index
-		current=1
+		current=0
 		next_frame=0.
 	if sensors.is_empty():return
 	var camera=sensors[slot]
@@ -75,10 +90,11 @@ func tick(dt):
 	if feeds.is_empty():return
 	next_frame-=dt
 	if next_frame>0.:return
-	next_frame=.047 if house.quality else .082
-	feeds[current].render_target_update_mode=SubViewport.UPDATE_ONCE
+	next_frame=.046 if house.quality else .079
+	var i=ORDER[current]
+	Monitor.capture(feeds[i],sensors[i])
 	frames+=1
-	current=(current+1)%3
+	current=(current+1)%ORDER.size()
 
 func status(floor):
 	var total=0
@@ -94,6 +110,11 @@ func status(floor):
 
 func operate(floor,operation):
 	if not house.watch or house.where!="operations":return "Use the desk in Security control"
+	return apply_circuit(floor,operation)
+
+# Shared visits validate the remote operator's card and physical console
+# position on the host before dispatching this same operation.
+func apply_circuit(floor,operation):
 	var changed=0
 	for door in circuits[floor]:
 		# A remote unlock never waives a room's card requirement. Hidden

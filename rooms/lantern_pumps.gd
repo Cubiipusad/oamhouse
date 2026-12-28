@@ -47,7 +47,9 @@ func install(bar):
 	hollow.cap_bottom=false
 	elbow=_spout_bend()
 	for side in [-1,1]:
-		var bank=bar.group(v(side*2.147,1.17,3.707),.213*side)
+		# Face the pulls, nozzles and drip trays into the service aisle.
+		# Keep the bank centres on the curve of the counter.
+		var bank=bar.group(v(side*2.147,1.17,3.707),PI+.213*side)
 		# Counter slab is a convex arc. Keep the rear lip and both
 		# front corners of this tray entirely on the marble.
 		bank.box(U*.015,v(1.407,.031,.509),"brass",0,false,.013)
@@ -55,10 +57,13 @@ func install(bar):
 		bank.box(v(0,.041,.041),v(1.321,.004,.354),"#282e2e")
 		for i in range(-27,28):
 			bank.box(v(i*.024,.044,.041),v(.008,.004,.348),"chrome")
-		for i in [-1,1]:
-			bank.box(v(i*.331,.033,.248),v(.53,.061,.031),"brass",0,false,.009)
-			bank.box(v(i*.331,.034,.264),v(.511,.049,.014),"#174641",0,false,.006)
-			bank.letters(v(i*.331,.034,.272),DRAUGHTS[taps.size()],.021,.469,"sign_light",0,.117)
+		# Keep Reserve at the original outside end after turning the bank.
+		for i in [1,-1]:
+			for yaw in [0.,PI]:
+				var label=bank.group(v(i*.331,0,0),yaw)
+				label.box(v(0,.033,.248),v(.53,.061,.031),"brass",0,false,.009)
+				label.box(v(0,.034,.264),v(.511,.049,.014),"#174641",0,false,.006)
+				label.letters(v(0,.034,.272),DRAUGHTS[taps.size()],.021,.469,"sign_light",0,.117)
 			_pump(bank.group(v(i*.331,0,0)),taps.size())
 		# Polished connecting pipe, recessed behind the two valve bodies.
 		bank.beam(v(-.331,.366,-.16),v(.331,.366,-.16),.022,"brass")
@@ -125,6 +130,11 @@ func _pump(tap,index):
 	handle.beam(v(0,.103,.036),v(0,.103,.043),.057,finish)
 	handle.ring(v(0,.103,.044),.052,.002,"sign_light",v(PI*.5,0,0))
 	_badge(handle.group(v(0,.103,.046)),index)
+	# Customers can still recognise the draught on the public face.
+	var back=handle.group(v(0,.103,0),PI)
+	back.beam(v(0,0,.018),v(0,0,.034),.059,"brass")
+	back.beam(v(0,0,.035),v(0,0,.043),.052,finish)
+	_badge(back.group(v(0,0,.046)),index)
 	handle.finish()
 	var glass=Node3D.new()
 	tap.add_child(glass)

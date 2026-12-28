@@ -44,7 +44,9 @@ func build(b,_id:String="foundation"):
 func _envelope(b):
 	# A continuous low entrance lobby conceals the asymmetrical structural
 	# overhang. The room-facing return starts exactly over the last rows.
-	b.box(Vector3(0,LO+.089,-7.07),Vector3(2.*W,.178,5.86),"plaster",0,true)
+	# Seat the bulkhead on a rebate. The horizontal slab used to run
+	# through the upstand, leaving coincident faces at the change of height.
+	b.box(Vector3(0,LO+.089,-7.142),Vector3(2.*W,.178,5.716),"plaster",0,true)
 	b.box(Vector3(0,HIGH+.082,2.93),Vector3(2.*W,.164,14.14),"plaster",0,true)
 	var north=b.group(Vector3(0,0,-10))
 	_wall(north,W*2.,LO,-11.25,1.84,2.93)
@@ -72,7 +74,9 @@ func _balcony(b):
 	_wall(high,2.*W,HIGH-LO)
 	_panels(high,2.*W,HIGH-LO,15,0.,0.,0.,canvas)
 	_ledge(high,2.*W,HIGH-LO,0.,0.,.797)
-	high.box(Vector3(0,.244,.229),Vector3(2.*W,.498,.478),vellum,0,false,.076)
+	high.box(Vector3(0,.209,.139),Vector3(2.*W,.536,.658),vellum,0,false,.067)
+	high.box(Vector3(0,-.066,.138),Vector3(2.*W-.151,.036,.478),satin)
+	high.box(Vector3(0,-.087,.138),Vector3(2.*W-.174,.027,.174),hearth)
 	high.box(Vector3(0,.477,.419),Vector3(2.*W,.052,.126),satin)
 	high.box(Vector3(0,.524,.334),Vector3(2.*W,.052,.195),hearth)
 	for j in 13:
@@ -179,7 +183,7 @@ func _platform(g):
 		var h:=RISE*(4.-j)/4.
 		var w:=15.973+.221*j
 		var z:=4.136+run*(j+.5)*.25
-		g.box(Vector3(0,h*.5-.004,z),Vector3(w,h-.008,run*.25),vellum,0,false,.023)
+		g.box(Vector3(0,h*.5-.024,z),Vector3(w-.008,h-.048,run*.25),vellum,0,false,.023)
 		g.box(Vector3(0,h-.029,z),Vector3(w+.008,.058,run*.25+.009),"tile",0,false,.018)
 		g.box(Vector3(0,h-.024,z+.214),Vector3(w-.043,.044,.024),satin)
 		g.box(Vector3(0,h-.081,z+.211),Vector3(w-.039,.021,.009),hearth)
@@ -211,8 +215,10 @@ func _banks(b,s:float):
 		for j in 6:
 			var z:=ROW-SPAN*j
 			var y:=.014+j*RAKING
-			b.box(Vector3(x*s,(y-.016)*.5,z),Vector3(1.142,y+.016,SPAN),vellum)
-			b.box(Vector3(x*s,y-.017,z),Vector3(1.144,.037,SPAN),enamel)
+			# The enamel takes the full top face. Recess the stone substrate
+			# on every tread, including the five short steps at the back.
+			b.box(Vector3(x*s,y*.5-.031,z),Vector3(1.134,y+.016,SPAN-.006),vellum)
+			b.box(Vector3(x*s,y-.019,z),Vector3(1.144,.038,SPAN),enamel)
 			if j==0:continue
 			b.box(Vector3(x*s,y-.023,z-SPAN*.5+.021),Vector3(1.134,.032,.051),satin)
 			b.box(Vector3(x*s,y-.069,z-SPAN*.5+.003),Vector3(1.06,.018,.013),hearth)
@@ -229,7 +235,7 @@ func _banks(b,s:float):
 		for j in 5:
 			var z:=BACK-climb*(j+.5)/5.
 			var y:=rise*(5-j)/5.
-			b.box(Vector3(x*s,y*.5,z),Vector3(1.149,y,.43),vellum)
+			b.box(Vector3(x*s,(y-.037)*.5,z),Vector3(1.139,y-.037,.427),vellum)
 			b.box(Vector3(x*s,y-.022,z),Vector3(1.153,.044,.433),enamel,0,false,.011)
 			b.box(Vector3(x*s,y-.052,z-.219),Vector3(1.137,.016,.021),hearth)
 		b.collider(Vector3(x*s,rise*.5-.064*cos(rot),BACK-climb*.5+.064*sin(rot)),Vector3(1.151,.128,Vector2(climb,rise).length()+.012),Vector3(-rot,0,0))
@@ -243,34 +249,46 @@ func _banks(b,s:float):
 		b.box(Vector3(s*x,.002,-2.027),Vector3(.016,.005,12.472),satin)
 	b.box(Vector3(s*1.467,.002,-8.273),Vector3(.079,.005,.051),satin)
 
+func _vault_wing(b,side:float):
+	# The transverse slots follow the pitch of the stone soffit. Their
+	# bezels and the diffuser occupy separate recesses in the same plane.
+	var wing=b.group(Vector3(side*6.576,9.067,2.93))
+	wing.rotation.z=-side*.082
+	wing.xf=b.xf*wing.transform
+	for j in 6:
+		var z:=(j-2.5)*2.107
+		wing.box(Vector3(0,.123,z),Vector3(8.977,.246,2.084),enamel,0,false,.043)
+		var trim=wing.group(Vector3(0,0,z))
+		trim.box(Vector3(0,-.006,0),Vector3(7.72,.043,.238),satin,0,false,.02)
+		trim.box(Vector3(0,-.029,0),Vector3(7.622,.019,.164),bronze_dark,0,false,.008)
+		trim.box(Vector3(0,-.042,0),Vector3(7.553,.021,.116),edge_light,0,false,.008)
+	for x:float in [-4.477,4.477]:
+		wing.box(Vector3(x,.083,0),Vector3(.048,.239,12.648),satin)
+	# A continuous rail catches the springing of the lateral pilasters.
+	b.box(Vector3(side*11.196,8.998,2.93),Vector3(.382,.701,12.64),vellum,0,false,.057)
+	b.box(Vector3(side*11.019,8.632,2.93),Vector3(.113,.044,12.637),satin)
+	b.box(Vector3(side*11.226,8.658,2.93),Vector3(.241,.063,12.632),hearth)
+
 func _lantern(b):
-	# Graduated, multifaceted soffits carry broad diffusers. No secondary
-	# circular auditorium remains around the processional floor.
+	# Three concentric opal fittings mark the centre aisle, with a
+	# stepped reveal between the lower spine and each sloping wing.
+	b.box(Vector3(0,9.36,2.93),Vector3(4.351,.526,12.786),vellum,0,false,.077)
+	b.box(Vector3(0,9.091,2.93),Vector3(4.193,.067,12.686),satin,0,false,.031)
+	b.box(Vector3(0,9.044,2.93),Vector3(4.061,.087,12.579),cream,0,false,.041)
 	for side:float in [-1.,1.]:
-		for j in 4:
-			var x:=side*(1.233+2.457*j)
-			var y:=9.391-.223*j
-			var height:=HIGH-y+.047
-			b.box(Vector3(x,y+height*.5,2.951),Vector3(2.328,height,14.054),enamel,0,false,.113)
-			b.box(Vector3(x-side*1.033,y+.019,2.948),Vector3(.171,.059,13.954),satin,0,false,.024)
-			b.box(Vector3(x-side*1.039,y-.021,2.948),Vector3(.086,.031,13.923),edge_light)
-			for n in 7:
-				b.downlight(Vector3(x,y,1.932*n-2.918),.108)
+		_vault_wing(b,side)
+		b.box(Vector3(side*2.17,9.23,2.93),Vector3(.044,.084,12.585),hearth)
 		for z in [-1.83,3.839,7.476]:
 			b.light(Vector3(side*5.858,5.949,z),Color("fff0dc"),4.263,9.06)
-	# Suspended, faceted luminous bars over the centre of the lecture floor.
-	for j in 5:
-		var z:=-2.703+j*2.452
-		var y:=7.991+.178*j
-		var length:=7.258+1.167*j
-		for s:float in [-1.,1.]:
-			var x:=s*(length*.5-.769)
-			b.beam(Vector3(x,y,z),Vector3(x,9.66,z),.013,satin)
-		var span=b.group(Vector3(0,y,z))
-		_race(span,Vector3(0,.166,0),length,.561,.073,satin)
-		_race(span,Vector3(0,.047,0),length-.061,.513,.174,opal)
-		_race(span,Vector3(0,-.064,0),length,.569,.061,satin)
-		_race(span,Vector3(0,-.099,0),length-.164,.446,.041,edge_light)
+	for j in range(-1,2):
+		var lum=b.group(Vector3(0,9.,2.93+4.13*j))
+		lum.cyl(Vector3.UP*.016,1.438,.081,satin,false,80)
+		lum.cyl(-Vector3.UP*.027,1.393,.037,opal,false,80)
+		lum.cyl(-Vector3.UP*.08,1.304,.109,enamel,false,80,1.355)
+		lum.ring(-Vector3.UP*.126,1.292,.021,satin)
+		lum.cyl(-Vector3.UP*.14,1.221,.029,edge_light,false,80)
+		lum.cyl(-Vector3.UP*.176,.271,.073,satin,false,56)
+		lum.cyl(-Vector3.UP*.219,.218,.027,cream,false,56)
 	b.light(Vector3(0,4.686,2.453),Color("fff4e5"),2.976,8.972)
 	b.light(Vector3(0,6.263,-1.686),Color("fff0d6"),3.013,8.913)
 

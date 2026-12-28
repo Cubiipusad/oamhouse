@@ -1,0 +1,67 @@
+OAM HOUSE     /     05                                      FIRST VISIT
+
+Extract the whole archive. You do not need to install Godot.
+
+Windows x64    Double-click OAM House 5.exe.
+Linux x64      Run "./OAM House 5.x86_64" in the extracted folder.
+               If needed, run chmod +x "OAM House 5.x86_64" first.
+
+The first start builds the house. Let the loading screen finish. For a
+slower computer, press P and select the performance option. F11 switches
+between full screen and windowed mode.
+
+VISIT TOGETHER
+
+1  Use Edition 05 on both computers. Join the same local network or a
+   private VPN that lets the two computers reach each other.
+
+2  Host     Press N. Type a display name and choose Start hosting.
+            Check the address. If necessary use Change network before
+            anyone joins. Choose Copy invitation. Send this full code
+            privately to your friend. Keep the house open.
+
+3  Friend   Press N, enter a name, click Paste, then Join.
+            Closing the menu keeps you connected. Press Y to wave.
+
+4  Host     Press N and open People & permissions. Select your friend,
+            choose their role and department, then Save access.
+            Staff can present. Watch can visit the train and level 2.
+            Director can read every record and use ceremonial rooms.
+
+Up to eight people, including the host. Each arrival starts as Visitor.
+Removing a person replaces the invitation. Ending the visit closes it
+for everyone. Press N to leave. The house also works offline.
+
+If joining fails, try a fresh invitation. An address of 127.0.0.1 only
+works on one computer. Use the network address both players can reach.
+Connections use TCP 38431. The game has no public lobby or relay and
+does not configure your router or firewall.
+
+EXPLORE
+
+W A S D    Walk                    M          Map and directions
+Mouse      Look                    P          Device
+Shift      Sprint                  U          Step back if stuck
+Space      Jump                    Esc        Leave a desk or open menu
+E          Use, sit or stand       R          Pick a train destination
+
+Walk through security into reception. Use M to find a room. Aim at a
+computer screen and press E. Use Write for a document or enquiry.
+Ctrl + S saves a draft. Check Inbox for decisions and replies.
+
+To try a talk, choose Write > Presentation. Put --- on its own line
+between slides and file for the House. At a lectern use E, Choose file
+and confirm the presentation. Left and right change slides. In Keynote
+Hall use C and V for the two curtains and 1 to 5 for the lighting.
+Choose End show to return to the usual display.
+
+SHARING
+
+Use trusted people and sample records. The host stores the filing room
+on their computer, including private drafts. Directors can read it and
+Watch can access it at the Data Centre. Approval only records a decision.
+Public displays and talks can be seen by visitors. Do not use this build
+for confidential material, credentials or real payment information.
+
+See Work systems.md for the full guide. Keep Notices.txt in the folder
+when sharing this edition with friends.

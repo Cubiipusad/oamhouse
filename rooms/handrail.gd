@@ -20,7 +20,7 @@ static func run(b,a:Vector3,c:Vector3,finish="bronze",light=false,post_start=tru
 	var vector=c-a
 	var flat=Vector3(vector.x,0,vector.z)
 	var run=flat.length()
-	var axis=vector.normalized()
+	if run<.001:return
 	var n=ceili(run/1.429)
 	var normal=flat.normalized().cross(Y)
 	var pane=glass(b)
@@ -37,5 +37,21 @@ static func run(b,a:Vector3,c:Vector3,finish="bronze",light=false,post_start=tru
 	b.beam(a+Y*1.101,c+Y*1.101,.041,finish)
 	b.beam(a+Y*.126,c+Y*.126,.019,"chrome")
 	if light:b.beam(a+Y*1.057,c+Y*1.057,.009,"!ffdfaf")
-	var angle=Vector3(-asin(axis.y),atan2(axis.x,axis.z),0)
-	b.collider((a+c)*.5+Y*.576,Vector3(.078,1.22,vector.length()),angle)
+	if absf(vector.y)<.001:
+		b.collider((a+c)*.5+Y*.56,Vector3(.078,1.16,run),Vector3(0,atan2(vector.x,vector.z),0))
+		return
+	# A tilted box projects past the bottom post and snags a visitor walking
+	# across the landing. Shear the guard with the glass, so both ends are
+	# vertical and the capsule can slide around the actual foot of the rail.
+	var vertices=PackedVector3Array()
+	for end in [-.5,.5]:
+		for up in [-.58,.58]:
+			for side in [-.039,.039]:
+				vertices.append(vector*end+Y*up+normal*side)
+	var prism=ConvexPolygonShape3D.new()
+	prism.points=vertices
+	prism.margin=.005
+	var guard=CollisionShape3D.new()
+	guard.shape=prism
+	guard.transform=b.xf*Transform3D(Basis.IDENTITY,(a+c)*.5+Y*.56)
+	b.root.shell.add_child(guard)

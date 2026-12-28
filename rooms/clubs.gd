@@ -63,7 +63,7 @@ func _pond(g):
 			g.box(v(s*(1.063+.232*j),1.86,.31),v(.031,3.259,.049),trim.satin)
 		# Jasmine climbs the two narrow metal lattices.
 		for j in 3:
-			nursery._foliage(g,"jasmine",v(s*1.713,3.506-j*.665,.434),v(1.281,1.413,1.16),0. if s>0 else PI)
+			nursery._foliage(g,"jasmine",v(s*1.713,3.506-j*.665,.621),v(1.281,1.413,.682),0. if s>0 else PI)
 	g.box(v(0,3.47,.441),v(4.513,.123,.419),trim.cream,0,false,.036)
 	g.box(v(0,3.397,.518),v(4.382,.031,.127),trim.edge_light)
 	for row in [[.197,.363,trim.vellum],[.385,.036,trim.satin],[.442,.077,trim.cream]]:
@@ -109,7 +109,7 @@ func _readers(b):
 	_folio(b,v(.006,.451,-7.093),1)
 	_rug(b,0,-7.417,3.597,3.153,"carpet","bronze")
 	# An open reading table in the middle bay, alongside a planted low wall.
-	_planting(b,v(-1.869,0,-2.844),4.106,1.123,1)
+	_planting(b,v(-1.785,0,-2.844),4.106,1.123,1)
 	var wall=b.group(v(2.5,0,-2.998),-HALF)
 	wall.box(v(0,.358,.345),v(4.264,.716,.569),trim.vellum,0,true,.045)
 	wall.box(v(0,.74,.567),v(4.44,.094,.991),trim.cream,0,true,.039)
@@ -161,7 +161,7 @@ func _planting(b,p:Vector3,length:float,depth:float,species:int):
 		var x:=(k-.5)*length*.407
 		var ht:=2.88 if k==0 else 2.453
 		var tree=["dogwood","olive","linden","cypress"][posmod(species+k,4)]
-		nursery._foliage(g,tree,v(x,h+.025,0),v(2.284,ht,1.311),.0)
+		nursery._foliage(g,tree,v(x,h+.025,0),v(2.284,ht,1.102),.0)
 	for j in 8:
 		var x:=(j-3.5)*(length-.521)/8.
 		var plant:="snowbell" if j%3==0 else "grass"
@@ -189,7 +189,7 @@ func _garden_end(b):
 		b.box(v(2.033*s,3.541,6.202),v(.137,.143,4.634),trim.satin,0,false,.022)
 		for j in 4:
 			var z:=4.536+j*1.117
-			nursery._foliage(b,"wisteria" if j%2==0 else "jasmine",v(1.816*s,3.533,z),v(.914,.826,1.164),s*HALF)
+			nursery._foliage(b,"wisteria" if j%2==0 else "jasmine",v(1.703*s,3.533,z),v(.914,.826,.891),s*HALF)
 
 func _winter_canopy(b):
 	# A softly lit ceiling rather than simulated outdoor glazing.

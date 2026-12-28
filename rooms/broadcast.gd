@@ -29,13 +29,30 @@ func attach(hall):
 		if child.material_override==monitor:
 			child.layers=1<<(TV_LAYER-1)
 			screens+=child.multimesh.instance_count if child is MultiMeshInstance3D else 1
+	# Allocate the target and prime its render pipeline while the house is
+	# loading. The first trip along the east corridor used to pay this cost.
+	if screens>0 and room.is_inside_tree():
+		_make_camera()
+		if output:get_tree().process_frame.connect(_prime_stage,CONNECT_ONE_SHOT)
+
+func _prime_stage():
+	# The auditorium is normally culled while the front lobby loads. Render
+	# one actual stage frame before the first visit, then return ownership
+	# of visibility to the house's culler.
+	if not is_instance_valid(room) or room.visible or enabled:return
+	room.visible=true
+	output.render_target_update_mode=SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(room):room.visible=false
 
 func _make_camera():
 	if output or DisplayServer.get_name()=="headless":return
 	output=SubViewport.new()
 	output.name="Stage relay"
 	output.size=Vector2i(736,414)
-	output.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	output.msaa_3d=Viewport.MSAA_2X
+	output.use_occlusion_culling=true
+	output.render_target_update_mode=SubViewport.UPDATE_ONCE
 	output.world_3d=room.get_world_3d()
 	add_child(output)
 	eye=Camera3D.new()
@@ -44,8 +61,12 @@ func _make_camera():
 	eye.set_cull_mask_value(TV_LAYER,false)
 	eye.set_cull_mask_value(2,false) # The audience camera is always inside the bowl.
 	eye.set_cull_mask_value(17,false)
+	eye.set_cull_mask_value(20,false) # Private desktop surface.
 	eye.current=true
 	output.add_child(eye)
+	eye.global_position=room.to_global(current)
+	eye.look_at(room.to_global(aim))
+	eye.fov=zoom
 	monitor.set_shader_parameter("feed",output.get_texture())
 	monitor.set_shader_parameter("show_feed",true)
 
@@ -63,7 +84,11 @@ func tick(dt:float,feet:Vector3,preview:bool):
 	if not monitor:return
 	var local=room.to_local(feet)
 	var dx=absf(local.x)
-	var screen_near=(local.z>29.7 or (dx>19.7 and local.z< -24.) or dx>27.3 or (local.z>23.6 and local.y>12. and dx<8.))
+	# Screen sight lines end at the auditorium walls. The west and east
+	# promenades and mirror beyond the foyer used to run a second full
+	# scene indefinitely because they also have local.z > 29.7.
+	var within=dx<34.5 and local.z> -50.3 and local.z<50.35 and local.y>-.75 and local.y<35.
+	var screen_near=within and (local.z>29.7 or (dx>19.7 and local.z< -24.) or dx>27.3 or (local.z>23.6 and local.y>12. and dx<8.))
 	var active=room.is_visible_in_tree() and (preview or screen_near)
 	if not active:
 		if enabled and output:output.render_target_update_mode=SubViewport.UPDATE_DISABLED
