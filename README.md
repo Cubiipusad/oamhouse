@@ -4,7 +4,11 @@ A walkable digital headquarters for the Organization for the Anthropocentrical M
 
 **[Open the project](project.godot) · [First Goetheanum](Goetheanum.md) · [Desks and presentation controls](Work%20systems.md#which-screen-should-i-use)**
 
-Launch [Windows](Windows/OAM%20House%206.exe) or [Linux](Linux/OAM%20House%206.x86_64) directly. The [multiplayer guide](tools/Play.txt) covers playing from home and across networks. To edit Edition 06, open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The world is built at runtime by [house.gd](house.gd).
+Download **[Windows x64](https://github.com/Cubiipusad/oamhouse/releases/download/v6.0.0/OAM.House.6-Windows.zip)** or **[Linux x64](https://github.com/Cubiipusad/oamhouse/releases/download/v6.0.0/OAM.House.6-Linux.tar.gz)**, extract the archive and run OAM House 6. Both packages include the game engine.
+
+**[Sculpture files](https://github.com/Cubiipusad/oamhouse/releases/download/v6.0.0/Representative-of-Humanity.zip)** include the editable Blender project, GLB and twelve studies. The [full release](https://github.com/Cubiipusad/oamhouse/releases/tag/v6.0.0) also includes the character concepts and SHA-256 checksums.
+
+Play with friends or edit the project. The [multiplayer guide](tools/Play.txt) covers playing from home and across networks. To edit Edition 06, open [project.godot](project.godot) in Godot 4.7.2 and press **F5**. The world is built at runtime by [house.gd](house.gd).
 
 **Visit the First Goetheanum.** Press **G** during loading to start by the miniature. Use **E** there to study the building, or walk in and see the hall from any of its 898 chairs. **4** in the study brings you up to the painted cupolas. **5** takes you around the carved group by Rudolf Steiner and Edith Maryon. Switch between the empty niche and the intended setting in the final two views. The [building guide](Goetheanum.md) explains the evidence for each reconstruction. A [separate guide](tools/woodwork/README.md) covers the sculpture, the full-size Blender study and how to rebuild it.
 
