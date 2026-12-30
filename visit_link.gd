@@ -8,7 +8,7 @@ const MAX_FRAME=65536
 const MAX_WAIT=15000
 const MAX_QUEUE=1048576
 const HOST_ID=1
-const PREFIX="OAM5"
+const PREFIX="OAM6"
 signal peer_connected(id:int)
 signal peer_disconnected(id:int)
 var error=""

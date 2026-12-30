@@ -1,6 +1,7 @@
 extends Node
 ## Physical display endpoints, shared publications and local desk screens.
 ## A publication is public. Private work stays on a separate camera layer.
+const Profiles=preload("res://interface/station_profile.gd")
 signal room_entered(room_id:String)
 signal display_changed(key:String)
 var screens:Dictionary={}
@@ -46,6 +47,7 @@ func register(site):
 func _index(key,anchor):
 	screens[key]=anchor
 	if anchor.get_meta("category") not in ["desk","tablet","monitor","lectern","console"]:return
+	anchor.set_meta("purpose",Profiles.mode(key))
 	var id=anchor.get_meta("room_id")
 	stations[key]=anchor
 	if not by_room.has(id):by_room[id]=[]

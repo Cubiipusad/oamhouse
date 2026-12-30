@@ -1,4 +1,4 @@
-extends "res://review/experience.gd"
+extends "res://review/workstations.gd"
 ## Audit physical access separately from the click/type checks in workstations.gd.
 ## Test the same player capsule, floor, pitch limits, culling, E prompt and remote
 ## distance check used during play. Never force the room ID or the selected desk.
@@ -15,8 +15,13 @@ const MINIMUM={
 	"international":16,"westdesk":6,"staffhub":19,"regalia":2,"music":2,
 	"analysis":6
 }
+const START_PAGES={
+	"keynote/console/01":"cameras","keynote/tablet/02":"cameras","keynote/console/03":"placement",
+	"cinema/desk/02":"projector","board/desk/01":"list","meeting1/desk/01":"list",
+	"meeting2/desk/01":"list","assembly/tablet/01":"list"
+}
 const PRESENTERS=[
-	"keynote/lectern/01","keynote/console/02","keynote/tablet/02","keynote/tablet/07",
+	"keynote/lectern/01","keynote/console/01","keynote/console/02","keynote/console/03","keynote/tablet/02","keynote/tablet/07",
 	"cinema/tablet/01","cinema/desk/01","cinema/desk/02","staffhub/tablet/03","training/desk/01",
 	"class/desk/01","class1/desk/03","class2/desk/03","press/desk/01","assembly/tablet/01",
 	"meeting1/desk/01","meeting2/desk/01","foundation/tablet/01","sanctum/tablet/03",
@@ -76,14 +81,19 @@ func _check_screen(key,a):
 	var ray=PhysicsRayQueryParameters3D.new()
 	ray.exclude=capsule.exclude
 	press(KEY_E)
-	var w=h.work
+	w=h.work
 	if not w.active or w.key!=key:
 		failed.append("Cannot open "+key)
 		w._release()
 		return
 	w._process(.02)
 	if not w._ready_for_input or not w.lens.current:failed.append("Did not focus "+key)
-	if key in PRESENTERS and w.screen.page!="room":failed.append("Wrong presenter page "+key)
+	if key in PRESENTERS and w.screen.page!=START_PAGES.get(key,"room"):failed.append("Wrong presenter page "+key)
+	if w.screen.purpose in ["lectern","production","projection"]:
+		if not w.screen.stage.active:failed.append("No speaker console "+key)
+		for control in ["go/Inbox","go/Write","go/Find","go/Archive","go/Notices"]:
+			if w.screen.buttons.has(control):failed.append("Office control on stage "+key)
+	if w.screen.purpose=="room" and not w.screen.buttons.has("go/Room"):failed.append("No room controls "+key)
 	for pixel in [Vector2(.04,.04),Vector2(.96,.04),Vector2(.04,.96),Vector2(.96,.96)]:
 		var q=(pixel-Vector2(.5,.5))*w.plane.mesh.size
 		var point=w.plane.global_transform*Vector3(q.x,-q.y,0)

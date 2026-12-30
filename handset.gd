@@ -9,6 +9,7 @@ const PANELS={
 	"catalogue":Vector2(757,698),"assembly":Vector2(740,687),"theatre":Vector2(492,788)
 }
 var phone
+var start_at_goetheanum="--goetheanum" in OS.get_cmdline_user_args()
 
 func show_device():
 	if not phone:
@@ -187,11 +188,17 @@ func _draw():
 	if not ready_to_visit:
 		box(0,0,size.x,size.y,PAPER)
 		draw_texture_rect(logo,Rect2(mx-46,my-138,92,103),false,GOLD)
-		cap(mx,my+34,"OAM House",INK,.5,31)
+		cap(mx,my+34,"First Goetheanum" if start_at_goetheanum else "OAM House",INK,.5,31)
 		box(mx-144,my+88,288,2,LINE)
 		box(mx-144,my+88,288*loading_fraction,2,GOLD)
 		draw_text(mx,my+130,loading_title,17,SOFT,light_face,.5)
-		cap(mx,size.y-55,"Edition  05",SOFT,.5)
+		var option="Start at OAM House instead" if start_at_goetheanum else "Start at the First Goetheanum"
+		var x=mx-(font.get_string_size(option,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+42)*.5
+		var y=my+187
+		edge(x,y-14,30,28,GOLD,4)
+		draw_text(x+15,y+5,"G",16,GOLD,font,.5)
+		draw_text(x+42,y+6,option,18,INK,font)
+		if y+48<size.y-55:cap(mx,size.y-55,"Edition  06",SOFT,.5)
 		return
 	if page!="" or closing!="":
 		var current=page if page!="" else closing
@@ -246,6 +253,11 @@ func _draw():
 		return
 	self_modulate.a=1.
 	if clean:return
+	if "study" in game and game.study and game.study.active:
+		game.study.draw_guide(self)
+		if life>0 and notice!="":_notice(mx,52)
+		if not game.focused:_prompt(mx,my,"Click to resume")
+		return
 	var p=game.player
 	var train=game.site.train
 	var aboard=train.inside(p.position)
@@ -302,10 +314,10 @@ func _prompt(mx,y,msg):
 func _welcome(mx):
 	var u=minf(smoothstep(.05,.566,title_age),smoothstep(0.,.38,welcome_time)) if motion else 1.
 	var x=31-28*(1.-u)
-	box(x,29,302,84,Color(PANEL,PANEL.a*u),6)
+	box(x,29,334 if start_at_goetheanum else 302,84,Color(PANEL,PANEL.a*u),6)
 	draw_texture_rect(logo,Rect2(x+20,48,39,44),false,Color(GLINT,u))
-	cap(x+81,62,"OAM House",Color(WHITE,u),0.,17)
-	draw_text(x+81,89,"Enter the glass doors",17,Color(STONE,u),light_face)
+	cap(x+81,62,"First Goetheanum" if start_at_goetheanum else "OAM House",Color(WHITE,u),0.,17)
+	draw_text(x+81,89,"E at the model starts the study" if start_at_goetheanum else "Enter the glass doors",17,Color(STONE,u),light_face)
 	box(mx-484,size.y-62,968,45,Color(PANEL,PANEL.a*u),5)
 	draw_text(mx,size.y-33,"WASD   Walk       Shift   Sprint       Space   Jump       E   Use       M   Map       P   Device       N   Multiplayer       Esc   Menu",17,Color(WHITE,u),font,.5)
 

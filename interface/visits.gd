@@ -90,7 +90,7 @@ func visit_key(event,k):
 		return false
 	if k==KEY_V and (event.ctrl_pressed or event.meta_pressed):
 		var value=DisplayServer.clipboard_get().strip_edges()
-		if visit_focus=="name" and not value.begins_with("OAM5/"):visit_name=Presence.clean_name(value)
+		if visit_focus=="name" and not value.begins_with("OAM6/"):visit_name=Presence.clean_name(value)
 		else:_visit_paste()
 		return true
 	if visit_focus=="":return false

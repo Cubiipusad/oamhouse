@@ -1,106 +1,122 @@
-# The First Goetheanum on the Garden Line
+# First Goetheanum · Edition 06
 
-The train arrives on the west side. The stone gallery displays a miniature of the two domes on the left and seven small carved capitals on the right. Turn around inside the next room, the beech vestibule, to see the red triptych. The organ sits above the next opening. Go through it to see the auditorium, then take either outer aisle to see the other eight windows and the sequence of carvings. Use either short flight at the back of the lectern to stand in the speaker’s position. Walk around it and climb the wide stage steps to reach the smaller cupola. The eastern recess is empty by design.
+**Press G while OAM House loads** to start beside the miniature in the west gallery. Press G again during loading to switch back. To arrive by train, take a lift to the basement with Watch access, call a Garden Line train with **E**, board and press **R** then **5**. Walk up the station stairs.
 
-## What the model follows
+[Auditorium](Edition%2006/goetheanum_hall.png)  ·  [Painted cupolas](Edition%2006/goetheanum_study_04_01.png)  ·  [Empty niche](Edition%2006/goetheanum_study_05_17.png)  ·  [Intended setting](Edition%2006/goetheanum_study_05_18.png)
 
-The longitudinal axis runs east toward the stage. The two room centres are 21 m apart. The large drum measures about 33.5 m across, and the audience floor slopes 1 in 10 toward the stage. The column pairs grow taller as the floor falls. These dimensions follow the [architectural study of the First Goetheanum](https://www.researchgate.net/publication/272574266_Rudolf_Steiner%27s_First_Goetheanum_as_an_Illustration_of_Organic_Functionalism) and the [ground plan](https://rsarchive.org/Lectures/GA288/images/288_20.webp) and [longitudinal section](https://rsarchive.org/Lectures/GA288/images/288_21.webp) published with GA 288.
+## Take the study tour
 
-The seven pairs have pentagonal shafts. Each pair has its own carved base, capital and timber tone. The early convex profile turns progressively into a hollow. The smaller room has six more pairs with fixed seats. The carvings draw on plates 29 to 45 in [Steiner's lecture of 4 April 1920](https://rsarchive.org/Lectures/GA288/English/SOL/19200404.html), the [German lecture of 12 June](https://rsarchive.org/Lectures/GA288/German/19200612.html) and [interior photographs of the first building](https://www.rudolfsteinerweb.com/galleries/First_Goetheanum/Interior/index.html). The material sequence follows [Seven Planets – Seven Woods](https://s3.us-east-2.amazonaws.com/waldorf.library.journal.books/Journal_Articles/GoldenBlade_1988.pdf#page=45).
+Face the miniature on the left and press **E** to open a study tour with 65 views. For a closer look at the sculpture, walk onto the stage past the lectern, face the group and press **E**. Either entrance gives access to all five chapters. If a seat or lectern takes priority, step clear and aim again.
 
-| From the organ | Pair | Timber | Window in the next bay, both sides |
-| --- | --- | --- | --- |
-| 1 | Saturn | Hornbeam | Green |
-| 2 | Sun | Ash | Blue |
-| 3 | Moon | Cherry | Violet |
-| 4 | Mars | Oak | Peach blossom |
-| 5 | Mercury | Elm | |
-| 6 | Jupiter | Maple | |
-| 7 | Venus | Birch | |
+| Key | Chapter | Views |
+| --- | --- | ---: |
+| **1** | Architecture · entrance, organ, seats, curtain and rostrum | 13 |
+| **2** | Timber carving · capitals, bases, architraves and eastern keystone | 15 |
+| **3** | Engraved glass · west window, then north and south pairs | 9 |
+| **4** | Painted cupolas · both ceilings together, then individual scenes | 10 |
+| **5** | The elm group · figures, hands, faces and two views of the niche | 18 |
 
-### Timber at the foot of each cupola
+| Action | Controls |
+| --- | --- |
+| Previous or next view | **A / D** or **← / →**. Right click goes back, left click or **Space** advances. |
+| Next or previous chapter | **Tab** or **Shift + Tab** |
+| Look around | Move the mouse |
+| Zoom from 1× to 4× | Mouse wheel, **↑ / ↓** or **+ / −** |
+| Reset framing | **Home**, **0** or middle click |
+| Hide or restore the guide | **H** |
+| Return to where you stood | **E** or **Esc** |
 
-Look back above the organ for the simplest span. Follow either side toward the stage. A descending fold from the rim meets a rising mass from the column heads. The two shapes grow more complex through the middle bays, cross, then simplify toward the curtains. This progression follows the [January 1920 lecture on the arches](https://rsarchive.org/Lectures/GA288/English/SOL/19200124.html) and the [June 1921 discussion of the architraves](https://rsarchive.org/Lectures/GA289/English/SOL/19210629.html).
+### See the stage before the fire
 
-The relief follows the face, lower edge and underside of the timber. A single carved arch links the two rings at their different heights. Stand at either side of the lectern and look straight up to see the join. Under the smaller cupola, six mirrored stages of carving culminate in the recess behind the vacant plinth. The main visual sources are the [archival photographs and models in GA 288](https://rsarchive.org/Lectures/GA288/English/SOL/19200404.html), especially plates 31 to 45 and 54 to 65. The profiles, slopes and tool cuts are original studies of those forms. The photographs give no complete depth measurements.
+In study mode press **1**, then **A** twice. This takes you to *Before the fire*, view 17 of chapter 5. Compare the empty recess and dark plinth with [GA 288, plate 62](https://rsarchive.org/Lectures/GA288/images/288_62.webp). Press **D** for *The intended setting* and **A** to go back. The camera holds your angle and zoom. The comparison affects only your view.
 
-The contemporary OAM hall capitals borrow the first and seventh profiles. The raised and hollow motifs in those rooms are edged in metal.
+Rudolf Steiner and Edith Maryon began work on *The Representative of Humanity between Lucifer and Ahriman* in 1915. They intended it for the back of this stage. **The sculpture was never installed in the First Goetheanum** before the fire on the night of 31 December 1922. The unfinished original survives at the [second Goetheanum](https://goetheanum.ch/en/campus/permanent-exhibitions).
 
-### Comparing the photographs
+On foot you see the intended arrangement. The 9.70 m elm group is a reconstruction from photographs. Look for the Spirit of World Humour high on the left, the broken wing on the right and the face beneath the lower ledge. The depth of the recesses and surfaces hidden from the cameras are estimates. The [woodwork notes](tools/woodwork/README.md) cover the sculpture, model files, lighting and construction.
 
-These are the closest study cameras in `review/goetheanum.gd`. Their names refer to the [plates of 4 April 1920](https://rsarchive.org/Lectures/GA288/English/SOL/19200404.html). Each camera shows the same part of the room as the corresponding plate. The original camera locations and lenses are unknown.
+## Walk from west to east
 
-| In the model | Source plate | Carved form to compare |
+The railway and stone gallery are modern additions. The miniature shows the exterior. The walkable reconstruction begins at the [red beech vestibule](https://rsarchive.org/Lectures/GA289/English/SOL/19210228.html). Turn back inside it to see the red window. Continue beneath the organ into the auditorium. Facing the stage, north is on your left.
+
+The [ground plan](https://rsarchive.org/Lectures/GA288/images/288_20.webp), [section](https://rsarchive.org/Lectures/GA288/images/288_21.webp) and [architectural study](https://www.researchgate.net/publication/272574266_Rudolf_Steiner%27s_First_Goetheanum_as_an_Illustration_of_Organic_Functionalism) guide the proportions. The room centres are 21 m apart. The larger drum spans about 33.5 m. The floor drops 1 m in 10 towards the stage, so successive columns grow taller under a level rim.
+
+### Columns and windows
+
+There are seven small capitals on the right in the entrance gallery. In the auditorium, follow the same sequence along either outer aisle. The timber order follows [*Seven Planets – Seven Woods*](https://s3.us-east-2.amazonaws.com/waldorf.library.journal.books/Journal_Articles/GoldenBlade_1988.pdf#page=45). Grain and colour approximate each species.
+
+| Pair from the organ | Timber | Glass in the next bay on each side |
 | --- | --- | --- |
-| `plate_31` | [31](https://rsarchive.org/Lectures/GA288/images/288_31.webp) | Two stepped returns and the long, flat opening above the organ |
-| `plate_33` | [33](https://rsarchive.org/Lectures/GA288/images/288_33.webp) | Higher, narrower opening with a pointed return above the second column |
-| `plate_35` | [35](https://rsarchive.org/Lectures/GA288/images/288_35.webp) | The almond-shaped recess and the first interruption of the raised steps |
-| `plate_37` | [37](https://rsarchive.org/Lectures/GA288/images/288_37.webp) | The long hook above the flat opening and the crossed branches over the fourth support |
-| `plate_39` | [39](https://rsarchive.org/Lectures/GA288/images/288_39.webp) | The suspended curl under a high shelf and an asymmetric double scallop |
-| `plate_41` | [41](https://rsarchive.org/Lectures/GA288/images/288_41.webp) | A ledge dipping at the centre and a narrow pendant from above |
-| `plate_43`, `plate_45` | [43](https://rsarchive.org/Lectures/GA288/images/288_43.webp), [45](https://rsarchive.org/Lectures/GA288/images/288_45.webp) | Paired V cuts turning over the seventh support into the curtain arch |
-| `minor_1`, `minor_2` | [54](https://rsarchive.org/Lectures/GA288/images/288_54.webp), [63](https://rsarchive.org/Lectures/GA288/images/288_63.webp) | The low pendant, diagonal division and long ledge over the next pair |
-| `minor_4`, `minor_6` | [64](https://rsarchive.org/Lectures/GA288/images/288_64.webp), [65](https://rsarchive.org/Lectures/GA288/images/288_65.webp) | Recurved cuts, paired scrolls and a crown with five angular incisions |
+| 1 · Saturn | Hornbeam | Green |
+| 2 · Sun | Ash | Blue |
+| 3 · Moon | Cherry | Violet |
+| 4 · Mars | Oak | Peach blossom |
+| 5 · Mercury | Elm | — |
+| 6 · Jupiter | Maple | — |
+| 7 · Venus | Birch | — |
 
-The transverse and longitudinal proportions were estimated visually. The generator uses the width of each bay as a local unit, mirrors the two sides and interpolates between photographed views. The courses of the timber are horizontal. Cut depths, the hidden returns under the beams and the exact transitions between bays remain interpretive. The light curtain colour is an estimate from the tonal contrast in the archival view.
+The 27 panels reproduce [prints of Steiner’s nine designs](https://en.anthro.wiki/The_glass_windows_of_the_first_Goetheanum). Assia Turgenieff made a suite of etchings after his drawings. The source pages leave the print edition unidentified. Photographs of the lost glass show some differences from the prints in the figures and shading. They also show why the green centres are shorter, with doors beneath them. The [window notes](art/goetheanum_windows/README.md) trace each panel, its dimensions and the use of the hatching to control transmitted light.
 
-### The twelve thrones and the speaker’s rostrum
+### Above the columns
 
-The principal visual reference for the fittings is Reinhold Johann Fäth’s [2004 University of Konstanz dissertation, *Rudolf Steiner Design*](https://kops.uni-konstanz.de/handle/123456789/3624). The [first three models on page 146](https://kops.uni-konstanz.de/bitstreams/0de6d5e8-7334-4191-a070-4f8ff3552c1a/download#page=146) and [the next three on page 147](https://kops.uni-konstanz.de/bitstreams/0de6d5e8-7334-4191-a070-4f8ff3552c1a/download#page=147) are the basis for six hand-modelled profiles. Each seat grows out of the foot of its column. The two sides of the stage share corresponding forms.
+Start over the organ and follow the lower edge of the timber. A descending fold meets a rising one, crosses it and opens out towards the curtain. Stand beside the lectern and look up at the joint between the two rings. Six pairs of stage columns lead to the pentagonal keystone above the sculpture.
 
-| From the curtain toward the eastern recess | Outer timber | Two posts per seat | Form |
-| --- | --- | --- | --- |
-| `throne_1` | Birch | High, triangular | Vaulted back above a deeply hollowed seat |
-| `throne_2` | Maple | High, square | Projecting canopy with turned-up corners |
-| `throne_3` | Elm | High, pentagonal | Five-sided back panel on the Greek seat |
-| `throne_4` | Oak | Low, pentagonal | Peaked Egyptian canopy with splayed supports |
-| `throne_5` | Cherry | Low, square | Flat recess flanked by two thin vertical ribs |
-| `throne_6` | Ash | Low, triangular | A shallow hood over a broad, low curved seat |
+[Steiner’s description of the arches](https://rsarchive.org/Lectures/GA288/English/SOL/19200124.html), the [photographs and models in GA 288](https://rsarchive.org/Lectures/GA288/English/SOL/19200404.html) and the [1921 discussion](https://rsarchive.org/Lectures/GA289/English/SOL/19210629.html) establish the sequence. The [architrave notes](tools/Architrave%20research.md) pair individual photographs with in-game camera views. The depth of the cuts, hidden returns and transitions between photographs are inferred. Modern grazing light reveals the undersides.
 
-The order is inferred from the wide stage view on page 151, the timbers on pages 147–149 and the prism description on page 146. The [study by Ernst Schuberth, page 22](https://www.ernstschuberth.de/der-erste-goetheanum-bau.html?file=files%2Flayout%2Finhalte%2FWerkstatt%2F2013-03-23_Goetheanum-Essay2.pdf#page=22) also places birch nearest the stage opening. Seat heights, depths, concealed backs and the way each meets the shaft are estimates.
+### The painted ceilings
 
-The elm rostrum follows [GA 288, plate 66](https://rsarchive.org/Lectures/GA288/images/288_66.webp), the [full-size replica, Fäth page 151](https://kops.uni-konstanz.de/bitstreams/0de6d5e8-7334-4191-a070-4f8ff3552c1a/download#page=151) and the clay model and rear view on page 152. It is about 3.32 m wide, 2.13 m deep and 2.60 m high. Four steps on either side lead up to a 75 cm platform. The central Y-shaped mass spreads into the writing ledge. The outer wings turn inward and backward at their tips. The model keeps the lectern raised and the curtain open. [Steiner’s 1924 description](https://humwebkb.byu.edu/wp-content/uploads/2025/06/DAS-GOETHEANUM-IN-SEINEN-ZEHN-JAHREN.pdf#page=11) says the original lectern could be lowered away for performances.
+Find the eye and ear above the organ, Lemuria to the north, Atlantis to the south and **I A O** above the stage opening. Under the smaller cupola, compare the reader on opposite sides. Two sequences of six meet at the figure with a raised hand above the niche.
 
-### Entrance and glass
+The paintings were lost in the fire. Both reconstructions combine surviving studies, photographs of portions of the ceilings and later reconstructions. The colours between scenes are particularly uncertain. The [cupola notes](tools/Cupola%20research.md) identify the sources for each scene and explain how the paintings fit the curved surfaces. See also the [Goetheanum’s account of the small cupola](https://sbk.goetheanum.org/en/news-of-the-section/news/singleview/die-malerei-der-kleinen-kuppel-im-ersten-goetheanum).
 
-The historical [description of the Red Beech Room](https://rsarchive.org/Lectures/GA289/English/SOL/19210228.html) gives the material and location of the foyer. Its vaulted ceiling, amber lights, carved overdoor, bronze pulls and open leaves are original designs for this model.
+### Seats, curtain and rostrum
 
-All 27 panels follow the [nine first-building triptychs](https://en.anthro.wiki/The_glass_windows_of_the_first_Goetheanum) from AnthroWiki, uploaded by Odyssee. Rudolf Steiner designed the compositions. Assia Turgenieff made etchings after the original sketches. The source pages do not identify the print edition. The original glass was destroyed in the fire, so these are reproductions of the printed designs. The original files, individual links and adaptation details are in the [window credits](art/goetheanum_windows/README.md). The images and adapted texture are used under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), for noncommercial use with attribution and share-alike terms.
+The model has 898 audience chairs in 25 staggered rows, based on the [auditorium plan](https://commons.wikimedia.org/wiki/File:Erstes_Goetheanum_-_Riss_des_Saalgeschosses.jpg). Press **E** to sit or stand. Follow the curved rows back towards the centre aisle. Turn west to see the [five banks of organ pipes](https://rsarchive.org/Lectures/GA288/images/288_30.webp). The console is decorative.
 
-Godot scales each plate into a 2048-pixel square texture cell using Lanczos interpolation. The window mesh restores the proportions of the individual panels. The glass shader uses the hatching in the print to control transmitted light through each single-colour slab. Each window has its own wings as well as its own centre panel. The tall casements above the aisle use the original side-by-side layout.
+Climb six broad steps to the stage, pass either side of the [elm rostrum](https://rsarchive.org/Lectures/GA288/images/288_66.webp) and take a short flight onto the speaker’s platform. The lectern stays raised and the curtains stay open. The pleats follow the [photographed drape](https://erste.goetheanum.org/building/tour/photos/buehne.jpg). Their count and warm tint are estimates.
 
-The two ceiling paintings are original colour studies informed by [the Goetheanum's notes on the smaller cupola](https://sbk.goetheanum.org/en/news-of-the-section/news/singleview/die-malerei-der-kleinen-kuppel-im-ersten-goetheanum) and [Ernst Schuberth's discussion of the paintings](https://www.ernstschuberth.de/der-erste-goetheanum-bau.html?file=files%2Flayout%2Finhalte%2FWerkstatt%2F2013-03-23_Goetheanum-Essay2.pdf#page=28).
+The twelve stage seats grow out of the columns. Their twin posts change from triangular to square to pentagonal and back again. Reinhold Johann Fäth’s [*Rudolf Steiner Design*, pp. 134–152](https://kops.uni-konstanz.de/bitstreams/0de6d5e8-7334-4191-a070-4f8ff3552c1a/download#page=135) records the chair prototypes, six throne studies and a full-size copy of the rostrum. The [platform notes](tools/Platform%20research.md) give dimensions and explain why the last pair turns slightly to accommodate the group.
 
-Modern grazing lights rake across the underside of the carved beams. Nine patches of softened coloured light fall across the floor. Each follows the drawing of the corresponding window and remains visible at night.
+## Image credits
 
-## Where the model takes liberties
+Keep the source links and adaptation notes with redistributed artwork.
 
-The railway and gallery replace the original entrance stairs. The model concentrates on the public interior through to the eastern recess. The small display model is the only exterior. The wood finishes approximate the historical species through tint and grain. The depth of the carvings, side walls, organ case, seat profiles, drapery, colours and meeting of the two roofs are interpretations of period photographs and drawings. Modern indirect lighting keeps the carving visible. The concealed stage lights, aisle carpet and current paint palette are design choices.
+- **Windows.** Odyssee’s AnthroWiki plates and the adapted `art/goetheanum_etch.res` use [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The [individual credits](art/goetheanum_windows/README.md) include the noncommercial terms.
+- **Cupolas.** The adapted `art/goetheanum_major.res` and `art/goetheanum_minor.res` use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The [plate catalogue](tools/Cupola%20research.md) credits the studies, photographs and later colour sources individually. These notices apply to the named artwork.
 
-The original audience numbered over 900 according to [the architectural study](https://www.researchgate.net/publication/272574266_Rudolf_Steiner%27s_First_Goetheanum_as_an_Illustration_of_Organic_Functionalism). This first pass places 416 audience chairs to keep the row spacing, centre aisle and circulation behind the columns walkable. There are twelve additional seats around the stage. The statue is intentionally omitted.
+## Reproduce the views
 
-## Editing and checking
+Player packages include the finished art. For development, open [project.godot](project.godot) in Godot 4.7.2 once to import the assets. Run the commands from that folder using your Godot executable in place of `godot`. The first command opens the game at the model. The next two exercise the study controls and walk every half-row.
 
-- `rooms/goetheanum.gd` sets the plan, slope, columns, seating and route back. The return path uses the floor height and collision shapes.
-- `rooms/goetheanum_capitals.gd` defines the reliefs. The indices 0 to 6 run from Saturn to Venus. The `modern` method places the adaptations in the OAM halls.
-- `rooms/goetheanum_entry.gd`, `goetheanum_shell.gd` and `goetheanum_stage.gd` contain the gallery, envelope and stage fittings.
-- `rooms/goetheanum_windows.gd` builds each triptych. The existing resources under `art/goetheanum_*.res` load directly. The importer `tools/goetheanum_engrave.gd` builds the window atlas using the source plates. The dome studies can be rebuilt independently with `tools/goetheanum_paint.gd`.
-- The two rings, arch, eastern recess, foyer surround and door panels are indexed Godot meshes with continuous timber grain and vertex shading. To change them, edit the curves in `tools/goetheanum_carve.cjs`. The seats and lectern are defined separately in `tools/goetheanum_fittings.cjs`. Run the desired generator and pack the meshes from the project directory. The temporary folder holds only intermediate geometry. Node and Godot suffice.
-
-```text
-godot --headless --script tools/goetheanum_engrave.gd
-node tools/goetheanum_carve.cjs <temporary-directory>
-node tools/goetheanum_fittings.cjs <temporary-directory>
-godot --headless --script tools/goetheanum_pack.gd -- <temporary-directory>
+```sh
+godot -- --goetheanum
+godot --headless --fixed-fps 60 --script review/goetheanum_study.gd
+godot --headless --fixed-fps 60 --script review/goetheanum_walk.gd -- all_rows
 ```
 
-- The visual review scripts accept an existing output directory. Run the commands from the project directory using Godot 4.7.
+For PNGs, create a writable output directory and substitute its absolute path for `VIEWS`. Use a graphics device. The first command captures the aisle, both domes, the portrait and the stage comparison. Each view uses a chapter and position number. The empty stage is `05_17`, the intended setting `05_18`. Omit `bare` to include the guide. The second command uses the architectural cameras.
 
-```text
-godot --headless --fixed-fps 60 --script review/goetheanum_walk.gd
-godot --script review/goetheanum.gd -- <output-directory> hall organ stage reverse rise bay curtain arch eastwood niche foot foyer threshold west
-godot --script review/goetheanum.gd -- <output-directory> plate_31 plate_33 plate_35 plate_37 plate_39 plate_41 plate_43 plate_45 minor_1 minor_2 minor_3 minor_4 minor_5 minor_6
-godot --script review/goetheanum.gd -- <output-directory> window_0 window_1 window_2 window_3 window_4 window_5 window_6 window_7 window_8
-godot --script review/goetheanum.gd -- <output-directory> throne_1 throne_2 throne_3 throne_4 throne_5 throne_6 thrones throne_group throne_east rostrum lectern speaker podium
-godot --script review/goetheanum_carving.gd -- <output-directory>
+```sh
+godot --script review/goetheanum_study.gd -- "VIEWS" 1440 900 bare 01_03 04_01 05_03 05_17 05_18
+godot --script review/goetheanum.gd -- "VIEWS" hall rank organ_case plate_31 plate_45 plate_53 minor_6 pentagon synthesis window_0 window_latch window_8 dome_both rostrum plate66 throne_1 throne_6
+```
+
+## Rebuild the art
+
+These commands replace project resources. Use empty working directories outside the project and substitute their absolute paths for `MESHES` and `MURALS`. Run only the generators you need.
+
+**Timber.** Node.js builds the entrance and fittings. Python builds the two carved rings, crossing and niche using the [architrave dependencies](tools/Architrave%20research.md). The final command packs every recognised mesh in the working directory. For the elm group, drums and miniature, follow the [woodwork build instructions](tools/woodwork/README.md).
+
+```sh
+node tools/goetheanum_carve.cjs "MESHES"
+node tools/goetheanum_fittings.cjs "MESHES"
+python tools/woodwork/architraves.py "MESHES" all --rays 96
+godot --headless --script tools/goetheanum_pack.gd -- "MESHES"
+```
+
+**Glass and paintings.** The first command rebuilds the window atlas. The next two require Node.js. Preview both paintings at 1872 pixels before using `4096 pack` to replace the two ceiling textures.
+
+```sh
+godot --headless --script tools/goetheanum_engrave.gd
+godot --headless --script tools/goetheanum_paint.gd -- "MURALS" 1872
+godot --headless --script tools/goetheanum_paint.gd -- "MURALS" 4096 pack
 ```

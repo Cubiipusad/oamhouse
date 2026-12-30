@@ -3,6 +3,7 @@ extends Node
 ## It sees local and remote bodies but excludes the TVs and dressing mirror.
 const TV_LAYER=16
 const NAMES=["Wide","Lectern","Left","Right","Tracking"]
+var preview_desk:=false
 const KEYS=["wide","lectern","left","right","tracking"]
 var room
 var deck
@@ -81,6 +82,7 @@ func select(index:int):
 	refresh=0.
 
 func tick(dt:float,feet:Vector3,preview:bool):
+	preview=preview or preview_desk
 	if not monitor:return
 	var local=room.to_local(feet)
 	var dx=absf(local.x)
@@ -97,13 +99,13 @@ func tick(dt:float,feet:Vector3,preview:bool):
 	_make_camera()
 	age+=dt
 	refresh-=dt
-	var speaker=Vector3(7.242,2.41,-32.96+5.74*deck.apron_position)
+	var speaker=Vector3(deck.travel.point.x,2.41,deck.travel.point.y)
 	var origin=Vector3(0,7.68,3.24)
 	var target=Vector3(0,6.43,-32.97)
 	var angle=35.9
 	match mode:
 		1:
-			origin=Vector3(4.65,4.09,-8.917)
+			origin=Vector3(speaker.x*.642,4.09,-8.917)
 			target=speaker
 			angle=12.44-2.8*(1.-deck.apron_position)
 		2,3:

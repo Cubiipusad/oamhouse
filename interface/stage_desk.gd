@@ -154,11 +154,13 @@ func show_page():
 		var hover_key="desk:"+str(i)
 		var x=28.+110.*i
 		var f=zone(x,77,106,50,hover_key)
-		draw_text(x+53,109,["Lighting","Projection","Stage","Cameras"][i],17,WHITE if show_tab==i else MUTED.lerp(WHITE,f),font,.5)
-		line(x,127,x+106,127,GLINT if show_tab==i else METAL,2.24 if show_tab==i else 1.)
+		var selected=show_tab==i or (i==2 and show_tab==4)
+		draw_text(x+53,109,["Lighting","Projection","Stage","Cameras"][i],17,WHITE if selected else MUTED.lerp(WHITE,f),font,.5)
+		line(x,127,x+106,127,GLINT if selected else METAL,2.24 if selected else 1.)
 	if show_tab==0:_lighting(desk,black)
 	elif show_tab==1:_projection(desk,black)
 	elif show_tab==2:_staging(desk)
+	elif show_tab==4:_placement(desk)
 	else:_relay(desk)
 	line(28,631,464,631,METAL)
 	for i in 2:
@@ -244,7 +246,7 @@ func _record(index:int):
 		return
 	var mix=[]
 	for i in 4:mix.append(d.fader_value(i))
-	presets[index]={"cue":d.current_cue,"focus":d.current_focus,"layout":d.staging_index,"velvet":d.velvet_index,"gel":d.gel_index,"open":d.curtain_open,"main":d.main_curtain_open,"forward":d.apron_forward,"cam":game.services.broadcast.mode,"mix":mix}
+	presets[index]={"cue":d.current_cue,"focus":d.current_focus,"layout":d.staging_index,"velvet":d.velvet_index,"gel":d.gel_index,"open":d.curtain_open,"main":d.main_curtain_open,"forward":d.apron_forward,"mark":d.travel.target_x,"row":d.travel.depth,"cam":game.services.broadcast.mode,"mix":mix}
 	memory=index
 	game.save_preferences()
 	alert("Setup "+str(index+1)+" saved",1.41)
@@ -255,7 +257,9 @@ func _recall(index:int):
 		alert("Save a setup in slot "+str(index+1)+" first",1.31)
 		return
 	var d=_desk()
-	if (d.staging_index!=scene.layout or d.apron_forward!=scene.get("forward",false)) and not _can_change_deck():return
+	var to_x:int=scene.get("mark",DESK.Track.HOME_X)
+	var to_row:int=scene.get("row",2 if scene.get("forward",false) else 1)
+	if (d.staging_index!=scene.layout or d.travel.target_x!=to_x or d.travel.depth!=to_row) and not _can_change_deck():return
 	d.set_scene(scene.cue)
 	d.set_focus(scene.focus)
 	d.set_staging(scene.layout)
@@ -263,7 +267,7 @@ func _recall(index:int):
 	d.set_gel(scene.gel)
 	d.set_curtain(scene.open)
 	d.set_main_curtain(scene.get("main",true))
-	d.set_apron(scene.get("forward",false))
+	d.travel.aim(to_x,to_row)
 	game.services.broadcast.select(scene.get("cam",0))
 	for i in 4:d.set_fader(i,scene.mix[i])
 	game.lights_tick=0.
@@ -281,6 +285,8 @@ func load_setups(data):
 		if saved.cue not in range(4) or saved.focus not in range(DESK.FOCUS.size()):continue
 		if saved.layout not in range(DESK.STAGINGS.size()) or saved.velvet not in range(DESK.VELVETS.size()) or saved.gel not in range(DESK.GELS.size()):continue
 		if not saved.get("forward",false) is bool or not saved.get("main",true) is bool or saved.get("cam",0) not in range(5):continue
+		if not saved.get("mark",0) is int or not saved.get("row",1) is int:continue
+		if not DESK.Track.valid(saved.get("mark",0),saved.get("row",1)):continue
 		if not saved.mix.all(func(v):return (v is float or v is int) and v>=0. and v<=1.32):continue
 		presets[i]=saved.duplicate(true)
 
@@ -325,11 +331,36 @@ func _staging(desk):
 
 func _apron_control(desk,y):
 	var away=desk.apron_forward
-	var current=desk.apron_position
-	var desc="At the front" if current>.999 else ("Upstage" if current<.001 else "In motion")
-	if desk.staging_index!=1:desc="Parked"
-	draw_text(28,y+11,"Lectern   ·   "+desc,16,MUTED,font,0.,209)
+	_key(28,y-19,207,43,"desk:4","Lectern position   ›",false,"",17)
 	_key(245,y-19,219,43,"apron","Move back" if away and desk.staging_index==1 else "Bring to front",false,"",17)
+
+func _placement(desk):
+	var rail=desk.travel
+	var travel=DESK.Track
+	var state="Parked" if desk.staging_index!=1 else rail.status()
+	cap(28,164,"Lectern",GLINT)
+	draw_text(464,164,state,16,MUTED,font,1.)
+	draw_text(28,199,"Audience view",17,WHITE,font)
+	draw_text(464,199,"Tap a mark to move",16,MUTED,font,1.)
+	for row in 3:
+		for col in 3:
+			var x=travel.MARKS[col]
+			var chosen=desk.staging_index==1 and rail.target_x==x and rail.depth==row
+			var text=travel.ROWS[row]+" "+["left","centre","right"][col]
+			_key(28+148*col,216+52*row,140,46,"mark:%s:%s"%[x,row],text,chosen,"",16)
+	line(28,394,464,394,METAL)
+	var rel=(rail.point.x+10.)/20.
+	dot(35.+422.*rel,394,5.9,LIVE)
+	draw_text(28,429,"Target",17,MUTED,font)
+	draw_text(464,429,travel.ROWS[rail.depth]+"    /    "+travel.side(rail.target_x),17,WHITE,font,1.)
+	_key(28,447,140,47,"mark:%s:%s"%[maxi(-travel.LIMIT,rail.target_x-500),rail.depth],"0.5 m left")
+	_key(176,447,140,47,"mark:%s:%s"%[mini(travel.LIMIT,rail.target_x+500),rail.depth],"0.5 m right")
+	var hold=rail.state==travel.State.HOLD
+	_key(324,447,140,47,"resume" if hold else "hold","Resume" if hold else "Hold",hold)
+	draw_text(28,526,"Clear the carriage path before moving.",16,WARM,font)
+	draw_text(28,550,"The front curtain lifts for the lectern.",16,MUTED,font)
+	_key(28,573,214,42,"desk:2","Stage settings")
+	_key(250,573,214,42,"focus:1","Follow lectern",desk.current_focus==1)
 
 func _relay(desk):
 	var f=game.services.broadcast

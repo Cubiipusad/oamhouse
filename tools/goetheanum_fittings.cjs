@@ -33,6 +33,22 @@ function pathAt(nodes,u,fillet=.15,loop=false) {
   return blend(nodes[j],nodes[(j+1)%nodes.length],t-j)
 }
 
+// Knots sit at the exact corners of a cut. Several edge loops on either
+// side confine the blended normal to the arris, leaving the long planes
+// flat even when one is a narrow notch and its neighbour spans a metre.
+function sampleAt(t,segments,w,dense=false) {
+  const count=dense?8:6
+  const k=Math.round(t*segments*count), i=floor(k/count)
+  const span=Math.min(.22,w)
+  const offsets=dense?[0,.47*span,span,.262,.50,.738,1-span,1-.47*span]:[0,.47*span,span,.5,1-span,1-.47*span]
+  return (i+offsets[k%count])/segments
+}
+function tangent(a,p,b){
+  const left=norm(sub(p,a).slice(0,3),1)
+  const right=norm(sub(b,p).slice(0,3),1)
+  return left.map((v,k)=>v+right[k])
+}
+
 class Timber {
   constructor(hex) {
     this.dye=rgb(hex)
@@ -49,7 +65,7 @@ class Timber {
       const n=j*w+i, p=list[n], idx=off+n
       const a=list[n+(i===0?(closed?nx-1:0):-1)], b=list[n+(i===nx?(closed?1-nx:0):1)]
       const c=list[n-(j===0?0:w)], d=list[n+(j===ny?0:w)]
-      const axis=norm(cross(sub(b,a),sub(d,c)),flip?-1:1)
+      const axis=norm(cross(tangent(a,p,b),tangent(c,p,d)),flip?-1:1)
       if(hypot(...axis)<.01)axis[1]=1
       this.xyz.push(p[0],p[1],p[2])
       this.normal.push(...axis)
@@ -70,7 +86,7 @@ class Timber {
         }
         ao+=occ
       }
-      const light=(p[3]??1)*max(.55,1.025-.164*ao)
+      const light=(p[3]??1)*max(.55,1.023-.112*ao)
       this.color.push(sat(dye[0]*light),sat(dye[1]*light),sat(dye[2]*light),1)
       if (i<nx&&j<ny) {
         if (flip)this.faces.push(idx,idx+1,idx+w+1,idx+w+1,idx+w,idx)
@@ -81,10 +97,13 @@ class Timber {
   // The first ring is at the base of the form. Its front edge runs from
   // left to right. Chamfer the full footprint before joining the rings.
   solid(rows,corner=.09,edge=.12,dye=this.dye) {
-    const nx=rows[0].length*5, ny=(rows.length-1)*4
-    const rings=rows.map(row=>Array.from({length:nx+1},(_,j)=>pathAt(row,j/nx,corner,true)))
+    const count=rows[0].length, levels=rows.length-1
+    const nx=count*6, ny=levels*6
+    corner=min(.067,corner)
+    edge=min(.087,edge)
+    const rings=rows.map(row=>Array.from({length:nx+1},(_,j)=>pathAt(row,sampleAt(j/nx,count,corner),corner,true)))
     const verts=rings[0].map((_,k)=>rings.map(r=>r[k]))
-    this.patch(nx,ny,(u,v)=>pathAt(verts[Math.round(u*nx)],v,edge),false,true,dye)
+    this.patch(nx,ny,(u,v)=>pathAt(verts[Math.round(u*nx)],sampleAt(v,levels,edge),edge),false,true,dye)
     for (const last of [false,true]){
       const ring=rings[last?rings.length-1:0], mid=mean(ring.slice(0,-1))
       this.patch(nx,2,(u,v)=>blend(ring[Math.round(u*nx)],mid,min(v,.9999)),!last,true,dye)
@@ -120,11 +139,11 @@ function plinth(m,outline,y0,y1,shade=1) {
 function rostrum(){
   const m=new Timber('d2ad88')
   const plan=[[-.327,1.065],[.327,1.065],[.91,.964],[1.256,.816],[1.564,.453],[1.66,.236],[1.66,-.222],[-1.66,-.222],[-1.66,.236],[-1.564,.453],[-1.256,.816],[-.91,.964]]
-  // An octagonal drum. Its lowest edge enters the sloping timber floor.
+  // The faceted front foot sits on the projecting stage extension.
   m.solid([
-    slab(plan,-.128,.972,.696),slab(plan,.019,.994,.866),
-    slab(plan,.235,1,.91),slab(plan,.264,.986,.996)
-  ],.125,.072)
+    slab(plan,-.007,.979,.772),slab(plan,.014,.991,.88),
+    slab(plan,.238,1,.951),slab(plan,.255,.992,.996)
+  ],.017,.031)
   // Each row is half of the outer or inner side seen from the stage.
   // Sections tighten into the two tips which turn backwards over the heads
   // of the steps. Every edge belongs to the same shell, including the caps.
@@ -149,7 +168,7 @@ function rostrum(){
   ]
   const inside=outside.map((row,j)=>row.map((p,i)=>{
     const [x,z]=blend(innerpath[i],tips[i],smooth(7,10,j))
-    return [x,p[1]-.024,z,.729+.221*smooth(.7,2.,p[1])]
+    return [x,p[1]-.024-.039*smooth(7,10,j)*smooth(4,1,i),z,.806+.155*smooth(.7,2.,p[1])]
   }))
   // Half-width control rings sampled on a chamfered grid. The direction
   // changes at the middle fold define a continuous central ridge.
@@ -158,13 +177,13 @@ function rostrum(){
     return Array.from({length:n+1},(_,k)=>{
       const x=k*2/n-1
       return rings.map(row=>{
-        let p=pathAt(row,abs(x),.168)
+        let p=pathAt(row,sampleAt(abs(x),9,.051,true),.051)
         return [p[0]*sign(x),p[1],p[2],p[3]]
       })
     })
   }
   const front=table(outside), back=table(inside)
-  function at(grid,u,v){return pathAt(grid[Math.round(u*n)],v,.14)}
+  function at(grid,u,v){return pathAt(grid[Math.round(u*n)],sampleAt(v,10,.119,true),.119)}
   m.patch(n,h,(u,v)=>at(front,u,v))
   m.patch(n,h,(u,v)=>at(back,u,v),true)
   for (const side of [0,1]) {
@@ -173,23 +192,23 @@ function rostrum(){
   m.patch(n,12,(u,v)=>{
     let p=blend(at(front,u,1),at(back,u,1),v)
     const weight=smooth(.487,.318,abs(u-.5))
-    p[1]+=.024*sin(PI*v)*(1-weight)-.039*v*weight
+    p[1]+=.018*sin(PI*v)*(1-weight)
     return p
   })
   // Upper landing and stepped returns. The edges turn into the wood
   // of the speaker's two side screens just as the model in Fäth 152 does.
-  plinth(m,chamfered(.633,.031,.497,-1.065),-.103,.75,.94)
+  plinth(m,chamfered(.633,.009,.497,-1.065),-.009,.75,.94)
   for(const side of [-1,1]){
     for(let i=0;i<4;i++){
-      const left=mix(1.659,.626,i/4), right=mix(1.659,.626,(i+1)/4)
-      const shape=chamfered((left-right)*.5+.001,.007,-.209,-1.065).map(([x,z])=>[x+side*(left+right)*.5,z])
+      const left=mix(1.659,.632,i/4), right=mix(1.659,.632,(i+1)/4)
+      const shape=chamfered((left-right)*.5,.003,-.209,-1.065).map(([x,z])=>[x+side*(left+right)*.5,z])
       const y=(i+1)*.1875
-      m.solid([slab(shape,-.106,1,.682),slab(shape,y-.045,1,.887),slab(shape,y-.012,1,.984),slab(shape,y,.999,1.03)],.015,.039)
+      m.solid([slab(shape,-.008,1,.682),slab(shape,y-.045,1,.887),slab(shape,y-.012,1,.984),slab(shape,y,.9996,1.03)],.015,.039)
     }
     // The two diagonally cut stringers are continuous with the base plates.
     const xs=[.616,1.66]
     const form=chamfered(.529,.012,-.129,-.226).map(([x,z])=>[x+1.131*side,z])
-    m.solid([slab(form,-.08,1,.72),form.map(([x,z])=>[x,.753-.659*(abs(x)-xs[0]),z,.964])],.08)
+    m.solid([slab(form,-.008,1,.72),form.map(([x,z])=>[x,.753-.659*(abs(x)-xs[0]),z,.964])],.08)
   }
   // A transverse timber apron fills the heel of the rostrum below the floor.
   const apron=[[-1.24,-.114],[-.96,.259],[-.662,.427],[0,.466],[.662,.427],[.96,.259],[1.24,-.114],[1.24,-.228],[-1.24,-.228]]
@@ -236,7 +255,7 @@ function stele(m,i,s) {
 // recessed back, dark soffit, narrow arris and the upper face at the shaft.
 function hood(m,i) {
   const span=[.866,.815,.693,.948,1.053,.913][i]
-  const nx=64, ny=42
+  const nx=64, ny=60
   const rows=[]
   for(let k=0;k<=nx;k++) {
     let u=k*2/nx-1,a=abs(u)
@@ -246,18 +265,18 @@ function hood(m,i) {
     switch (i) {
       case 0:
         // A vault with a central ridge and deeply splayed corners.
-        peak=2.317-.058*a
-        eave=2.141-.463*pow(a,1.15)
-        lip=1.164-.25*pow(a,3)
+        peak=2.317-.052*pow(a,1.63)
+        eave=2.138-.475*pow(a,1.12)
+        lip=1.224-.219*pow(a,2.)
         half=1.042-.25*a
         returnZ=.551+.517*cup
         base=1.03
         break
       case 1:
         // A broad, sloping brow with a cut across its forward projection.
-        peak=2.312-.167*b
-        eave=1.814-.031*b
-        lip=1.321-.646*pow(a,3.24)
+        peak=2.315-.189*b
+        eave=1.829-.077*b
+        lip=1.314-.533*pow(a,2.598)
         half=1.172-.541*pow(a,2.42)
         returnZ=.548+.231*cup
         flare=.957
@@ -266,23 +285,14 @@ function hood(m,i) {
         // The Greek seat has a free pentagonal back below the column.
         peak=1.924-.397*a
         eave=1.07+.067*a
-        lip=.698+.069*a
-        half=.689+.059*a
-        returnZ=.541+.147*cup
+        lip=.703+.03*a
+        half=.679-.098*a
+        returnZ=.569+.059*cup
         base=1.18
-        break
-      case 3:
-        // The large Egyptian seat. A flat lintel within a six-pointed hood.
-        peak=2.211+max(0,.345-1.438*a)
-        eave=1.391-.381*smooth(.134,.58,a)
-        lip=1.028-.239*a*a
-        half=.862-.168*a*a
-        returnZ=.561+.131*smooth(.231,.55,a)
-        flare=.863
         break
       case 4:
         // Straight soffit under a low hipped roof with two thin cheeks.
-        peak=2.148-.209*a
+        peak=2.137-.204*pow(a,1.227)
         eave=1.779-.021*a
         lip=1.254-.201*a*a
         half=1.163-.229*a*a
@@ -292,16 +302,16 @@ function hood(m,i) {
         break
       default:
         // Easternmost pair. A tapering, shallow hood over the low bowl.
-        peak=2.188-.326*pow(a,1.211)
-        eave=1.774-.437*pow(a,1.6)
-        lip=1.203-.37*a*a
-        half=1.027-.255*a*a
-        returnZ=.628+.409*cup
+        peak=2.209-.386*pow(a,1.184)
+        eave=1.847-.519*pow(a,1.392)
+        lip=1.268-.227*a*a
+        half=1.091-.159*a*a
+        returnZ=.828+.095*cup
         base=1.083
     }
     const x=u*span
-    let shoulder=(i===3?1.601:eave+.089)
-    const plane= i===2?.051:.153
+    const shoulder=eave+.073
+    const plane=i===2?.051:(i===5?.217:.158)
     const side=smooth(.47,.88,a)
     const profile=[
       [x*base,bottom,.738+.319*side,.743],
@@ -316,18 +326,12 @@ function hood(m,i) {
       [x*.954,peak-.016,.677+.04*b,.997],
       [x*.881,peak,.426,.961]
     ]
-    if(i===3){
-      // Retain two angular notches at the shoulders of the upper triangle.
-      profile[7]=[x*.796,eave+.098,lip,.967]
-      profile[8]=[x,peak-.11,1.072-.282*a,1.011]
-      profile[9]=[x*.987,peak-.024,.807,.972]
-    }
     rows.push(profile)
   }
-  const face=(u,v)=>pathAt(rows[Math.round(u*nx)],v,.125)
+  const face=(u,v)=>pathAt(rows[Math.round(u*nx)],sampleAt(v,10,.098),.098)
   const back=(u,v)=>{
     const p=face(u,v)
-    p[2]=-.612+.114*pow(abs(u*2-1),6)
+    p[2]=-.759+.086*pow(abs(u*2-1),6)
     p[3]=.92
     return p
   }
@@ -339,47 +343,108 @@ function hood(m,i) {
   }
 }
 
-// A concave seat cut into the front of a pedestal. The flanks rise around
-// the hips before turning up into a curved, peaked back. The rounding
-// gradually hardens into an arch toward the easternmost pair.
-function bowl(m,i) {
-  const width=[.354,.328,.326,.466,.391,.579][i]
-  const rise=[1.574,1.551,1.398,.64,.561,1.369][i]
-  const nx=44,ny=64
-  const lip=[1.589,1.558,1.631,1.488,1.526,1.571][i]
-  const base=i===5?.701:.661
-  const nxRows=[]
-  for(let k=0;k<=nx;k++) {
-    const x=2*k/nx-1, a=abs(x)
-    const peak=rise-(1.-sqrt(max(0.,1.-a*a)))*(rise-base)*.715
-    const flare=smooth(.566,.948,a), flank=.13*flare+.069*a*a
-    const sidez=.13*pow(a,2.72)
-    let row=[
-      [x*width*.831,.195,lip-.065,.678],
-      [x*width*.87,.326,lip-.037,.831],
-      [x*width*.924,.517,lip-.012,.906],
-      [x*width*.981,base-.041+flank,lip-sidez,.963],
-      [x*width,base+.021+flank,lip-.04-sidez,1.01],
-      [x*width*.98,base+.039+flank,lip-.105-sidez,.972],
-      [x*width*.948,base-.007+flank,1.299,.934],
-      [x*width*.881,base-.027+.196*flare,1.048,.732],
-      [x*width*.897,base+.108+.157*flare,.973+.127*flare,.757],
-      [x*width*.984,mix(base+.119,peak,.648),1.021+.059*flare,.82],
-      [x*width,peak-.088,.997+.117*flare,.919],
-      [x*width*.997,peak-.035,1.026+.093*flare,.978],
-      [x*width*.979,peak,.927+.093*flare,1.017],
-      [x*width*.974,peak-.031,.648,.977],
-      [x*width*.903,peak-.114,.551,.922],
-      [x*width*.818,.219,.52,.811],
-      [x*width*.831,.195,lip-.065,.678]
+// The fourth throne has an opposed pair of triangles. This makes a
+// hexagram that can be read in the sketch accompanying the Egyptian scene.
+function egyptian(m){
+  const contour=[
+    [-.887,.157],[-.61,1.188],[-.938,2.214],[-.214,2.208],[0.,2.546],
+    [.214,2.208],[.938,2.214],[.61,1.188],[.887,.157]
+  ].reverse()
+  const nx=contour.length*8, focus=1.329
+  function point(u,v){
+    const [x,y]=pathAt(contour,sampleAt(u,contour.length,.035,true),.035,true)
+    const w=abs(x)
+    const zenith=smooth(1.46,2.01,y)
+    const depth=.659+.267*zenith+.141*w-.267*zenith*w
+    const levels=[
+      [.999,-.664,.879],[1.,-.528,.952],[1.,.524,.94],[1.,depth-.084,.961],
+      [.976,depth-.026,.988],[.919,depth,1.039],[.79,depth-.024,1.027],
+      [.494,depth-.085,.994],[.224,depth-.148,.985],[.001,.702,.971]
     ]
-    nxRows.push(row)
+    const [r,d,tint]=pathAt(levels,sampleAt(v,levels.length-1,.069),.069)
+    const eta=mix(focus,y,r)
+    const lower=max(0.,1.-zenith)*max(0.,d)*.058
+    return [x*r,eta,d+lower,tint]
   }
-  m.patch(nx,ny,(u,v)=>pathAt(nxRows[Math.round(u*nx)],v,.247))
-  for(let k of [0,nx]) {
-    const profile=nxRows[k], center=[sign(k-nx/2)*width*.914,.623,1.048,.893]
-    m.patch(12,ny,(u,v)=>blend(pathAt(profile,v,.247),center,.999*u),k===0)
+  m.patch(nx,54,point,false,true)
+  m.patch(nx,2,(u,v)=>blend(point(u,0),[0,focus,-.664,.898],v),true,true)
+  // Inner trapezoid, the two oblique shoulders and the forward bevels.
+  // A broad cap spanning the opening is carved in the same piece.
+  const outer=[
+    [.581,.202,1.468],[.578,.863,1.459],[.581,.922,1.434],
+    [.513,1.066,1.382],[.278,1.526,1.239],[.243,1.584,1.148],
+    [-.243,1.584,1.148],[-.278,1.526,1.239],[-.513,1.066,1.382],
+    [-.581,.922,1.434],[-.578,.863,1.459],[-.581,.202,1.468]]
+  const inner=[
+    [.331,.202,1.467],[.338,.862,1.464],[.323,.909,1.469],
+    [.279,1.022,1.473],[.165,1.285,1.443],[.144,1.316,1.408],
+    [-.144,1.316,1.408],[-.165,1.285,1.443],[-.279,1.022,1.473],
+    [-.323,.909,1.469],[-.338,.862,1.464],[-.331,.202,1.467]]
+  function ring(outer,inner){
+    const [x,y,z]=outer,[a,b,c]=inner
+    const p=mix(x,a,.17),q=mix(y,b,.17)
+    const r=mix(x,a,.86),s=mix(y,b,.86)
+    return [
+      [x,y,.586,.82],[x,y,z-.082,.907],[x,y,z-.036,.945],
+      [p,q,z+.013,1.028],[mix(x,a,.55),mix(y,b,.55),mix(z,c,.704)+.056,1.01],
+      [r,s,c+.033,.961],[a,b,c-.014,.913],[a,b,c-.086,.775],[a,b,.61,.667]
+    ]
   }
+  const arch=(u,v)=>{
+    const n=outer.length-1
+    const t=sampleAt(u,n,.109)
+    const sections=ring(pathAt(outer,t,.109),pathAt(inner,t,.109))
+    return pathAt(sections,sampleAt(v,8,.094),.094)
+  }
+  m.patch((outer.length-1)*6,48,arch)
+}
+
+// A hollowed-out seat. A single indexed surface rolls from a slanted
+// plinth over the rim of the low rest into the seat itself. On the sixth
+// throne it widens and folds forward into the two triangular steles.
+function cradle(m,i) {
+  const width=[.35,.329,.339,0,0,.58][i]
+  const height=[1.561,1.52,1.398,0,0,1.397][i]
+  const front=[1.589,1.558,1.608,0,0,1.573][i]
+  const bottom=i===5?.666:.62
+  const nx=80
+  const sections=[]
+  for(let k=0;k<=nx;k++){
+    const a=2*PI*k/nx
+    const l=sin(a),h=cos(a),end=abs(l)
+    const x=sign(l)*pow(abs(l),i===5?.798:.823),z=sign(h)*pow(abs(h),.736)
+    const back=smooth(.61,-1,h)
+    const rear=.631+.136*back
+    const riseShape=pow(sat((.535-h)/1.535),i===5?.931:1.274)
+    const arch=(i===5?.364:.202)*pow(abs(x),1.32)*riseShape
+    const y=bottom+(height-bottom)*riseShape-arch+.049*end*end
+    const center=(front+rear)*.5
+    const rise=(front-rear)*.5
+    const lip=(i===5?.266:.171)*end**2
+    const face=(span,breadth,level,shade,shift=0)=>{
+      const q=center+z*rise*breadth+shift
+      return [x*width*span,level,q,shade]
+    }
+    const rim=[face(.831,.931,.192,.712),face(.841,.955,.257,.849),
+      face(.877,.975,.383,.908),face(.962,1.,bottom-.13+lip*.36,.959),
+      face(.997,.992,mix(bottom-.12,y,.382),.974),
+      face(1.0,.988,y-.071,.997),face(.985,.978,y-.036,1.035),
+      face(.937,.927,y-.002,1.031),face(.862,.821,y+.011,1.038),
+      face(.786,.742,y-.009,.974),face(.72,.71,y-.031,.91),
+      face(.702,.687,mix(y-.042,bottom-.039,.391),.886,.014),
+      face(.682,.662,bottom-.029+.09*back,.754,.029),
+      face(.656,.603,bottom-.039+.04*back,.816,.032),
+      face(.598,.558,bottom-.058+.019*back,.889,.032),
+      face(.447,.392,bottom-.059,.893,.032),
+      face(.012,.011,bottom-.063,.891,.032)]
+    // At the front the lip turns down into a broad seat pan. The inside
+    // remains deep around the back. Keep all sections monotonic in height.
+    for(let j=11;j<=14;j++)rim[j][1]-=.013*max(0,h)
+    sections.push(rim)
+  }
+  const n=sections[0].length-1
+  m.patch(nx,n*6,(u,v)=>pathAt(sections[Math.round(u*nx)],sampleAt(v,n,.194),.194),false,true)
+  m.patch(nx,2,(u,v)=>blend(sections[Math.round(u*nx)].at(-1),[0,bottom-.063,front*.5+.415,.89],v),false,true)
 }
 
 // Upright five-sided tablet widening into its crown.
@@ -388,11 +453,11 @@ function tablet(m) {
   const outline=front.slice().reverse()
   // The plank is extruded toward the viewer, in successive carved planes.
   const cx=1.842
-  const samples=outline.length*14
-  function edge(u) {return pathAt(outline,u,.061,true)}
+  const samples=outline.length*8
+  function edge(u) {return pathAt(outline,sampleAt(u,outline.length,.019,true),.019,true)}
   const layers=[[.998,.374,.785],[1,.747,.848],[.977,.861,.938],[.838,.87,1.023],[.12,.803,.919],[.001,.79,.914]]
-  m.patch(samples,25,(u,v)=>{
-    const [xx,yy]=edge(u),[r,z,tint]=pathAt(layers,v,.16)
+  m.patch(samples,30,(u,v)=>{
+    const [xx,yy]=edge(u),[r,z,tint]=pathAt(layers,sampleAt(v,5,.057),.057)
     const x=xx*r,y=mix(cx,yy,r)
     return [x,y,z+.033*(y-cx)+.122*(1-v)*abs(x),tint]
   },false,true)
@@ -407,29 +472,29 @@ function throne(i){
   const width=[.964,.941,1.039,.934,1.033,1.056][i]
   const outline=chamfered(width,i===0?.201:.099,1.694,-.685)
   plinth(m,outline,0,.215,.904)
-  hood(m,i)
+  if(i===3)egyptian(m)
+  else hood(m,i)
   if(i===2)tablet(m)
   if(i===3||i===4) {
-    // The recessed bench below the ribs of the square canopy.
-    const w=i===3?.455:.481
-    const shade=i===3?.836:.975
-    plinth(m,chamfered(w,.064,1.508,.429),.201,.584,shade)
-    for (const side of [-1,1]) {
-      const arch=i===3
-        ? [[.453,.214,.169,1.461],[.456,.538,.125,1.478],[.453,.938,.119,1.489],[.225,1.434,.122,1.451],[.214,1.538,.123,1.448],[.209,1.645,.117,1.209],[.208,1.741,.112,.968]]
-        : [[.454,.213,.142,1.583],[.436,.503,.116,1.546],[.412,.69,.083,1.421],[.41,1.65,.061,1.238],[.422,1.816,.076,1.201],[.435,1.92,.091,1.008]]
-      m.solid(arch.map(([x,y,r,z])=>chamfered(r,.024,z,.55).map(([a,b])=>[x*side+a,y,b,.935])),.058,.12)
+    const w=i===3?.393:.467
+    const shade=i===3?.909:.987
+    plinth(m,chamfered(w,.032,1.491,.429),.201,.592,shade)
+    if(i===4)for (const side of [-1,1]) {
+      const blade=[[.454,.213,.138,1.583],[.436,.511,.13,1.546],[.409,.687,.079,1.421],
+        [.404,1.62,.053,1.226],[.437,1.732,.073,1.211],[.451,1.875,.097,1.039]]
+      m.solid(blade.map(([x,y,r,z])=>chamfered(r,.019,z,.55).map(([a,b])=>[x*side+a,y,b,.933])),.058,.119)
     }
-    if (i===3) {
-      m.solid([
-        slab(chamfered(.235,.037,1.433,.551),1.311,.995,.683),
-        slab(chamfered(.243,.037,1.479,.551),1.418,1,.882),
-        slab(chamfered(.27,.032,1.431,.54),1.543,1,.971),
-        slab(chamfered(.29,.038,1.115,.56),1.676,1,.947)
-      ])
+  } else cradle(m,i)
+  for (const side of [-1,1]){
+    if(i===5){
+      // The last stele is joined to the return of the hood by a sloping
+      // shoulder. Only the front point of its triangular cut stands free.
+      const cheek=[[.72,.187,.242,1.374],[.738,.413,.216,1.366],[.727,.737,.183,1.237],
+        [.742,1.017,.15,1.033],[.742,1.231,.13,1.019],[.726,1.507,.105,.894]]
+      m.solid(cheek.map(([x,y,r,z])=>chamfered(r,.063,z,.598).map(([a,b])=>[x*side+a,y,b,.948])),.054,.098)
     }
-  } else bowl(m,i)
-  for (const side of [-1,1])stele(m,i,side)
+    stele(m,i,side)
+  }
   m.save('seat'+(i+1))
 }
 

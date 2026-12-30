@@ -12,6 +12,9 @@ signal profile_changed()
 signal message(sender:int,channel:String,data:Dictionary)
 var nickname=""
 var profiles={}
+# Non-secret house identifier from the existing welcome. An address can
+# belong to a different host on the next visit.
+var filing_house=""
 var invitation=""
 var _accounts={}
 var _pending={}
@@ -22,7 +25,7 @@ const DEFAULT_PORT=38431
 const CAPACITY=8
 const MAX_POINTS=1024
 const SERVER=1
-const MAGIC=0x054d414f
+const MAGIC=0x064d414f
 const HEADER=12
 const SNAPSHOT_RATE=1./18.
 enum Kind {ROSTER,POSE,GUIDE,HOUSE,GOODBYE,EVENT}
@@ -196,7 +199,7 @@ func host(number:int=DEFAULT_PORT,bind_ip:String="") -> bool:
 
 func join(code:String) -> bool:
 	var fields=Link.parse(code)
-	if fields.is_empty():return _fail("Paste a complete OAM 5 invitation.")
+	if fields.is_empty():return _fail("Paste a complete OAM 6 invitation.")
 	if not _open(fields.address,fields.port):return false
 	if not _wire.dial(fields):return _fail("Could not start a connection")
 	mode="client"
@@ -223,12 +226,13 @@ func leave():
 	invitation=""
 	if is_instance_valid(_house) and is_instance_valid(_house.route):_house.route.clear_shared()
 	if connected and mode=="client" and is_instance_valid(_house) and is_instance_valid(_house.site) and not _restore.is_empty():
-		_apply_house(_restore)
+		_apply_house(_restore,true)
 	_restore.clear()
 	_sent.clear()
 	_previous.clear()
 	connected=false
 	mode="offline"
+	filing_house=""
 	address=""
 	status="Offline"
 	_self_id=0
@@ -387,6 +391,7 @@ func _event(sender,bytes):
 	if mode=="client":
 		if channel=="welcome" and not connected and _hex(data.get("house"),64):
 			# A different host gets a different anonymous return identifier.
+			filing_house=data.house
 			var token=Crypto.new().hmac_digest(HashingContext.HASH_SHA256,_device,data.house.to_utf8_buffer())
 			send_event(SERVER,"hello",{"device":token.hex_encode(),"name":nickname})
 			return
@@ -470,7 +475,7 @@ static func _payload(bytes:PackedByteArray,kind:int):
 			tag=TYPE_PACKED_VECTOR3_ARRAY
 			stride=12
 		Kind.HOUSE:
-			if n!=2 and n!=14:return null
+			if n!=2 and n!=21:return null
 		Kind.GOODBYE:
 			if n!=0:return null
 		_:return null
@@ -497,7 +502,8 @@ static func _payload(bytes:PackedByteArray,kind:int):
 			if i>0:run+=data[i-1].distance_to(data[i])
 		if run>4096. or (n and run<.02):return null
 	elif kind==Kind.HOUSE:
-		var high=[86399,1,Desk.CUES.size()-1,Desk.FOCUS.size()-1,Desk.VELVETS.size()-1,Desk.GELS.size()-1,1,1,Desk.STAGINGS.size()-1,1,13200,13200,13200,13200]
+		var high=[86399,1,Desk.CUES.size()-1,Desk.FOCUS.size()-1,Desk.VELVETS.size()-1,Desk.GELS.size()-1,1,1,Desk.STAGINGS.size()-1,1,13200,13200,13200,13200,
+			2*Desk.Track.LIMIT,2,2*Desk.Track.LIMIT,7180,Desk.Track.State.HOLD,10000,10000]
 		for i in n:
 			if data[i]<0 or data[i]>high[i]:return null
 	return data
@@ -559,14 +565,17 @@ func _house_state():
 	if d:
 		data.append_array(PackedInt32Array([d.current_cue,d.current_focus,d.velvet_index,d.gel_index,int(d.curtain_open),int(d.main_curtain_open),d.staging_index,int(d.apron_forward)]))
 		for i in 4:data.append(roundi(d.fader_value(i)*10000.))
+		data.append_array(d.travel.snapshot())
+		data.append(roundi(d.main_motor*10000.))
+		data.append(roundi(d.motor*10000.))
 	return data
 
-func _apply_house(data):
+func _apply_house(data,restoring=false):
 	var site=_house.site
 	site.clock_hour=data[0]/3600.
 	site.paused_clock=bool(data[1])
 	var d=_desk()
-	if not d or data.size()!=14:return
+	if not d or data.size()!=21:return
 	if d.current_cue!=data[2]:d.set_scene(data[2])
 	if d.current_focus!=data[3]:d.set_focus(data[3])
 	if d.velvet_index!=data[4]:d.set_velvet(data[4])
@@ -577,7 +586,9 @@ func _apply_house(data):
 	# As at the physical desk, defer moving scenery around a local visitor.
 	if absf(p.x)>=23.4 or p.z>=-23.3 or p.z<=-42.:
 		if d.staging_index!=data[8]:d.set_staging(data[8])
-		d.set_apron(bool(data[9]))
+	# The carriage has its own pressure stop. A speaker on stage must see
+	# it move as soon as they step away, even before leaving the stage.
+	d.follow_stage(data,restoring)
 	for i in 4:
 		var level=data[10+i]/10000.
 		if not is_equal_approx(d.fader_value(i),level):d.set_fader(i,level)

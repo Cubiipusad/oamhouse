@@ -5,8 +5,8 @@ const DECK=4.11
 const START=-10.439
 const END=-1.889
 
-static func auditorium(p:Vector3,destination:String="exit"):
-	return Hall.auditorium(p,destination)
+static func auditorium(p:Vector3,destination:String="exit",cart:Vector2=Vector2(7.242,-27.22)):
+	return Hall.auditorium(p,destination,cart)
 
 static func ceremonial(p:Vector3,small:bool):
 	var s=1 if p.x>=0 else -1

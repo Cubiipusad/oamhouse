@@ -2,6 +2,9 @@ extends Control
 ## This UI lives entirely inside the screen's SubViewport. Reuse the same
 ## layout and keyboard behaviour on a monitor, a tablet or a lectern.
 const Filing=preload("res://filing.gd")
+const Profiles=preload("res://interface/station_profile.gd")
+const Speaker=preload("res://interface/presentation_screen.gd")
+const DeskHome=preload("res://interface/desk_home.gd")
 const B=preload("res://build.gd")
 const P=preload("res://plan.gd")
 const Paper=Color("f5f3ed")
@@ -19,7 +22,10 @@ const READY=Color("27614e")
 const X=274
 const W=905
 var station
+var desk
 var game
+var stage
+var purpose=""
 var programme
 var panel:Control
 var page=""
@@ -28,7 +34,6 @@ var job=""
 var unit=""
 var staff=false
 var official=false
-var presenter=false
 var bar:Label
 var feedback=""
 var input:LineEdit
@@ -61,17 +66,13 @@ var fetch_btn:Button
 var _headline:Label
 var _subhead:Label
 var _light:Label
-var _page_info:Label
-var _live_data={}
-var _caption:Label
+var _floor=-1
 var _due=0.
 var _label
 var _normal
 var _strong
-var _left=""
 var _search_in=-1.
 var _confirm=""
-var _slide_doc={}
 var _next_action=""
 var _saving=false
 var _history_source={}
@@ -81,7 +82,7 @@ func bind(owner_node):
 	station=owner_node
 	game=station.h
 	programme=game.programme
-	_label=B.sign_face(.087,530)
+	_label=B.sign_face(.041,560)
 	_normal=B.ui_face()
 	_strong=B.ui_face(590)
 	theme=Theme.new()
@@ -108,6 +109,21 @@ func rect(x,y,w,height,fill):
 	c.color=fill
 	c.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	return _put(c,x,y,w,height)
+
+func boxed(x,y,w,height,fill,r=7):
+	var c=Panel.new()
+	c.add_theme_stylebox_override("panel",_style(fill,Color.TRANSPARENT,r))
+	c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return _put(c,x,y,w,height)
+
+func mark(x,y,w,height,colour):
+	var emblem=TextureRect.new()
+	emblem.texture=game.ui.logo
+	emblem.modulate=colour
+	emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return _put(emblem,x,y,w,height)
 
 func label(value,x,y,w,height,px=21,colour=Ink,bold=false,align=0):
 	var c=Label.new()
@@ -143,11 +159,23 @@ func button(id,caption,x,y,w,height=45,kind=0,px=19):
 	b.add_theme_stylebox_override("focus",_style(Color.TRANSPARENT,Gold))
 	for s in ["font_color","font_hover_color","font_pressed_color","font_focus_color","font_hover_pressed_color"]:
 		b.add_theme_color_override(s,fg)
+	b.add_theme_stylebox_override("disabled",_style(Color("e9e6df"),Color.TRANSPARENT))
+	b.add_theme_color_override("font_disabled_color",Color("868583"))
 	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 	b.pressed.connect(action.bind(id))
 	b.focus_mode=Control.FOCUS_ALL
 	buttons[id]=b
 	return _put(b,x,y,w,height)
+
+func select_button(id,selected):
+	var b=buttons[id]
+	if b.get_meta("lit",false)==selected:return
+	b.set_meta("lit",selected)
+	if selected:
+		b.set_meta("rest",b.get_theme_stylebox("normal"))
+		var fill=Color("665134") if b.get_theme_color("font_color").v>.7 else Color("f2dfbc")
+		b.add_theme_stylebox_override("normal",_style(fill,Gold))
+	else:b.add_theme_stylebox_override("normal",b.get_meta("rest"))
 
 func line_edit(key,initial,placeholder,x,y,w,height=49,limit=88,px=22):
 	var e=LineEdit.new()
@@ -190,12 +218,19 @@ func _multi(value,y,height,edit=false,px=22):
 	return _put(e,X,y,W,height)
 
 func _remove():
+	_search_in=-1.
+	if desk:desk.reset()
+	if stage and stage.active:
+		if game.services.broadcast:game.services.broadcast.preview_desk=false
+		stage.active=false
+		stage.nodes={}
+		stage.pages=[]
 	if is_instance_valid(panel):
 		remove_child(panel)
 		panel.queue_free()
 	buttons={}
 	fields={}
-	_live_data={}
+	_floor=-1
 	panel=null
 	input=null
 	text=null
@@ -212,16 +247,18 @@ func _remove():
 	_headline=null
 	_subhead=null
 	_light=null
-	_caption=null
-	_page_info=null
 
 func clear_private():
 	_remove()
+	stage=null
+	desk=null
+	purpose=""
+	tab="Find"
+	cursor=0
 	last={}
 	record={}
 	rows=[]
 	query=""
-	_slide_doc={}
 	_history_source={}
 	_notice_text=""
 	pending=""
@@ -234,22 +271,27 @@ func clear_private():
 	_saving=false
 	page=""
 
-func begin(room,role,department,is_presenter):
+func begin(room,role,department):
 	clear_private()
 	desk_room=room
 	job=role
 	unit=department
 	staff=job in ["Staff","Watch","Director"]
 	official=job in ["Watch","Director"]
-	presenter=is_presenter
-	if station.can_restore():_restore_prompt()
-	elif presenter and staff:_room()
-	elif room in ["reception","information","waiting1","waiting2"] and job=="Visitor":_new("Enquiry")
-	elif room=="operations" and official:_room()
-	elif room=="treasury" and staff:_list("Inbox")
-	elif room in ["files","data"]:_list("Find")
-	elif staff and room in Filing.ROOMS:_list("Department")
-	else:_list("Find")
+	purpose=Profiles.mode(station.key)
+	stage=Speaker.new(self)
+	desk=DeskHome.new(self)
+	if purpose in Profiles.SPEAKERS or purpose=="auditorium":stage._start()
+	elif purpose=="refreshments":home()
+	elif station.can_restore():_restore_prompt()
+	elif purpose=="enquiries" and job=="Visitor" and station.key=="reception/desk/01":
+		tab="Start"
+		_new("Enquiry")
+	elif purpose=="tutor" and staff:stage.live()
+	else:home()
+
+func home():
+	desk.start()
 
 func _shell(section,heading,sub):
 	_remove()
@@ -260,18 +302,9 @@ func _shell(section,heading,sub):
 	rect(0,0,236,684,Dark)
 	rect(236,0,980,4,Gold)
 	rect(24,77,188,1,Color("474a4b"))
-	var emblem=TextureRect.new()
-	emblem.texture=game.ui.logo
-	emblem.modulate=Brass
-	emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_put(emblem,24,21,33,36)
+	mark(24,21,33,36,Brass)
 	label("OAM House",71,21,150,36,22,White,true)
-	var items=[["Inbox","Inbox"],["Write","Write"],["Find","Find files"],["My work","My work"]]
-	if staff:items.append(["Room","Room controls"])
-	if official:items.append(["Notices","Broadcast"])
-	if desk_room in ["files","operations","data","guard","staffhub","international","cinema","assembly","keynote"]:
-		items.append(["Equipment","Equipment"])
+	var items=desk.nav()
 	for i in items.size():
 		var value=items[i]
 		var y=100+50*i
@@ -286,7 +319,9 @@ func _shell(section,heading,sub):
 	label(job+"   ·   "+unit,28,554,190,33,16,Hint)
 	button("leave","Esc    Leave desk",22,612,192,47,4,18)
 	cap(P.title(desk_room),X,22,609,Color("806437"))
-	label(station.key.get_slice("/",1).capitalize()+"    /    "+station.key.get_slice("/",2),948,18,230,31,17,Grey,false,2)
+	var terminal=Profiles.LABELS[purpose]
+	if terminal.to_lower() in [P.title(desk_room).to_lower(),heading.to_lower()]:terminal=station.key.get_slice("/",1).capitalize()
+	label(terminal+"    /    "+station.key.get_slice("/",2),886,18,292,31,17,Grey,false,2)
 	_headline=label(heading,X-1,53,W,55,39,Ink,true)
 	_subhead=label(sub,X,112,W,35,20,Grey)
 	rect(X,604,W,1,Color("d6d2c8"))
@@ -328,9 +363,15 @@ func _open_target(next):
 			if job=="Visitor":_new("Enquiry")
 			else:_templates()
 		"Room":_room()
+		"Present":
+			desk.resume_list=false
+			stage.files()
 		"Notices":_notices()
-		"Equipment":_equipment()
-		"Home":_list(tab,true)
+		"Start","Equipment":home()
+		"Home":
+			if desk.resume_list:desk._queue(true)
+			elif tab in ["Present","Start"]:home()
+			else:_list(tab,true)
 		_:_list(next)
 
 func _go(next):
@@ -338,7 +379,7 @@ func _go(next):
 		after=next
 		return
 	if dirty:
-		if _confirm=="discard":
+		if _confirm=="discard/"+next:
 			dirty=false
 			after=""
 			_open_target(next)
@@ -346,7 +387,7 @@ func _go(next):
 			after=next
 			_save("save")
 		else:
-			_confirm="discard"
+			_confirm="discard/"+next
 			status("Unfiled changes. File this version or choose the same action again to discard.",true)
 		return
 	_open_target(next)
@@ -364,6 +405,7 @@ func _restore_prompt():
 	button("forget","Discard draft",X+258,506,184,55,0)
 
 func _list(which,same=false):
+	desk.resume_list=false
 	page="list"
 	if not same:
 		cursor=0
@@ -375,12 +417,11 @@ func _list(which,same=false):
 		"Department":"Files available at this department’s desks.",
 		"My work":"Your drafts, filed documents and requests.",
 		"Archive":"Archived records you can restore.",
-		"Present":"Choose a House or Public document to show in this room.",
 		"Public":"Documents published to every visitor."
 	}
-	var title_text={"Find":"Filing room","Department":Filing.ROOMS.get(desk_room,unit),"Present":"Present a document","Public":"Public files"}.get(which,which)
+	var title_text={"Find":"Filing room","Department":Filing.ROOMS.get(desk_room,unit),"Public":"Public files"}.get(which,which)
 	if desk_room=="data" and official and which=="Find":subtitle.Find="Data Centre access   ·   Search all departments, decisions and drafts."
-	_shell("Find" if which in ["Find","Department","Archive","Public"] else ("Room" if which=="Present" else which),title_text,subtitle.get(which,""))
+	_shell("Find" if which in ["Find","Department","Archive","Public"] else which,title_text,subtitle.get(which,""))
 	search=line_edit("search",query,"Search files",X,161,509,48,100,20)
 	search.text_submitted.connect(func(_s):_refresh(true))
 	search.text_changed.connect(func(s):query=s;_search_in=.31)
@@ -397,26 +438,39 @@ func _refresh(reset=false):
 	if pending!="":
 		_search_in=.18
 		return
-	_send({"op":"find","tab":tab,"query":query,"offset":cursor})
+	_send({"op":"find","tab":tab,"filter":desk.filter_name(),"query":query,"offset":cursor})
 
 func inbox_changed():
+	if purpose in Profiles.INSTRUMENTS or stage and stage.active:return
 	if buttons.has("go/Inbox"):buttons["go/Inbox"].text="   Inbox    •"
 	if page=="list" and tab=="Inbox":
 		_search_in=.15
 	elif page not in ["editor","notices"]:
 		status("Inbox updated   ·   Open Inbox to review")
 
-func _list_result(data):
-	if page!="list":return
-	if tab=="Inbox" and query=="" and cursor==0:
-		station.inbox_pending=false
-		buttons["go/Inbox"].text="   Inbox"
+func _clear_rows():
 	for c in panel.get_children():
 		if c.has_meta("row"):
 			panel.remove_child(c)
 			c.queue_free()
 			for k in buttons.keys():
 				if buttons[k]==c:buttons.erase(k)
+
+func _mark_rows(first):
+	for i in range(first,panel.get_child_count()):panel.get_child(i).set_meta("row",true)
+
+func _list_result(data):
+	if page!="list":return
+	if desk.active=="list":
+		desk.render(data)
+		return
+	if stage.active and tab=="Present":
+		stage.render_rows(data)
+		return
+	if tab=="Inbox" and query=="" and cursor==0:
+		station.inbox_pending=false
+		if buttons.has("go/Inbox"):buttons["go/Inbox"].text="   Inbox"
+	_clear_rows()
 	var first=panel.get_child_count()
 	rows=data.list
 	var total=int(data.total)
@@ -425,11 +479,9 @@ func _list_result(data):
 		rect(X,245,W,270,White)
 		var help="Try another reference or department." if query!="" else "Use Write to start a document or send an enquiry."
 		if tab=="Inbox":help="Decisions and requests will appear here."
-		if tab=="Present":help="File a document for the House, then select it here."
 		label("No results" if query!="" else "Nothing here yet",X,290,W,56,31,Ink,true,1)
 		label(help,X,350,W,36,20,Grey,false,1)
-		if tab=="Present":button("go/Write","Write a presentation",X+311,414,282,52,1)
-		else:button("go/Write","New enquiry" if job=="Visitor" else "Write",X+357,414,190,52,1)
+		button("go/Write","New enquiry" if job=="Visitor" else "Write",X+357,414,190,52,1)
 	else:
 		cap("Reference",X+15,224,147)
 		cap("Title",X+162,224,240)
@@ -448,7 +500,7 @@ func _list_result(data):
 	if cursor+rows.size()<total:button("nextpage","Next",X+784,620,121,41,0,16)
 	if bar:bar.size.x=635
 	status(("%d–%d of %d"%[cursor+1,cursor+rows.size(),total]) if rows else "No matching files")
-	for i in range(first,panel.get_child_count()):panel.get_child(i).set_meta("row",true)
+	_mark_rows(first)
 
 func _templates():
 	page="write"
@@ -462,11 +514,11 @@ func _templates():
 		label({"Document":"A note, minutes or a working paper.","Presentation":"Separate slides with three dashes on their own line.","Spending request":"Send an amount and purpose to Treasury for a decision.","Enquiry":"Ask a department and receive the reply in your inbox."}[key],X+26,y+46,820,34,18,Grey)
 		label("›",X+852,y+7,30,64,34,Ink)
 
-func _new(kind):
+func _new(kind,heading="",seed=""):
 	var dept=unit
 	if job=="Director" or kind=="Enquiry":dept=Filing.ROOMS.get(desk_room,"Membership" if kind=="Enquiry" else unit)
 	var access="House" if kind=="Presentation" else "Personal"
-	record={"ref":"","title":"","body":"","name":game.visitors.display_name(),"amount":"","currency":"GBP","department":dept,"kind":kind,"access":access,"revision":0,"state":"Draft","manage":true,"own":true}
+	record={"ref":"","title":heading,"body":seed,"name":game.visitors.display_name(),"amount":"","currency":"GBP","department":dept,"kind":kind,"access":access,"revision":0,"state":"Draft","manage":true,"own":true}
 	_edit()
 
 func _edit():
@@ -505,7 +557,10 @@ func _edit():
 	auto_in=-1.
 	after=""
 	status("Drafts save automatically while you type." if d.state=="Draft" else ("Submit again for a new review." if form else "File this revision to replace the current version."))
-	if d.ref=="":title.grab_focus()
+	if d.ref=="" and d.body!="":
+		text.grab_focus()
+		text.set_caret_line(1)
+	elif d.ref=="":title.grab_focus()
 	else:text.grab_focus()
 
 func _changed():
@@ -528,8 +583,8 @@ func _save(op):
 		if pending=="save":_next_action=op
 		return
 	if text.text.length()>Filing.BODY_LIMIT:
-		_confirm="discard"
-		status("Limit %d characters. Shorten the text, or press Esc again to discard."%Filing.BODY_LIMIT,true)
+		_confirm="discard/leave"
+		status("Limit %d characters. Shorten the text, or press Esc to discard."%Filing.BODY_LIMIT,true)
 		after=""
 		return
 	auto_in=-1.
@@ -538,11 +593,14 @@ func _save(op):
 	_send(d)
 
 func _read(d):
+	if stage.active and tab=="Present":
+		stage.review(d)
+		return
 	page="reading"
 	record=d
 	dirty=false
 	var past=record.get("past",false)
-	_shell("Room" if tab=="Present" else "Find",d.title,"%s   ·   v%d   ·   %s   ·   %s   ·   %s"%[d.ref,int(d.revision),d.state,d.department,d.name])
+	_shell("Find",d.title,"%s   ·   v%d   ·   %s   ·   %s   ·   %s"%[d.ref,int(d.revision),d.state,d.department,d.name])
 	var details=d.kind+"    /    "+d.access
 	if d.kind=="Spending request":details="Treasury     /     "+d.currency+"   "+d.amount
 	label(details,X,157,W-332,39,19,Ink,true)
@@ -567,9 +625,9 @@ func _read(d):
 			button("restore" if d.state=="Archived" else "archive","Restore" if d.state=="Archived" else "Archive",X+122,535,154,50)
 		if d.editable:button("edit","Edit",X+293,535,117,50,1 if not d.can_show else 0)
 		if d.get("past",false) and job!="Visitor":button("copy","New copy",X+293,535,157,50,1)
-		if d.can_show and desk_room in programme.PRESENTERS:
+		if d.can_show and desk_room in programme.PRESENTERS and desk_room!="keynote":
 			button("present","Present here…",X+656,535,249,50,1)
-		if desk_room=="files":button("retrieve","Open file bank",X+424,535,193,50)
+		if desk_room=="files":button("retrieve","Open file bank",X+466,535,193,50)
 		var date=Time.get_datetime_string_from_unix_time(int(d.changed),true).left(16)
 		status("%s   ·   %s UTC"%[d.by,date])
 
@@ -599,62 +657,25 @@ func _control(cmd,more={}):
 	_send(packet)
 
 func _room():
+	if (desk_room in programme.PRESENTERS and desk_room!="keynote") or purpose in Profiles.SPEAKERS:
+		stage.live()
+		return
 	page="room"
-	var live=desk_room in programme.PRESENTERS
-	var is_stage=desk_room=="keynote"
-	_shell("Room",("Lectern" if presenter else "Room controls") if live else "Room lighting","Controls affect everyone in "+P.title(desk_room)+".")
-	if live:
-		rect(X,165,W,107,Dark)
-		_caption=label("",X+21,178,570,43,24,White,true)
-		_page_info=label("",X+22,224,636,31,18,Brass)
-		button("go/Present","Choose file",X+679,191,204,54,6,19)
-		button("cmd/prev","Previous",X,285,158,48)
-		button("cmd/next","Next slide",X+169,285,167,48,1)
-		button("cmd/blank","Blank",X+347,285,136,48)
-		button("cmd/sample","House slides",X+494,285,201,48)
-		button("cmd/clear","End show",X+706,285,199,48)
-	var y=355 if live else 201
+	_shell("Room","Room lighting","Controls affect everyone in "+P.title(desk_room)+".")
+	var y=201
 	_light=label("",X,y,264,50,21,Ink,true)
 	button("cmd/low","Dim",X+296,y,130,48)
 	button("cmd/brighter","Brighter",X+437,y,153,48)
 	button("cmd/dim","Darker",X+601,y,148,48)
 	button("cmd/full","Full",X+760,y,145,48)
-	if is_stage:
-		button("cmd/front","Front curtain",X,y+65,284,50,2)
-		button("cmd/curtain","Rear curtain",X+295,y+65,278,50,2)
-		button("cmd/focus:1","Focus on lectern",X+584,y+65,321,50,2)
-		for i in 5:button("cmd/cue:"+str(i),programme.desk.CUES[i],X+i*183,y+132,173,55,1 if i==1 else 0,17)
-		status("Left / right    Slides       C    Front curtain       V    Rear curtain       1–5    Lighting")
-	elif desk_room=="cinema":
-		label("Use the projection desk for film playback and the stage relay.",X,y+83,W,42,20,Grey)
-		status("Left / right    Change slide")
-	elif live:
-		label("Use Write to create a presentation. Separate slides with a line containing ---.",X,y+72,W,44,20,Grey)
-		status("Left / right    Change slide")
 	_update_room()
 
 func _update_room():
-	if page!="room":return
-	if _light:_light.text="Lights    /    %d%%"%roundi(game.site.power.get(desk_room,1.)*100.)
-	if not _caption:return
-	var d=programme.shows.get(desk_room,{})
-	_caption.text=str(d.get("title","No slides selected"))
-	_page_info.text="Available to everyone in the room"
-	if d:
-		_page_info.text="Slide   %02d   /   %02d"%[int(d.get("index",0))+1,int(d.get("count",1))]
-	elif desk_room=="cinema":
-		var p=game.facilities.projector
-		_caption.text=p.title
-		_page_info.text=p.status
-	var blank=d.get("blank",false)
-	if not d and desk_room=="cinema":blank=game.facilities.projector.source=="blank"
-	buttons["cmd/blank"].text="Resume" if blank else "Blank"
-	if blank:_page_info.text+="    ·    Screen blank"
-	if desk_room=="keynote":
-		var ctl=programme.desk
-		buttons["cmd/front"].text=("Close" if ctl.main_curtain_open else "Open")+" front curtain"
-		buttons["cmd/curtain"].text=("Close" if ctl.curtain_open else "Open")+" rear curtain"
-		_page_info.text+="    ·    "+ctl.CUES[ctl.current_cue]+"    /    "+ctl.FOCUS[ctl.current_focus]
+	if stage.active:stage.tick(1.)
+	elif _floor>=0:
+		var stats=game.facilities.security.status(_floor)
+		_light.text="%d open or moving     ·     %d secured out of %d lockable doors"%[stats[1],stats[2],stats[3]]
+	elif _light:_light.text="Lights    /    %d%%"%roundi(game.site.power.get(desk_room,1.)*100.)
 
 func _notices():
 	page="notices"
@@ -673,63 +694,21 @@ func _notices():
 	button("emergency","Emergency message…",X+421,518,484,58,5)
 	status("Check the audience before sending. Do not include personal details.")
 
-func _equipment():
-	page="equipment"
-	var room=desk_room
-	_shell("Equipment","Equipment","Available at this workstation.")
-	if room=="files":
-		cap("Compact shelving",X,178,420)
-		for i in 14:
-			button("bank/"+str(i),game.services.archive_code(i),X+(i%7)*130,238+int(i/7)*88,118,74,0,17)
-		status("Select a bank to open its aisle, or choose Open file bank from a record.")
-	elif room in ["operations","guard"]:
-		if not official:
-			status("Watch access required.",true)
-			return
-		var security=game.facilities.security
-		cap("Camera selection",X,168,410)
-		var names=security.VIEWS if room=="operations" else game.services.security.VIEWS
-		for i in names.size():
-			button("camera/"+str(i),names[i][0],X+(i%3)*302,208+int(i/3)*55,289,48)
-		if room=="operations":
-			cap("Door circuits",X,415,440)
-			for i in 4:
-				button("circuit/"+str(i),"Level "+str(P.CODES[i]),X+i*226,467,217,49)
-			status("Select a level to review and operate its doors.")
-	elif room=="keynote" and staff:
-		cap("Stage relay",X,166,498)
-		for i in programme.desk.FOCUS.size():
-			button("cmd/focus:"+str(i),programme.desk.FOCUS[i],X+226*i,210,216,56)
-		for i in game.services.broadcast.NAMES.size():
-			button("cmd/camera:"+str(i),game.services.broadcast.NAMES[i],X+183*i,290,173,55)
-		status("Use Room controls for the curtains, lights and presentation.")
-	elif room=="data" and official:
-		label("All departments",X,175,W,61,33,Ink,true)
-		label("This terminal can retrieve any file, including private drafts and decisions.",X,271,W,41,21,Grey)
-		button("go/Find","Search records",X,362,286,55,1)
-		button("go/Archive","Archived records",X+302,362,275,55)
-		if game.visitors.mode!="client":
-			label("Current versions, previous copies and daily snapshots are kept on this computer.",X,470,W,90,19,Grey)
-	elif room=="cinema" and staff:
-		button("cinema/live","Live stage",X,197,277,56,1)
-		button("cinema/slides","Training slides",X+297,197,277,56)
-		button("cinema/blank","Blank / resume",X+594,197,277,56)
-	elif room=="assembly" and official:
-		button("equipment/assembly","Wall image controls",X,205,370,61,1)
-	elif room in ["staffhub","international"] and staff:
-		button("local/advance","Change link" if room=="international" else "Next training topic",X,197,356,58,1)
-		if room=="staffhub":button("local/forms","Issue staff form",X+377,197,326,58)
-		button("go/Write","New document",X,278,355,58)
-	else:status("Ask your host for access to this equipment.")
-
 func _circuits(n):
+	if not official or desk_room!="operations":return
 	page="doors"
 	var stats=game.facilities.security.status(n)
-	_shell("Equipment",P.NAMES[n],"Security control    /    "+str(stats[0])+" doors on this level")
-	label("%d secured     /     %d moving"%( [stats[2],stats[1]] ),X,185,W,57,24,Ink,true)
-	var actions=[["close","Close"],["secure","Secure"],["release","Release locks"]]
-	for i in actions.size():button("doors/"+str(n)+"/"+actions[i][0],actions[i][1],X+302*i,287,288,60,1 if i==1 else 0)
-	button("go/Equipment","All equipment",X,512,230,54)
+	_shell("Start",P.NAMES[n],"Security control    /    "+str(stats[0])+" doors on this level")
+	_floor=n
+	_light=label("",X,171,W,56,23,Ink,true)
+	var actions=[["close","Close doors","Close open doors while keeping the current locks."],["secure","Secure level","Close and lock the doors that have an access reader."],["release","Release locks","Release locks. Card checks still apply."]]
+	for i in actions.size():
+		var y=243+84*i
+		button("doors/"+str(n)+"/"+actions[i][0],actions[i][1],X,y,243,70,1 if i==1 else 0)
+		label(actions[i][2],X+267,y,629,67,19,Grey)
+	button("go/Equipment","Back to monitors",X,536,243,49)
+	_update_room()
+	status("Choose an operation, then press it again to confirm.")
 
 func action(id):
 	if not station.active:return
@@ -745,7 +724,11 @@ func action(id):
 	if pending!="":
 		if command in ["file","submit"] and pending=="save":_next_action=command
 		return
+	if stage.action(id) or desk.action(id):return
 	match command:
+		"route":
+			station._release()
+			game.choose("visit:"+id.trim_prefix("route/"))
 		"back":_go("Home")
 		"template":_new(arg)
 		"row":
@@ -815,21 +798,32 @@ func action(id):
 		"camera":
 			if desk_room=="operations":game.facilities.security.aim(1,int(arg))
 			else:game.services.security.set_camera(int(arg))
+			desk.tick(1.)
 			status("Camera selected")
 		"circuit":_circuits(int(arg))
 		"doors":
-			if not game.motion.choose(id):game.facilities.action(id)
-			status("Door circuit updated")
+			if _confirm!=id:
+				_confirm=id
+				status("Press again to confirm “"+buttons[id].text+"” on "+P.NAMES[int(arg)]+".",true)
+				return
+			_confirm=""
+			_send({"op":"circuit","floor":int(arg),"command":id.get_slice("/",2)})
 		"cinema":
 			if game.visitors.mode=="client":game.visitors.send_event(1,"programme",{"id":id})
-			else:programme.cinema(id)
+			else:
+				var message=programme.cinema(id)
+				if message!="":status(message,true);return
+			_update_room()
 			status("Projection updated")
 		"equipment":
 			station._release()
-			game.ui.open(arg)
+			if arg=="tickets":
+				game.ui.department="keynote"
+				game.ui.open("seats")
+			else:game.ui.open(arg)
 		"local":
 			var ctrl=game.site.parts[desk_room].get_meta("comm_controller")
-			status(ctrl.advance() if arg=="advance" else "Printed   ·   "+ctrl.forms())
+			if arg=="advance":_control("topic",{"number":(ctrl.page+1)%3})
 
 func _as_copy():
 	record=record.duplicate()
@@ -851,7 +845,7 @@ func result(data):
 	if not data.get("ok",false):
 		var reason=str(data.get("error","Try again."))
 		if dirty and op=="save":
-			_confirm="discard"
+			_confirm="discard/leave"
 			reason+="   Press Esc to discard changes."
 		status(reason,true)
 		after=""
@@ -875,13 +869,21 @@ func result(data):
 				_next_action=""
 				_save(action_id)
 				return
+		"circuit":
+			status(data.message)
+			_update_room()
 		"control":
 			if last.command in ["notice","emergency","dismiss"]:
 				_notice_text=""
 				_notices()
-			elif last.command=="start":_room()
+			elif last.command=="start" or (last.command=="sample" and page=="list"):_room()
+			elif purpose=="lectern" and (last.command.begins_with("mark:") or last.command=="resume"):
+				station.close()
+				game.ui.alert("Step away to let the lectern move.",4.)
+				return
 			_update_room()
-			status(data.get("message","Updated"))
+			if last.command in ["topic","city"]:desk.tick(1.)
+			status(stage.shortcut_hint if stage.active and stage.shortcut_hint!="" else data.get("message","Updated"))
 		"archive","restore":_list("Archive" if op=="archive" else "My work")
 		"get","submit","file","resolve","return","approve","decline":
 			_read(data.record)
@@ -901,8 +903,14 @@ func shortcut(event,k):
 	if k==KEY_ENTER and event.is_command_or_control_pressed() and page=="editor":
 		_save("submit" if record.kind in ["Spending request","Enquiry"] else "file")
 		return true
-	if page=="room":
-		if k in [KEY_RIGHT,KEY_LEFT,KEY_PAGEUP,KEY_PAGEDOWN] and desk_room in programme.PRESENTERS:
+	if page=="preview" and k in [KEY_RIGHT,KEY_LEFT,KEY_PAGEUP,KEY_PAGEDOWN]:
+		action("stage/next" if k in [KEY_RIGHT,KEY_PAGEDOWN] else "stage/prev")
+		return true
+	if page=="placement" and k in [KEY_LEFT,KEY_RIGHT]:
+		action("stage/left" if k==KEY_LEFT else "stage/right")
+		return true
+	if page=="room" and stage.active:
+		if k in [KEY_RIGHT,KEY_LEFT,KEY_PAGEUP,KEY_PAGEDOWN] and not buttons["cmd/next"].disabled:
 			action("cmd/next" if k in [KEY_RIGHT,KEY_PAGEDOWN] else "cmd/prev")
 			return true
 		if desk_room=="keynote":
@@ -921,6 +929,10 @@ func tick(dt):
 	if page=="list" and _search_in>=0.:
 		_search_in-=dt
 		if _search_in<=0.:_refresh(true)
+	if stage and stage.active:
+		stage.tick(dt)
+		return
+	if desk:desk.tick(dt)
 	_due-=dt
 	if _due<=0.:
 		_due=.25

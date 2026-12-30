@@ -42,9 +42,12 @@ static func environment(parent:Node):
 	e.adjustment_saturation=1.093
 	e.adjustment_brightness=.972
 	e.ssao_enabled=true
-	e.ssao_radius=1.37
-	e.ssao_intensity=5.33
-	e.ssao_power=2.04
+	# The Compatibility pass otherwise draws a dark outline around every
+	# close pair of surfaces, especially the seats and narrow beam cuts.
+	var compatibility=RenderingServer.get_current_rendering_method()=="gl_compatibility"
+	e.ssao_radius=.37 if compatibility else 1.37
+	e.ssao_intensity=.875 if compatibility else 5.33
+	e.ssao_power=.98 if compatibility else 2.04
 	e.ssao_detail=.74
 	e.ssao_light_affect=.91
 	e.ssil_enabled=true

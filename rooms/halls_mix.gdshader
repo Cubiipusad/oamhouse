@@ -7,6 +7,7 @@ uniform vec4 power=vec4(1.0, .88, .97, 1.0);
 uniform bool plan=false;
 uniform int cue=0;
 uniform int focus=0;
+uniform vec2 lectern_pos=vec2(7.242,-32.96);
 
 float rect(vec2 p, vec2 size) {
 	vec2 d=abs(p)-size;
@@ -51,10 +52,14 @@ void fragment() {
 		paint+=vec3(.028,.05,.061)*rect(vec2(q.x,orientation+.207),vec2(.352,.084));
 		paint+=gold*power.y*stripe(orientation+.142,.004)*step(abs(q.x),.352);
 		float target=abs(q.x);
-		if(focus==1)target=abs(q.x+.119);
+		float spot=orientation+.192;
+		if(focus==1) {
+			target=abs(q.x+.119*lectern_pos.x/7.242);
+			spot-=.055*clamp((lectern_pos.y+32.96)/5.74,-.3,1.);
+		}
 		if(focus==3)target=abs(target-.292);
 		float width=focus==0?.289:.048;
-		paint+=gold*power.y*(1.-smoothstep(.84,1.32,length(vec2(target/width,(orientation+.192)/.021))));
+		paint+=gold*power.y*(1.-smoothstep(.84,1.32,length(vec2(target/width,spot/.021))));
 		for(int bridge=0;bridge<3;bridge++) {
 			float y=-.069+float(bridge)*.058;
 			paint+=steel*.537*stripe(q.y-y,.0019)*step(abs(q.x),.367);

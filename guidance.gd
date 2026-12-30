@@ -170,7 +170,9 @@ func _audience(p:Vector3,inside:bool):
 	if inside:
 		var sub=target.get_slice("/",1)
 		goal=sub if sub.begins_with("seat_") else P.SUITES.keynote[int(sub)][4]
-	var line=Aisles.auditorium(local,goal)
+	var desk=b.get_meta("theatre") if b.has_meta("theatre") else null
+	var cart=desk.travel.point if desk and desk.staging_index==1 else Vector2.INF
+	var line=Aisles.auditorium(local,goal,cart)
 	if line.is_empty():return
 	if not inside and line[-1].distance_to(entry)<.21:line[-1]=entry
 	for q in line:_add(b.to_global(q))

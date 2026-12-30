@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pack the measured reliefs as native, indexed ArrayMesh resources.
-## Run tools/goetheanum_carve.cjs or tools/goetheanum_fittings.cjs first.
+## Generate the hall in tools/woodwork/architraves.py, the entrance in
+## tools/goetheanum_carve.cjs or the platform in tools/goetheanum_fittings.cjs.
 ## Pass that tool’s output directory after --.
 func _initialize():
 	var root_dir=OS.get_cmdline_user_args()[0]
@@ -19,7 +20,10 @@ func _initialize():
 		arrays[Mesh.ARRAY_COLOR]=file.get_buffer(count*16).to_color_array()
 		arrays[Mesh.ARRAY_INDEX]=file.get_buffer(index_count*4).to_int32_array()
 		assert(file.get_position()==file.get_length())
-		for v in arrays[Mesh.ARRAY_VERTEX]:assert(v.is_finite())
+		for a in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV]:
+			for v in arrays[a]:assert(v.is_finite())
+		assert(index_count%3==0)
+		for i in arrays[Mesh.ARRAY_INDEX]:assert(i>=0 and i<count)
 		var mesh=ArrayMesh.new()
 		mesh.resource_name="Carved wood · "+title.capitalize()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)

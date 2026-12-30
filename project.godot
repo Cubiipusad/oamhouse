@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="OAM House"
-config/version="5.0"
+config/version="6.0"
 run/main_scene="res://house.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.977, 0.973, 0.961, 1)
@@ -30,7 +30,6 @@ window/stretch/aspect="expand"
 
 [rendering]
 
-occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/directional_shadow/size=2048
 reflections/reflection_atlas/reflection_size=128
 reflections/reflection_atlas/reflection_count=4
@@ -40,4 +39,5 @@ environment/ssil/quality=1
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.02, 0.03, 0.04, 1)
 anti_aliasing/quality/screen_space_aa=1
+occlusion_culling/use_occlusion_culling=true
 lights_and_shadows/positional_shadow/atlas_size=2048

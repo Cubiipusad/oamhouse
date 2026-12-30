@@ -1,6 +1,7 @@
 extends RefCounted
 ## Goetheanum I. One fifth of a carved drum, repeated about its own axis.
 ## The profiles follow plates 32–44 of GA 288 and the seven historical plinths.
+const DRUMS=preload("res://art/goetheanum_drums.res")
 const Surface=preload("res://rooms/goetheanum_surface.gd")
 const STEP=TAU/5.
 const N=40
@@ -278,7 +279,7 @@ static func _piece(kind:String,index:int) -> Mesh:
 	return cache[key]
 
 static func apply(b,p:Vector3,scale:Vector3,yaw:float,index:int,kind:String,material):
-	var mesh=_piece(kind,index)
+	var mesh=_piece("head",index) if kind=="modern" else DRUMS.get_meta(kind+str(index))
 	var finish=_tinted(b,material)
 	var transform=Basis(Vector3.UP,yaw).scaled_local(scale)
 	for side in 5:
@@ -288,7 +289,7 @@ static func apply(b,p:Vector3,scale:Vector3,yaw:float,index:int,kind:String,mate
 static func modern(b,p:Vector3,radius:float,height:float,last:bool=false,yaw:float=0.,stone="stone",metal="brass"):
 	var g=b.group(p,yaw)
 	var shape=Vector3(radius*1.456,height*.881,radius*1.025)
-	apply(g,Vector3.UP*height*.058,shape,0.,6 if last else 0,"head",stone)
+	apply(g,Vector3.UP*height*.058,shape,0.,6 if last else 0,"modern",stone)
 	for row in [[.022,.044,1.035,stone],[.061,.038,1.18,metal],[.95,.044,1.22,metal],[.987,.026,1.29,stone]]:
 		var axis=Vector3(shape.x*row[2],height*row[1],shape.z*row[2])
 		g._place(b._tube(20,1.),row[3],Basis.from_scale(axis),Vector3.UP*height*row[0])

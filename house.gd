@@ -45,10 +45,11 @@ var _solo_pass=[]
 var _last_auth=""
 var programme
 var work
+var study
 var automated=false
 
 func _ready():
-	get_window().title="OAM House    /    Edition 05"
+	get_window().title="OAM House    /    Edition 06"
 	automated=DisplayServer.get_name()=="headless" or get_tree().root.get_meta("review",false)
 	set_meta("temperature",21.0)
 	var plane=CanvasLayer.new()
@@ -71,6 +72,17 @@ func _ready():
 	player=Player.new()
 	add_child(player)
 	player.install()
+	# This is a spawn choice, before a visit or a movement history exists.
+	# Aim the walking camera at the model that opens the local study.
+	if ui.start_at_goetheanum:
+		var hall=site.parts.goetheanum
+		player.global_position=hall.to_global(Vector3(-1.43,.002,-2.76))
+		var aim=player.eye.global_position.direction_to(hall.to_global(Vector3(-5.,1.1,-6.33)))
+		player.rotation.y=atan2(-aim.x,-aim.z)
+		player.pitch=asin(aim.y)
+		player.eye.rotation.x=player.pitch
+		where="goetheanum"
+		site.cull(player.position)
 	audio=Audio.new()
 	add_child(audio)
 	services=Amenities.new()
@@ -98,6 +110,9 @@ func _ready():
 	work=preload("res://workplace.gd").new()
 	add_child(work)
 	work.attach(self)
+	study=preload("res://rooms/goetheanum_study.gd").new()
+	add_child(study)
+	study.attach(self)
 	load_preferences()
 	_index_seats()
 	player.footfall.connect(_step)
@@ -105,7 +120,7 @@ func _ready():
 	ui.ready_to_visit=true
 	loaded=true
 	building_ready.emit()
-	print("OAM House ready | Edition 05 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
+	print("OAM House ready | Edition 06 | ",site.plan.rooms.size()," furnished rooms | ",site.doors.size()," room doors | ",information.screens.size()," displays | ",site.parts.gardens.shell.get_child_count()," garden shapes | ",site.parts.keynote.seats.size()," keynote chairs")
 
 func _on_packet(sender,channel,data):
 	if channel=="motion":motion.receive(sender,data)
@@ -151,6 +166,7 @@ func _profile_changed():
 		player.rotation=Vector3.ZERO
 		route.set_destination("")
 		where="reception"
+		if ui.start_at_goetheanum:ui.welcome_time=0.
 		site.cull(player.position)
 	if before!="":ui.alert("Access updated    ·    "+job+"    /    "+visitors.department())
 	cooldown=0.
@@ -178,9 +194,18 @@ func _change_model(step:int):
 	return false
 
 func _input(event):
-	if not loaded:return
+	if not loaded:
+		if ui and event is InputEventKey and event.pressed and not event.echo:
+			var key=event.physical_keycode if event.physical_keycode else event.keycode
+			if key==KEY_G and not event.is_command_or_control_pressed() and not event.alt_pressed:
+				ui.start_at_goetheanum=not ui.start_at_goetheanum
+				get_viewport().set_input_as_handled()
+		return
 	if work and work.active:
 		work.handle(event)
+		get_viewport().set_input_as_handled()
+		return
+	if study.active and study.handle(event):
 		get_viewport().set_input_as_handled()
 		return
 	if identity and focused and ui.page=="" and identity.tailor_input(event,ui):return
@@ -420,6 +445,7 @@ func interact(point:bool=false):
 	_context(player.position)
 	if motion.interact(context,subject):return
 	match context:
+		"study":study.begin(subject)
 		"work":work.begin(subject)
 		"facility":facilities.use()
 		"identity":_change_model(1)
@@ -482,7 +508,7 @@ func _context(p):
 	context=""
 	subject=null
 	ui.hint=""
-	if work and work.active:return
+	if (work and work.active) or (study and study.active):return
 	var station_key=information.nearest(where,player.eye)
 	if station_key!="":
 		context="work"
@@ -660,6 +686,13 @@ func _context(p):
 				context="seat"
 				ui.hint="E    Sit"+pair[4]
 
+	if context=="" and where=="goetheanum":
+		var exhibit=study.target()
+		if exhibit!="":
+			context="study"
+			subject=exhibit
+			ui.hint="E    "+("Study the elm sculpture" if exhibit=="group" else "Explore the First Goetheanum")
+
 var _nearby=[]
 func _index_seats():
 	for i in [-1,0,1]:
@@ -683,7 +716,7 @@ func _physics_process(dt):
 	facilities.tick(dt)
 	recovery.tick(self,dt)
 	var p=player.position
-	var can_move=focused and ui.page=="" and not work.active and not (identity and identity.tailoring())
+	var can_move=focused and ui.page=="" and not work.active and not study.active and not (identity and identity.tailoring())
 	var carry=false
 	var motor=0.0
 	for lift in site.lifts:

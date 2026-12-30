@@ -648,20 +648,25 @@ static func _crown(p:Vector3,destination:String,row:int,seat:int) -> Array:
 	return a
 
 
-static func auditorium(p:Vector3,destination:String="exit") -> Array:
+static func auditorium(p:Vector3,destination:String="exit",cart:Vector2=Vector2(7.242,-27.22)) -> Array:
 	var row:=destination.get_slice("_",1).to_int() if destination.begins_with("seat_") else 0
 	var seat:=destination.get_slice("_",2).to_int() if row else 0
 	if destination.begins_with("seat_") and (seat<1 or seat>seat_count(row)):
-		return auditorium(p,"stalls")
+		return auditorium(p,"stalls",cart)
+	# The speaking stand can be anywhere along the stage. When departing
+	# from behind it, take the short sidestep before heading for a cross aisle.
+	if cart.is_finite() and p.y>.878 and absf(p.x-cart.x)<1.291 and p.z> -37.15 and p.z<front(p.x)-.12:
+		if (p.z> -29.954 and p.z>=cart.y-.47 and cart.y> -29.71) or (p.z<=-29.954 and p.z<=cart.y+.47 and cart.y< -29.94):
+			var around:=Vector3(cart.x+(-1.49 if p.x<=cart.x else 1.49),STAGE,p.z)
+			var clear:=[p,around]
+			for q:Vector3 in auditorium(around,destination,Vector2.INF):_point(clear,q)
+			return clear
 	# The two designated slits remain traversable with the grand drop shut.
 	# Cross its track on the side of the nearest stair, clear of the lectern.
 	if p.z> -29.954 and p.y>.878 and absf(p.x)<RISER-.23 and p.z<front(p.x)-.12:
 		var sign_x:=1. if p.x>=0. else -1.
 		var out:=[p]
 		var x:=p.x
-		if absf(x-7.242)<1.291 and p.z> -27.69:
-			x=5.734 if x<=7.242 else 8.71
-			_point(out,Vector3(x,STAGE,p.z))
 		_point(out,Vector3(x,STAGE,-28.771))
 		_point(out,Vector3(sign_x*RISER,STAGE,-28.771))
 		for q:Vector3 in auditorium(Vector3(sign_x*RISER,STAGE,DAIS.z),destination):_point(out,q)

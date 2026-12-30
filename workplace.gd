@@ -6,7 +6,7 @@ const Filing=preload("res://filing.gd")
 const PanelUI=preload("res://interface/work_screen.gd")
 const SIZE=Vector2i(1216,684)
 const PRIVATE_LAYER=20
-const CONTROL_ROOMS=["cinema","press","training","meeting1","meeting2","foundation","class","class1","class2","board","analysis","assembly"]
+const Profiles=preload("res://interface/station_profile.gd")
 var h
 var net
 var info
@@ -28,9 +28,10 @@ var _touch=0.
 var _wait=0.
 var _times={}
 var _saved_auth=""
+var _saved_house=""
 var _pointer=Vector2.ZERO
 var _original_mask=0
-var _local_visible=false
+var _body_layers=0
 var _old_seat=false
 var key=""
 var room=""
@@ -69,6 +70,9 @@ func _end():
 func _identity():
 	return net.role()+" / "+net.department()
 
+func _filing_house():
+	return net.filing_house if net.mode=="client" else "local"
+
 func _profile():
 	if _saved_auth!=_identity():inbox_pending=false
 	if active and _saved_auth!=_identity():
@@ -81,10 +85,14 @@ func _keep_draft():
 		var local=screen.unsent()
 		if local:
 			dirty_copy=local
-			dirty_copy["host"]=net.address if net.mode=="client" else ""
+			# Use the house and card at desk opening. On a role change the
+			# current card may already have lost access to this paper.
+			dirty_copy["host"]=_saved_house
+			dirty_copy["card"]=_saved_auth
 
 func can_restore():
-	return dirty_copy and dirty_copy.get("host")==(net.address if net.mode=="client" else "")
+	var house=_filing_house()
+	return house!="" and dirty_copy.get("host")==house and dirty_copy.get("card")==_identity()
 
 func _create():
 	lens=Camera3D.new()
@@ -93,6 +101,7 @@ func _create():
 	lens.far=96.
 	lens.keep_aspect=Camera3D.KEEP_HEIGHT
 	lens.set_cull_mask_value(PRIVATE_LAYER,true)
+	if h.identity:lens.set_cull_mask_value(h.identity.PERSONAL,false)
 	add_child(lens)
 	view=SubViewport.new()
 	view.name="Desk display"
@@ -132,21 +141,22 @@ func _create():
 	plane.hide()
 
 static func presenter(endpoint):
-	var id=endpoint.get_slice("/",0)
-	var kind=endpoint.get_slice("/",1)
-	if id=="keynote":return kind in ["console","lectern"] or endpoint in ["keynote/tablet/02","keynote/tablet/07"]
-	if id=="staffhub":return endpoint.ends_with("tablet/03")
-	if id=="council":return endpoint.ends_with("tablet/14")
-	if id=="press":return endpoint=="press/desk/01"
-	if id in ["class1","class2"]:return endpoint.ends_with("desk/03")
-	if id in ["ceremony","sanctum"]:return endpoint.ends_with("tablet/03")
-	return id in CONTROL_ROOMS
+	return Profiles.presenter(endpoint)
 
 func prompt(endpoint):
-	if presenter(endpoint) and net.role() in ["Staff","Watch","Director"]:return "Presenter controls   /   Files"
-	if endpoint.begins_with("data/") and h.watch:return "Data Centre   /   All records"
-	if endpoint.begins_with("files/"):return "Archive terminal"
-	return "Use workstation"
+	var purpose=Profiles.mode(endpoint)
+	if purpose in Profiles.SPEAKERS:
+		if net.role() not in ["Staff","Watch","Director"]:return "View programme"
+		return {"lectern":"Use lectern","production":"Stage controls","projection":"Projection controls"}[purpose]
+	if purpose=="records" and h.watch:return "Data centre   /   All records"
+	return {"enquiries":"Visitor services","security":"Security desk","finance":"Treasury desk",
+		"auditorium":"Programme & seats","refreshments":"Order a drink","library":"Search catalogue",
+		"archive":"Archive terminal","tutor":"Teaching desk","room":"Meeting table",
+		"publicity":"Public Affairs desk","director":"Review desk","reading":"Reading desk",
+		"reference":"Reference desk","publication":"Browse publications","course":"Course desk",
+		"intelligence":"OIO briefings","world":"World table","field":"Map console","relay":"Link desk",
+		"learning":"Training materials","staff":"Dispatch","mail":"Mail desk","forms":"Staff forms",
+		"personnel":"Staff files"}.get(purpose,"Use workstation")
 
 func begin(endpoint):
 	if active or h.ui.page!="" or not info.stations.has(endpoint):return false
@@ -160,6 +170,7 @@ func begin(endpoint):
 	room=key.get_slice("/",0)
 	anchor=info.stations[endpoint]
 	_saved_auth=_identity()
+	_saved_house=_filing_house()
 	_start=h.player.eye.global_transform
 	_old_seat=h.player.seated
 	active=true
@@ -178,20 +189,23 @@ func begin(endpoint):
 	var dims=anchor.get_meta("face_size")
 	var w=minf(dims.x,dims.y*SIZE.aspect())
 	plane.mesh.size=Vector2(w,w/SIZE.aspect())
-	matte.mesh.size=dims+Vector2(.004,.004)
+	matte.mesh.size=dims+Vector2(.012,.012)
 	plane.global_transform=anchor.global_transform.translated_local(Vector3(0,0,.004))
 	plane.visible=true
 	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
 	lens.global_transform=_start
 	lens.fov=h.player.eye.fov
 	lens.make_current()
-	if h.identity and h.identity.actor:
-		_local_visible=h.identity.actor.visible
-		h.identity.actor.visible=false
+	# Hide the player's jacket from the close lens only. The audience relay
+	# and mirrors still need to show the person operating this console.
+	if h.identity and h.identity.actor and h.identity.actor.figure:
+		_body_layers=h.identity.actor.figure.layers
+		h.identity.actor.figure.layers=1<<(h.identity.PERSONAL-1)
+		h.identity.actor.feet.layers=h.identity.actor.figure.layers
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	if not h.automated:Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	h.audio.play("click",1.1,-13.)
-	screen.begin(room,net.role(),net.department(),presenter(endpoint))
+	screen.begin(room,net.role(),net.department())
 	if not h.ui.motion:_step=1.
 	return true
 
@@ -218,7 +232,10 @@ func _release():
 	room=""
 	last_received={}
 	_wait=0.
-	if h.identity and h.identity.actor:h.identity.actor.visible=_local_visible
+	if _body_layers and h.identity and h.identity.actor:
+		h.identity.actor.figure.layers=_body_layers
+		h.identity.actor.feet.layers=_body_layers
+	_body_layers=0
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	if h.focused and not h.automated:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
@@ -230,7 +247,8 @@ func _process(dt):
 		if _wait<=0.:
 			_sequence+=1
 			screen.result(Filing.fail("Host did not respond. Check My work before trying again."))
-	if _touch>300. or not h.loaded or not is_instance_valid(anchor) or not anchor.is_visible_in_tree() or _old_seat!=h.player.seated:
+	var presenting=screen.stage and screen.stage.active and screen.page in ["room","cameras","projector"]
+	if (_touch>300. and not presenting) or not h.loaded or not is_instance_valid(anchor) or not anchor.is_visible_in_tree() or _old_seat!=h.player.seated:
 		_keep_draft()
 		_release()
 		return
@@ -350,7 +368,35 @@ func _request(sender,msg):
 		# the physical reader to the same access rules as its doors.
 		if id in ["regalia","foundation","reserve"] and not who.admin:return Filing.fail("Director access required.")
 		if h.P.private(id) and not who.official and not (who.staff and id in h.motion.STAFF_AREAS):return Filing.fail("This terminal is restricted.")
-	if packet.get("op")=="control":return h.programme.control(who,packet,store)
+	var purpose=info.stations[endpoint].get_meta("purpose")
+	if purpose in Profiles.SPEAKERS:
+		# Shared workstations can reach private material. Stage furniture
+		# can only open the latest showable edition, even with a Director card.
+		if not who.staff:return Filing.fail("Ask the host for staff access.")
+		match packet.get("op"):
+			"find":
+				if packet.get("tab")=="Present":return store.perform(who,packet)
+			"get":
+				if not packet.has("version"):
+					var read=store.perform(who,packet)
+					if read.ok and read.record.can_show:
+						var doc=read.record
+						return {"ok":true,"record":{"ref":doc.ref,"revision":doc.revision,"title":doc.title,"body":doc.body,"name":doc.name,"department":doc.department}}
+			"control":
+				if packet.get("command") not in ["notice","emergency","dismiss"]:return h.programme.control(who,packet,store)
+		return Filing.fail("Use a writing desk to open private files.")
+	if purpose in Profiles.INSTRUMENTS:return Filing.fail("Use a writing desk for records.")
+	if packet.get("op")=="circuit":
+		if not who.official or id!="operations" or (sender==1 and not h.watch):
+			return Filing.fail("Use a Watch card in Security control.")
+		var floor_id=packet.get("floor")
+		var operation=packet.get("command")
+		if not h.programme._number(floor_id,0,3) or int(floor_id)!=floor_id or operation not in ["close","secure","release"]:
+			return Filing.fail("Choose a level and an operation.")
+		return {"ok":true,"message":h.facilities.security.apply_circuit(int(floor_id),operation)}
+	if packet.get("op")=="control":
+		if id=="keynote" and packet.get("command") not in ["notice","emergency","dismiss"]:return Filing.fail("Use the lectern, wings or technical balcony.")
+		return h.programme.control(who,packet,store)
 	var reply=store.perform(who,packet)
 	if reply.get("changed",false) and reply.get("record") and packet.op in ["submit","return","resolve","approve","decline"]:
 		_notify_reviewers(sender,reply.record.ref)

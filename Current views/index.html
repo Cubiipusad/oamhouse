@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OAM House — Edition 02</title>
+<style>
+:root{--ink:#182f34;--paper:#f5f3ee;--rule:#d7d5cc;--sand:#82643a;--muted:#53656a;--teal:#116476;color:var(--ink);background:var(--paper);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}body:has(dialog[open]){overflow:hidden}
+a{color:inherit;text-underline-offset:5px}button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}
+[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2190a5;outline-offset:5px}
+.shell{width:min(1650px,91%);margin:auto}header,footer,.row,nav,.photo-bar,.top,.field{display:flex;align-items:center;justify-content:space-between;gap:1.35rem}
+header{height:87px;border-bottom:1px solid var(--rule)}.brand{display:flex;gap:15px;align-items:center;text-decoration:none;font-size:15px;letter-spacing:.26em;font-weight:600}.brand img{height:38px;width:34px;opacity:.76}
+.kicker,.edition,.ordinal,small{font-size:11px;text-transform:uppercase;letter-spacing:.17em;font-weight:640}.edition{color:var(--sand);border-left:1px solid var(--rule);padding-left:20px}
+.guide{color:var(--teal);font-size:14px;font-weight:600}.guide span{font-size:19px;margin-left:5px}.guide:hover{text-decoration:underline;text-underline-offset:4px}
+.hero{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,1.92fr);align-items:center;gap:5.4%;padding:clamp(22px,3.1vw,50px) 0}
+.kicker{color:var(--sand);margin-bottom:17px}.hero h1{font:normal clamp(49px,5.3vw,90px)/1.014 Georgia,serif;letter-spacing:-.047em;max-width:8.32em;margin:0 0 24px;text-wrap:balance}
+.hero p{font-size:clamp(15px,1.17vw,18px);color:var(--muted);max-width:32ch;margin:0 0 32px}
+.enter{padding:12px 22px;display:inline-flex;align-items:center;gap:24px;color:white;background:var(--ink);border-radius:3px;font-weight:530;font-size:15px}.enter:hover{background:var(--teal)}.enter b{font-size:19px;font-weight:400}
+.lead,.photo{position:relative;display:block;overflow:hidden;background:#dbd4c7;aspect-ratio:1.6;width:100%}
+.lead img,.photo img{display:block;height:100%;width:100%;object-fit:cover;transition:transform .48s}
+.lead:hover img,.card:hover img{transform:scale(1.028)}.lead .chip{display:block;position:absolute;bottom:17px;left:17px;color:white;padding:8px 15px;background:#0e2228c9;font-size:13px;border-radius:2px}
+nav{border-block:1px solid var(--rule);flex-wrap:wrap;gap:18px;padding:12px 0}#chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tab{padding:9px 14px;min-height:40px;border-radius:3px;font-weight:540;font-size:14px}.tab:hover{background:#e8e5dc}.tab[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+.field{gap:10px;color:var(--muted);padding:7px 12px;border-bottom:1px solid #858e87}input{font-size:14px;background:transparent;border:none;max-width:162px;min-width:60px}.field svg{width:17px;height:17px}
+.row{margin-top:36px;align-items:baseline}.row h2{font-size:24px;letter-spacing:-.03em;font-weight:500;margin:0}.row span{color:var(--muted);font-size:14px}
+#plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 24px;margin:23px 0 4rem}.card{text-align:left}
+.card span.title{font:normal clamp(21px,1.65vw,27px)/1.15 Georgia,serif;letter-spacing:-.024em;display:block}
+.card small{color:var(--muted);margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center}.card:hover span.title{color:var(--teal)}.card:hover small{color:var(--sand)}
+.empty{padding:44px 0 100px;color:var(--muted)}.empty button{text-decoration:underline;text-underline-offset:5px;color:var(--teal);margin-left:10px}
+footer{padding:23px 0;border-top:1px solid var(--rule);font-size:14px;flex-wrap:wrap}
+dialog{margin:auto;background:#0c1418;color:#fff;max-width:none;max-height:none;border:0;width:100%;height:100%;padding:0}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#0c1418}.top,.photo-bar{padding:8px clamp(14px,3.8vw,68px);min-height:64px}
+#big{width:100%;height:auto;flex:1 1 0;min-height:0;object-fit:contain}.photo-bar{min-height:82px;gap:13px}
+.photo-bar h2{margin:0;font:normal clamp(18px,2vw,28px)/1.24 Georgia,serif}.photo-bar a{font-size:14px;color:#e2d8c8}.photo-bar button,#close{display:grid;place-items:center;height:44px;width:48px;font-size:26px;border:1px solid #ffffff54;background:#fff0;border-radius:3px;line-height:1}
+.photo-bar button:hover,#close:hover{background:#ffffff24}#caption small{color:#c8bc9f;font-size:10px}#close{border:0;font-weight:300;font-size:32px}
+#counter{font-size:14px;letter-spacing:.13em;color:#e2d8c8;white-space:nowrap}.pair{display:flex;align-items:center;gap:12px}.top>.pair{gap:24px}.top a{font-size:14px}
+@media(max-width:1000px){.hero{grid-template-columns:1fr 1.42fr;gap:4%}.hero h1{font-size:5.3vw}.hero p{margin-bottom:17px}.kicker{margin-bottom:10px}#plates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:750px){header{height:68px}.brand{font-size:12px;letter-spacing:.17em;gap:8px}.brand img{height:30px;width:26px}.edition{padding-left:8px;font-size:10px;letter-spacing:.09em}.guide{font-size:12px}.hero{display:flex;align-items:stretch;gap:20px;flex-direction:column}.hero h1{font-size:12vw;margin-bottom:11px;max-width:100%}.hero p{max-width:40ch}.hero .enter{padding:9px 14px}.tab{font-size:13px;padding:7px 10px}.card span.title{font-size:22px}.card small{font-size:10px}#chips{gap:3px}.field,input{width:100%;max-width:none}.photo-bar{flex-wrap:wrap}#plates{gap:24px 16px}.top>.pair{gap:12px}.photo-bar .pair{gap:8px}.photo-bar button{width:41px;height:41px}.ordinal{font-size:10px}}
+@media(max-width:525px){#plates{grid-template-columns:1fr}.guide{font-size:0}.guide span{font-size:22px}.guide:before{content:'Controls';font-size:12px}.top>.ordinal{display:none}.top{justify-content:flex-end}#caption{max-width:58vw}#caption small{letter-spacing:.1em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+#play{display:flex;align-items:center;gap:9px;min-height:42px;font-size:14px;font-weight:600;color:var(--teal)}
+#play:hover{text-decoration:underline;text-underline-offset:5px}
+#film{width:100%;height:0;min-height:0;flex:1;object-fit:contain;background:#070c0f}
+#marks{color:#f4f0eb;background:#15252a;font:inherit;font-size:15px;min-height:42px;max-width:min(450px,63vw);border:1px solid #52646a;border-radius:3px;padding:6px 12px}
+#exitFilm{width:44px;height:44px;font-size:32px;font-weight:300}
+#exitFilm:hover{background:#ffffff24}
+#movie .top{border-bottom:1px solid #ffffff22}
+@media(max-width:640px){#movie .ordinal{display:none}#movie .pair{width:100%;justify-content:space-between}#marks{max-width:72vw}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header id="top">
+<a class="brand" href="#top"><img src="../art/oam.svg" alt="">OAM HOUSE<span class="edition">Edition 02</span></a>
+<button class="guide" id="help">House controls<span aria-hidden="true">↗</span></button>
+</header>
+<main>
+<section class="hero">
+<div><div class="kicker">Architectural walkthrough</div>
+<h1>Inside OAM House</h1>
+<p>From the circular reception to the private floor and the gardens. Explore 80 views captured in Godot.</p>
+<div class="actions">
+<button class="enter" id="begin">Browse views <b aria-hidden="true">→</b></button>
+<button hidden id="play" aria-label="Play the one minute forty-four second walkthrough"><svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 2.5 17 10 4 17.5Z"/></svg>Watch film · 1:44</button>
+</div></div>
+<button class="lead" id="cover" aria-label="Open the full-size reception view"><img src="01 Reception.png" onerror="this.onerror=null;this.src='thumbs/01.webp'" alt="Circular reception desk under a suspended ring of light"><span class="chip">G &nbsp; / &nbsp; Reception</span></button>
+</section>
+<nav aria-label="Browse the building"><div id="chips"></div><label class="field">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>
+<input type="search" id="query" aria-label="Find a room" placeholder="Find a room"></label></nav>
+<div class="row"><h2 id="label">All spaces</h2><span id="count" aria-live="polite"></span></div>
+<div id="plates"></div>
+<noscript>Open any numbered PNG in this folder to see the full-size view.</noscript>
+</main>
+<footer><span>OAM House &nbsp;/&nbsp; Edition 02 &nbsp; · &nbsp; 1536 × 960</span><a href="#top">Back to top &nbsp;↑</a></footer>
+</div>
+<dialog aria-label="Photograph viewer" id="viewer">
+<div class="top"><span class="ordinal">OAM House &nbsp; / &nbsp; 02</span><div class="pair"><a id="original" href="#" target="_blank" rel="noopener">Full resolution ↗</a><button id="close" aria-label="Close viewer">×</button></div></div>
+<img id="big" alt="">
+<div class="photo-bar"><div id="caption"><small id="floor"></small><h2 id="name"></h2></div><div class="pair">
+<span id="counter"></span><button id="prev" aria-label="Previous photograph">←</button><button id="next" aria-label="Next photograph">→</button>
+</div></div>
+</dialog>
+<dialog id="movie" aria-label="OAM House walkthrough">
+<div class="top"><span class="ordinal">OAM House &nbsp; / &nbsp; 02</span>
+<div class="pair"><select id="marks" aria-label="Jump to a room"></select>
+<button id="exitFilm" aria-label="Close film">×</button></div></div>
+<video controls playsinline preload="metadata" id="film" aria-label="Silent walkthrough of OAM House"></video>
+</dialog>
+<script>
+"use strict";
+const photos=["00 Entrance.png","01 Reception.png","02 Atrium.png","03 Gallery.png","04 Library.png","05 Bookshop.png","06 Ceremonial Hall.png","07 Keynote Hall.png","08 World Table.png","09 World Table detail.png","10 Office reception.png","11 Private office.png","12 Sitting room.png","13 Bedroom.png","14 Boardroom.png","15 Members lounge.png","16 Treasury.png","17 Member funding.png","18 Private temple.png","19 Council.png","20 Assembly.png","21 Press briefing.png","22 Reading room.png","23 Public classroom.png","24 Seminar room I.png","25 Seminar room II.png","26 Staff briefing.png","27 Public affairs.png","28 Meeting room I.png","29 Meeting room II.png","30 Office I.png","31 Office II.png","32 West waiting salon.png","33 East waiting salon.png","34 East wing.png","35 Data centre.png","36 File archive.png","37 Plant and power.png","38 Storage.png","39 Garden Line.png","40 Gardens.png","41 Pavilion.png","42 Garden at night.png","43 Atrium at night.png","44 Clearance.png","45 Lift.png","46 Sculpture.png","47 Kitchen.png","48 Carriage.png","49 Arrival court.png","50 Reflecting pools.png","51 Driving desk.png","52 Gallery stair.png","53 Media studio.png","54 Production.png","55 Marketing.png","56 Tea bar.png","57 Private dining.png","58 Finance director.png","59 Executive library.png","60 The Watch.png","61 Temple dais.png","62 The auditorium.png","63 Ceremonial font.png","64 The lectern.png","65 House restaurant.png","66 Reading club.png","67 Assembly table.png","68 West pergola.png","69 Garden walk.png","70 West wing.png","71 Principal desk.png","72 Private access.png","73 Private gallery.png","74 Communications reception.png","75 Restaurant kitchen.png","76 Ceremonial balcony.png","77 Inlay guide.png","78 Directory.png","79 House controls.png"];
+const groups=[["The concourse","G",[1,49,50,0,44,70,34,2,46,43,5,32,33,4,22,23,21,7,62,6,63,76,45]],["Gallery & training","1",[3,52,24,25,26,64,28,29,30,31,27,74,55,53,54]],["The Watch","2",[73,60,72,10,11,71,59,8,9,12,13,47,14,19,18,61,16,17,58,15,56,65,57,75,66]],["Undercroft","B",[20,67,35,36,37,38,39,48,51]],["Gardens","Outside",[40,41,68,69,42]],["Controls","Play",[77,78,79]]];
+const $=id=>document.getElementById(id), all=groups.flatMap(g=>g[2]);
+const captions={0:"Circular entrance",2:"Grand atrium",3:"Upper gallery",6:"Ceremonial hall",7:"Keynote hall",8:"World Table",9:"Holographic map",10:"Principal’s waiting room",11:"Principal’s office",12:"Private residence",15:"Members’ lounge",19:"Council chamber",20:"Circular assembly",27:"Public Affairs",37:"Plant and power",38:"Reserve storage",39:"Assembly station",40:"Sculpture gardens",44:"Security check",46:"Kinetic sculpture",47:"Residence kitchen",48:"Garden Line carriage",51:"Driving desk",59:"Private library",62:"From the keynote stage",63:"Water font",67:"Assembly table",71:"Principal’s desk",72:"Office entrance",73:"The Watch promenade",74:"Public Affairs reception",77:"Floor guidance",78:"Floor plan",79:"House controls"};
+const keywords={8:"earth atlas",9:"earth atlas",11:"executive private",12:"apartment",13:"bed apartment",14:"conference",15:"restaurant",16:"finance",17:"finance treasury",18:"ceremony thrones",21:"media",22:"study",23:"education",24:"classroom",25:"classroom",27:"pr marketing",35:"servers data center",36:"storage records",38:"warehouse",39:"train basement railway",44:"clearance scanner",45:"elevator",48:"train",51:"train",53:"public affairs",54:"public affairs",55:"public affairs",58:"treasury",59:"office",60:"corridor",62:"auditorium theater",67:"ten seats",71:"office",72:"watch",75:"kitchen members",76:"ceremonial hall",77:"directory navigation",78:"map directory",79:"device phone"};
+const pad=n=>String(n).padStart(2,"0");
+const nameOf=n=>captions[n]||photos[n].slice(3,-4);
+const group=n=>groups.find(g=>g[2].includes(n));
+const ref=n=>group(n)[1]+ "   /   "+group(n)[0];
+let chapter=-1,visible=all,sequence=all,index=0;
+function refresh(){
+ const q=$("query").value.trim().toLocaleLowerCase().replace(/[’']/g,"");
+ const base=chapter<0?all:groups[chapter][2];
+ visible=base.filter(n=>[photos[n].slice(0,-4),nameOf(n),ref(n),keywords[n]||" "].join(" ").toLocaleLowerCase().replace(/[’']/g,"").includes(q));
+ $("plates").replaceChildren();
+ $("count").textContent=visible.length+" "+(visible.length===1?"view":"views");
+ $("label").textContent=q?"Search results":chapter<0?"All spaces":groups[chapter][0];
+ [...$("chips").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===chapter+1)));
+ visible.forEach(n=>{
+   const b=document.createElement("button");
+   b.className="card";b.setAttribute("aria-label","View "+nameOf(n));
+   const frame=document.createElement("span");frame.className="photo";
+   const photo=document.createElement("img");photo.loading="lazy";photo.decoding="async";photo.alt="";
+   photo.onerror=()=>{photo.onerror=null;photo.src=photos[n]};
+   photo.src="thumbs/"+pad(n)+".webp";frame.append(photo);
+   const detail=document.createElement("small");
+   const num=document.createElement("span");num.textContent=pad(n);
+   detail.textContent=ref(n);detail.append(num);
+   const title=document.createElement("span");title.className="title";title.textContent=nameOf(n);
+   b.append(frame,detail,title);b.onclick=()=>openAt(n,visible);
+   $("plates").append(b);
+ });
+ if(!visible.length){
+   const div=document.createElement("div");div.className="empty";div.textContent="No matching rooms.";
+   const btn=document.createElement("button");btn.textContent="Show all spaces";btn.onclick=()=>choose(-1);div.append(btn);
+   $("plates").append(div);
+ }
+}
+function choose(i){chapter=i;$("query").value="";refresh()}
+function show(n){
+ index=(n+sequence.length)%sequence.length;
+ const id=sequence[index];
+ $("original").hidden=false;
+ $("big").onerror=()=>{$("big").onerror=null;$("big").src="thumbs/"+pad(id)+".webp";$("original").hidden=true};
+ $("big").src=photos[id];$("big").alt=nameOf(id);
+ $("original").href=photos[id];$("name").textContent=nameOf(id);$("floor").textContent=ref(id);
+ $("counter").textContent=pad(index+1)+"  /  "+pad(sequence.length);
+ $("prev").hidden=$("next").hidden=sequence.length<=1;
+}
+function openAt(id,items){sequence=items;show(sequence.indexOf(id));$("viewer").showModal();$("close").focus()}
+["All spaces",...groups.map(g=>g[0])].forEach((label,i)=>{
+ const btn=document.createElement("button");btn.className="tab";btn.textContent=label;btn.onclick=()=>choose(i-1);$("chips").append(btn)
+});
+$("query").oninput=refresh;
+$("close").onclick=()=>$("viewer").close();
+$("prev").onclick=()=>show(index-1);$("next").onclick=()=>show(index+1);
+$("help").onclick=()=>openAt(79,groups[5][2]);
+$("begin").onclick=$("cover").onclick=()=>openAt(1,all);
+$("viewer").onkeydown=e=>{
+ if(e.key==="ArrowLeft")show(index-1);
+ if(e.key==="ArrowRight")show(index+1);
+ if(e.key==="Home")show(0);
+ if(e.key==="End")show(sequence.length-1);
+};
+let startX=0;
+$("big").addEventListener("touchstart",e=>startX=e.touches[0].pageX,{passive:true});
+$("big").addEventListener("touchend",e=>{const d=e.changedTouches[0].pageX-startX;if(Math.abs(d)>55)show(index-(d>0?1:-1))},{passive:true});
+refresh();
+const marks=[[0,"Arrival court"],[134,"Security"],[348,"Reception"],[450,"Floor guidance"],[564,"Grand atrium"],[684,"Upper gallery"],[786,"East wing"],[870,"Library"],[966,"Reading room"],[1062,"Ceremonial hall"],[1176,"Keynote hall"],[1278,"The auditorium · 612 seats"],[1362,"Public Affairs"],[1452,"The Watch"],[1548,"Principal’s office"],[1710,"Private residence"],[1797,"World Table"],[1953,"Boardroom"],[2037,"Council chamber"],[2121,"Private temple"],[2217,"Circular assembly"],[2322,"Data centre"],[2400,"Garden Line"],[2478,"Garden Line · Driving desk"],[2676,"Sculpture gardens"],[2781,"Garden pavilion"],[2889,"Gardens at dusk"],[2985,"Grand atrium at night"]];
+const film=$("film"), jump=$("marks"), movie=$("movie");
+for(const [frame,title] of marks){
+ const opt=document.createElement("option");opt.value=String(frame);
+ opt.textContent=Math.floor(frame/1800)+":"+pad(Math.floor(frame/30)%60)+"    "+title;
+ jump.append(opt);
+}
+function follow(){
+ if(jump===document.activeElement)return;
+ const frame=Math.round(film.currentTime*30);
+ let i=0;
+ while(i+1<marks.length && marks[i+1][0]<=frame)i++;
+ jump.selectedIndex=i;
+}
+film.ontimeupdate=follow;
+jump.onchange=()=>{film.currentTime=Number(jump.value)/30;film.focus()};
+jump.onblur=follow;
+film.onloadedmetadata=()=>{$("play").hidden=false};
+film.onerror=()=>{$("play").hidden=true};
+$("play").onclick=()=>{
+ movie.showModal();
+ if(film.ended)film.currentTime=0;
+ film.play().catch(()=>film.focus());
+};
+$("exitFilm").onclick=()=>movie.close();
+movie.onclose=()=>film.pause();
+film.src="../Windows/OAM%20House%202%20walkthrough.mp4";
+</script>
+</body>
+</html>

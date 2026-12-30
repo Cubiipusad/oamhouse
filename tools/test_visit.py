@@ -15,8 +15,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 args = argparse.ArgumentParser(description=__doc__)
 args.add_argument("--engine", default=os.environ.get("GODOT_BIN", "godot"))
-args.add_argument("--host", type=Path, default=ROOT / "Windows/OAM House 5.exe")
-args.add_argument("--guest", type=Path, default=ROOT / "Linux/OAM House 5.x86_64")
+args.add_argument("--host", type=Path, default=ROOT / "Windows/OAM House 6.exe")
+args.add_argument("--guest", type=Path, default=ROOT / "Linux/OAM House 6.x86_64")
 opt = args.parse_args()
 engine = shutil.which(opt.engine)
 if not engine:

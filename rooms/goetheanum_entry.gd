@@ -70,81 +70,56 @@ func _arrival(b,m,wood):
 	alcove.light(Vector3(0,3.372,2.047),Color("fff8e9"),2.38,7.26)
 
 func _model(g,m):
-	# An orientation model reveals the two unequal intercepted domes on arrival.
-	g.box(Vector3(0,.403,0),Vector3(5.62,.806,3.124),"stone",0.,true,.124)
-	g.box(Vector3(0,.821,0),Vector3(5.774,.043,3.261),"bronze",0.,false,.021)
-	g.box(Vector3(0,.854,0),Vector3(5.604,.024,3.109),"glow",0.,false,.011)
-	g.box(Vector3(0,.909,0),Vector3(5.763,.109,3.234),"ivory",0.,false,.037)
-	g.shade(Vector3.ZERO,6.13,3.82)
-	g.letters(Vector3(0,.467,1.564),"Dornach   1913 - 1922",.073,3.92,m.lettering,0.,.24)
-	for row in [[-.368,.997,1.512,1.328],[.970,.74,1.464,.959]]:
-		var x=row[0]
-		var r=row[1]
-		var level=row[2]
-		g.cyl(Vector3(x,1.056,0),r*1.28,.196,"stone",false,48)
-		g.cyl(Vector3(x,1.168,0),r*1.236,.037,"bronze",false,48)
-		g.cyl(Vector3(x,level,0),r,.738,m.mid,false,48)
-		g.cyl(Vector3(x,level+.346,0),r*1.039,.056,m.edge,false,48)
-		g.cyl(Vector3(x,level+.378,0),r*1.053,.029,m.light,false,48)
-		_scale_dome(g,Vector3(x,level+.392,0),r*1.064,row[3]*.5)
-		for side in SIDES:
-			var n=4 if x<0. else 3
-			for j in n:
-				var angle=PI*(.03+(j-(n-1)*.5)*.115) + (PI if side<0 else 0.)
-				var p=Vector3(x,level-.024,0)+Vector3(sin(angle),0,cos(angle))*r
-				var bay=g.group(p,angle)
-				for k in [-1,0,1]:
-					var length=.347-abs(k)*.044
-					bay.box(Vector3(.079*k,0,.009),Vector3(.067,length,.026),m.light)
-				bay.box(Vector3(0,-.196,.009),Vector3(.247,.031,.063),m.edge)
-				bay.box(Vector3(0,.222,.009),Vector3(.252,.044,.055),m.edge,0.,false,.02)
-				bay.box(Vector3(.124,.019,.004),Vector3(.022,.457,.041),m.edge)
-				bay.box(Vector3(-.124,.019,.004),Vector3(.022,.457,.041),m.edge)
-				bay.box(Vector3(0,-.211,.053),Vector3(.257,.018,.039),"bronze")
-	g.box(Vector3(-1.651,1.264,0),Vector3(1.394,.423,.752),"stone")
-	g.box(Vector3(-1.748,1.584,0),Vector3(.938,.317,.861),m.mid)
-	g.box(Vector3(-1.726,1.766,0),Vector3(1.034,.052,.906),"bronze")
-	for j in [-1,0,1]:
-		g.box(Vector3(-2.231,1.596,.104*j),Vector3(.022,.131,.087),m.light)
-		g.box(Vector3(-2.356,1.344,.096*j),Vector3(.019,.183,.083),m.dark)
-	for j in SIDES:
-		g.box(Vector3(-1.956,1.497,.411*j),Vector3(.413,.117,.146),m.edge)
-		g.box(Vector3(-2.244,1.175,.357*j),Vector3(.198,.301,.078),"stone")
-	g.box(Vector3(1.661,1.237,0),Vector3(.654,.393,.661),"stone")
+	# The shorter plinth leaves both portals visible at walking height. Its
+	# top covers the concrete outline of the original terrace on all sides.
+	const MODEL=preload("res://art/goetheanum_maquette.res")
+	const FINISH=preload("res://rooms/goetheanum_maquette.gdshader")
+	const TOP=.703
+	g.box(Vector3(0,.041,0),Vector3(3.836,.082,3.114),"bronze",0.,false,.037)
+	g.box(Vector3(0,.344,0),Vector3(4.076,.556,3.345),"stone",0.,false,.113)
+	g.box(Vector3(0,.608,0),Vector3(4.132,.055,3.408),"bronze",0.,false,.026)
+	g.box(Vector3(0,.644,0),Vector3(4.136,.019,3.414),"goldlight",0.,false,.008)
+	g.box(Vector3(0,.674,0),Vector3(4.219,.058,3.487),"ivory",0.,false,.024)
+	g.collider(Vector3(0,.359,0),Vector3(4.206,.718,3.475))
+	g.shade(Vector3.ZERO,4.412,3.786)
 	for side in SIDES:
-		g.box(Vector3(.439,1.215,side*.824),Vector3(.581,.321,.396),"stone")
-		for j in 6:
-			g.box(Vector3(-2.705+j*.072,.986+j*.051,side*.162),Vector3(.077,.059,.324),"stone")
-	g.spot(Vector3(0,4.8,0),Vector3(0,1.29,0),Color("ffeed5"),5.62,6.68,32.)
-
-func _scale_dome(g,p,r,h):
-	var roof=Surface.new()
-	var n=72
-	for i in 19:
-		var a=i*PI/36.
-		for j in n+1:
-			var t=TAU*j/n
-			var pos=Vector3(sin(t)*r*sin(a),h*cos(a),cos(t)*r*sin(a))
-			var k=roof.vertex(pos)
-			if i and j:roof.band(k,n+1,true)
-	g._place(roof.mesh(),"bronze",Basis.IDENTITY,p)
-	for i in range(1,14):
-		var a=i*PI/28.
-		g.ring(p+Vector3.UP*h*cos(a),r*sin(a),.0051,"bronze")
+		var face=g.group(Vector3(0,.339,side*1.676),0. if side>0 else PI)
+		face.letters(Vector3.ZERO,"Dornach   1913 – 1922",.063,2.877,m.lettering,0.,.248)
+		for edge in SIDES:
+			face.box(Vector3(edge*1.306,.002,0),Vector3(.443,.007,.013),"bronze")
+	var finish=ShaderMaterial.new()
+	finish.shader=FINISH
+	g._place(MODEL.get_meta("dornach"),finish,Basis.IDENTITY,Vector3(0,TOP,0))
+	# Small offset pools of light pick out the slate shoulders, carved window
+	# hoods and pale concrete terrace without bleaching the centre aisle.
+	for side in SIDES:
+		var ax=Vector3(1.414*side,4.987,-1.055*side)
+		g.downlight(ax+Vector3.UP*.043,.116)
+		var key=side<0
+		g.spot(ax,Vector3(-.372*side,1.166,.39*side),
+			Color("ffeece") if key else Color("e4efff"),4.12 if key else 3.03,6.18,31.)
 
 func _beech(b,m):
 	# The western triptych is above and behind the visitor on entry.
-	b.box(Vector3(0,10.443,-18.122),Vector3(14.33,.324,12.94),m.beech)
+	# End the slab inside the beech partition, clear of the organ side bays.
+	b.box(Vector3(0,10.443,-17.755),Vector3(14.33,.324,12.206),m.beech)
 	b.box(Vector3(0,6.801,-12.084),Vector3(14.348,7.012,.221),m.beech)
-	b.box(Vector3(0,6.763,-23.915),Vector3(14.47,7.087,.897),m.beech)
+	# Thin the ends of the beech partition behind the green sidelights.
+	# The doorway and the entire foyer face remain on their old planes.
+	# The chord of the green wall starts at x = ±3.325 m. Step the back
+	# of the partition just inside this point to leave the aisle face flush.
+	# Leave the 3.221 m crown of the sculpted door reveal exposed.
+	b.box(Vector3(0,6.7705,-23.915),Vector3(6.64,7.072,.897),m.beech)
 	var west=b.group(Vector3(0,4.16,-12.264),PI)
-	Glass.add(west,0,6.985,5.091,m.mid,m.beech,m.dark)
+	Glass.add(west,0,6.574,4.964,m.mid,m.beech,m.dark)
 	_west_return(b.group(Vector3(0,0,-12.242),PI),m)
 	_beech_vault(b,m)
 	for side in SIDES:
 		b.box(Vector3(side*7.128,5.129,-18.193),Vector3(.283,10.453,12.321),m.beech,0.,true)
 		b.box(Vector3(side*4.926,1.664,-12.099),Vector3(4.284,3.363,.216),m.beech,0.,true)
-		b.box(Vector3(side*5.042,1.623,-23.914),Vector3(4.228,3.246,.888),m.beech,0.,true)
+		b.box(Vector3(side*5.2775,6.763,-23.7395),Vector3(3.915,7.087,.546),m.beech)
+		b.box(Vector3(side*3.124,1.623,-23.914),Vector3(.392,3.246,.888),m.beech,0.,true)
+		b.box(Vector3(side*5.238,1.623,-23.743),Vector3(3.836,3.246,.546),m.beech,0.,true)
 		b.box(Vector3(side*2.941,1.636,-24.059),Vector3(.203,3.286,.677),m.ash,0.,true,.053)
 		for j in 4:
 			var z=-13.374-j*3.158

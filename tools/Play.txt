@@ -1,27 +1,48 @@
-OAM HOUSE     /     05                                      FIRST VISIT
+OAM HOUSE     /     06                                      FIRST VISIT
 
 Extract the whole archive. You do not need to install Godot.
 
-Windows x64    Double-click OAM House 5.exe.
-Linux x64      Run "./OAM House 5.x86_64" in the extracted folder.
-               If needed, run chmod +x "OAM House 5.x86_64" first.
+Windows x64    Double-click OAM House 6.exe.
+Linux x64      Run "./OAM House 6.x86_64" in the extracted folder.
+               If needed, run chmod +x "OAM House 6.x86_64" first.
 
 The first start builds the house. Let the loading screen finish. For a
 slower computer, press P and select the performance option. F11 switches
 between full screen and windowed mode.
 
-VISIT TOGETHER
+FIRST GOETHEANUM
 
-1  Use Edition 05 on both computers. Join the same local network or a
-   private VPN that lets the two computers reach each other.
+Press G while the house loads to start at the entrance model. Press G
+again to switch back. You can also take the train to stop 5 with Watch
+access. To walk freely, go through the timber doors under the organ.
+
+At the model use E to open the 65 study views. Try 4 for the two painted
+cupolas or 5 for The Representative of Humanity. A and D change views.
+Look with the mouse, zoom with the wheel, and use H to hide the captions.
+Home resets the view. E or Esc takes you back to your place in the room.
+The last two views compare the historical niche with the planned setting.
+
+VISIT TOGETHER   /   WINDOWS HOST AND LINUX FRIEND
+
+1  Same home? Join the same home network. Skip guest Wi-Fi.
+   Different homes? Use a private VPN. For example, each player installs
+   Tailscale and signs in with their own account. In the Tailscale admin
+   console, the host opens Machines > their PC > ... > Share and sends
+   a single-use link privately. The friend accepts it in a browser.
+   This shares network access to the PC, potentially beyond the game.
+   Only share with someone you trust and revoke the share after playing.
+   https://tailscale.com/docs/features/sharing
 
 2  Host     Press N. Type a display name and choose Start hosting.
-            Check the address. If necessary use Change network before
-            anyone joins. Choose Copy invitation. Send this full code
-            privately to your friend. Keep the house open.
+            Before anyone joins, click Change network until Host address
+            matches the PC's home IPv4 or, when using Tailscale, its
+            100.x.x.x address. Choose Copy invitation. Send the entire
+            OAM6/ code privately to your friend. Keep the house open.
 
 3  Friend   Press N, enter a name, click Paste, then Join.
-            Closing the menu keeps you connected. Press Y to wave.
+            Paste the game invitation here. The VPN link is separate.
+            Look for 2 of 8. Both choose Resume, step apart and wave
+            with Y. For an easy meeting, both start at the front door.
 
 4  Host     Press N and open People & permissions. Select your friend,
             choose their role and department, then Save access.
@@ -45,15 +66,17 @@ Shift      Sprint                  U          Step back if stuck
 Space      Jump                    Esc        Leave a desk or open menu
 E          Use, sit or stand       R          Pick a train destination
 
-Walk through security into reception. Use M to find a room. Aim at a
-computer screen and press E. Use Write for a document or enquiry.
-Ctrl + S saves a draft. Check Inbox for decisions and replies.
+Walk through security into reception. Use M to find a room. Point at
+a screen and press E. Reception handles enquiries. A library computer
+opens the catalogue. At a writing desk, try Write and save a draft with
+Ctrl + S. The Inbox holds decisions and replies.
 
-To try a talk, choose Write > Presentation. Put --- on its own line
-between slides and file for the House. At a lectern use E, Choose file
-and confirm the presentation. Left and right change slides. In Keynote
-Hall use C and V for the two curtains and 1 to 5 for the lighting.
-Choose End show to return to the usual display.
+To give a talk, choose Write > Presentation at a writing desk. Separate
+slides with --- on its own line. File the presentation for the House.
+Use E at a lectern and select Choose file. Left and right change slides.
+In Keynote Hall use C and V for curtains and 1 to 5 for lighting. Use
+Position to try a stage mark. Confirm with Move lectern and step clear.
+Choose End show when finished.
 
 SHARING
 

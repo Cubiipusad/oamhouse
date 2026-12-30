@@ -15,7 +15,7 @@ var shafts:MultiMesh
 var lens:ShaderMaterial
 var haze:ShaderMaterial
 var look:=0
-var apron_position:=.0
+var lectern_pos:=Vector2(7.242,-32.96)
 var moving:=true
 var current_energy:=-1.
 var tint:=Color.BLACK
@@ -90,8 +90,8 @@ func _target(record:Dictionary,index:int) -> Vector3:
 	var z:float=-29.897
 	match index:
 		TASK:
-			x=7.242+trim*.296
-			z=-32.96+trim*.21+5.74*apron_position
+			x=lectern_pos.x+trim*.296
+			z=lectern_pos.y+trim*.21
 			y=1.754
 		CENTRE:
 			x=trim*1.477
@@ -167,8 +167,8 @@ func set_focus(index:int):
 	moving=true
 
 
-func track_apron(at:float):
-	apron_position=at
+func track_apron(at:Vector2):
+	lectern_pos=at
 	if look==TASK:
 		for record in mounts:record.to=_target(record,TASK)
 		moving=true

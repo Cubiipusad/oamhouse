@@ -6,8 +6,10 @@ const Slides=preload("res://rooms/projection.gd")
 const Card=preload("res://interface/notice_screen.gd")
 const SIGNS=["reception","gardens","library","waiting2","information","commons","dispatch","westdesk","eastdesk","visiting","readyroom","lounge","tea","bookshop"]
 const PRESENTERS=["class","class1","class2","training","press","meeting1","meeting2","cinema","foundation","keynote","assembly","board","council","ceremony","sanctum","commons","staffhub","operations","oio","international","analysis","office","visiting"]
+const TOPICS=["staffhub","international"]
+const MAPS=["atlas","oio"]
 const MEDIA=["wall","panorama","cinema","projection"]
-const QUICK=["cue","focus","front","curtain","mix","velvet","gel","layout","apron","camera","slide","resetshow"]
+const QUICK=["cue","focus","front","curtain","mix","velvet","gel","layout","apron","mark","hold","resume","camera","slide","resetshow"]
 var h
 var net
 var info
@@ -36,6 +38,7 @@ func attach(game):
 	net=h.visitors
 	info=h.information
 	desk=h.site.parts.keynote.get_meta("theatre")
+	desk.travel.obstructed=_track_occupied
 	# Deployable lecture screens leave the permanent crest visible when idle.
 	_screen("foundation",Vector3(0,5.15,8.48),PI,Vector2(8.96,5.04))
 	_screen("council",Vector3(0,3.14,-6.53),0.,Vector2(4.41,2.48))
@@ -82,12 +85,13 @@ func _change():
 	_image_queue.clear()
 	_receiving.clear()
 	if net.mode=="client":
-		_offline={"power":h.site.power.duplicate(),"global":h.site.global_power,"auto":h.site.automatic,"temp":h.get_meta("temperature"),"shows":shows.duplicate(true),"notice":notice,"expiry":_expires,"external":_external}
+		_offline={"topics":_topics(),"power":h.site.power.duplicate(),"global":h.site.global_power,"auto":h.site.automatic,"temp":h.get_meta("temperature"),"shows":shows.duplicate(true),"notice":notice,"expiry":_expires,"external":_external}
 		_external=null
 		shows.clear()
 		_notice({})
 		_refresh_all()
 	elif _offline:
+		_restore_topics(_offline.topics)
 		h.site.power=_offline.power
 		h.site.global_power=_offline.global
 		h.site.automatic=_offline.auto
@@ -113,8 +117,30 @@ func _introduce(peer):
 func _send(peer,data):
 	if net.mode=="host":net.send_event(peer,"programme",data)
 
+func _topics():
+	var out=h.facilities.marker_at.duplicate()
+	for room in TOPICS:
+		if h.site.parts.has(room) and h.site.parts[room].has_meta("comm_controller"):
+			out[room]=h.site.parts[room].get_meta("comm_controller").page
+	return out
+
+func _restore_topics(data):
+	if not data is Dictionary:return
+	for room in MAPS:
+		var index=data.get(room)
+		var last=h.site.parts[room].get_meta("cities").size()-1
+		if _number(index,-1,last) and int(index)==index and h.facilities.marker_at[room]!=int(index):
+			h.facilities.set_city(room,int(index))
+	for room in TOPICS:
+		if not data.has(room) or not _number(data[room],0,2):continue
+		if not h.site.parts.has(room) or not h.site.parts[room].has_meta("comm_controller"):continue
+		var board=h.site.parts[room].get_meta("comm_controller")
+		if board.page!=int(data[room]):
+			board.page=int(data[room])
+			board.refresh()
+
 func _settings():
-	return {"power":h.site.power.duplicate(),"global":h.site.global_power,"auto":h.site.automatic,"temp":h.get_meta("temperature")}
+	return {"power":h.site.power.duplicate(),"global":h.site.global_power,"auto":h.site.automatic,"temp":h.get_meta("temperature"),"topics":_topics()}
 
 func tick(dt):
 	if net.mode=="host" and not _image_queue.is_empty():
@@ -141,6 +167,22 @@ func _message(sender,channel,data):
 		var p=position_for(sender)
 		if not p.is_finite():return
 		var room=h.site.plan.location(p)
+		if data.id=="advance:"+room and room in TOPICS+MAPS:
+			if net.role(sender)=="Staff" and h.P.private(room) and room not in h.motion.STAFF_AREAS:return
+			var equipment=h.site.parts[room]
+			var feet=equipment.to_local(p)
+			if room in MAPS:
+				if feet.distance_to(equipment.get_meta("briefing"))<2.5:
+					var index=posmod(h.facilities.marker_at[room]+1,equipment.get_meta("cities").size())
+					h.facilities.set_city(room,index)
+			else:
+				var points=equipment.get_meta("comm_positions",[]).duplicate()
+				points.append(equipment.get_meta("comm_button"))
+				for point in points:
+					if feet.distance_to(point)<1.81:
+						equipment.get_meta("comm_controller").advance()
+						break
+			return
 		if room=="keynote" and (h.services.locate(room,p)=="theatre" or net.role(sender) in ["Watch","Director"]):
 			_command(data.id,sender)
 		elif room=="cinema" and data.id in ["cinema/prev","cinema/next","cinema/blank","cinema/slides","cinema/live","cinema/dim","cinema/light-","cinema/light+"]:
@@ -158,6 +200,7 @@ func _message(sender,channel,data):
 			h.site.power=values
 			h.site.global_power=float(s.global)
 			h.site.automatic=s.auto
+			_restore_topics(s.get("topics",{}))
 			h.set_meta("temperature",float(s.temp))
 			h.lights_tick=0.
 		"page":
@@ -245,6 +288,17 @@ func _draw_page(channel,page,resolution):
 		holder.render_target_update_mode=SubViewport.UPDATE_ONCE
 	return holder.get_texture()
 
+# Reuse the published image. Private previews live in a local control and
+# never write to _cards, which are shared between all public screens.
+func preview(room:String):
+	var announced=notice and (room in SIGNS or notice.get("urgent",false))
+	var page=notice if announced else shows.get(room,{})
+	if not page or page.get("blank",false):return null
+	for key in _targets(room):
+		if _users.has(key):
+			return _draw_page("notice" if announced else room,page,_resolution(info.screens[key].get_meta("face_size")))
+	return null
+
 func use_projection_idle(key):
 	if _users.has(key):
 		info.publish(key,null)
@@ -256,7 +310,7 @@ func _refresh(room):
 	var announced=notice and (room in SIGNS or notice.get("urgent",false))
 	var content=notice if announced else page
 	for key in _targets(room):
-		if key.get_slice("/",1)=="projection" and not page:use_projection_idle(key);continue
+		if key.get_slice("/",1)=="projection" and not page and not announced:use_projection_idle(key);continue
 		var use=not page.is_empty() or announced
 		if use:
 			var a=info.screens[key]
@@ -336,6 +390,20 @@ func _sample(room):
 	_decks[room]={"title":"Welcome to OAM House","pages":pages}
 	_show_page(room,0)
 
+func _track_occupied(start:Vector2,finish:Vector2)->bool:
+	# Check the swept distance, not just its target. Step off the lectern
+	# to let it travel. Anyone crossing its path holds it until clear.
+	if desk.staging_index!=1:return false
+	for id in [1]+(net.people.keys() if net.mode=="host" else []):
+		var p=position_for(id)
+		if not p.is_finite():continue
+		var at=h.site.parts.keynote.to_local(p)
+		if at.y<.2 or at.y>3.6 or absf(at.x)>12. or at.z< -36.8 or at.z> -25.:continue
+		var feet=Vector2(at.x,at.z)
+		var nearest=Geometry2D.get_closest_point_to_segment(feet,start,finish)
+		if absf(feet.x-nearest.x)<1.13 and absf(feet.y-nearest.y)<1.02:return true
+	return false
+
 func _clear_for_layout():
 	for id in [1]+(net.people.keys() if net.mode=="host" else []):
 		var p=position_for(id)
@@ -371,6 +439,16 @@ func _command(id,sender=1):
 		"gel":
 			if n not in range(desk.GELS.size()):return false
 			desk.set_gel(n)
+		"mark":
+			if id.get_slice_count(":")!=3 or not value.is_valid_int() or not id.get_slice(":",2).is_valid_int():return false
+			var row=int(id.get_slice(":",2))
+			if not desk.Track.valid(n,row):return false
+			if desk.staging_index!=1:
+				if not _clear_for_layout():return false
+				desk.set_staging(1)
+			desk.travel.aim(n,row)
+		"hold":desk.travel.hold()
+		"resume":desk.travel.resume()
 		"layout","apron":
 			if not _clear_for_layout():return false
 			if token=="apron":
@@ -428,7 +506,9 @@ func route_panel(id:String):
 		if net.role() in ["Staff","Watch","Director"]:net.send_event(1,"programme",{"id":id})
 		else:h.ui.alert("Staff access required")
 		return true
-	if token in ["camera","slide","resetshow"]:_command(id);return true
+	if token in ["camera","slide","resetshow","mark","hold","resume"]:
+		if not _command(id):h.ui.alert("Clear the stage to bring out the lectern")
+		return true
 	return false
 
 func control(user,packet,archive):
@@ -444,6 +524,19 @@ func control(user,packet,archive):
 			_announce({"label":"Emergency" if urgent else "House notice","title":"Attention" if urgent else "Notice","body":body.strip_edges(),"urgent":urgent})
 		return {"ok":true,"message":"Screens updated"}
 	if not user.staff:return archive.fail("Ask the host for staff access.")
+	if op=="city" and room in MAPS:
+		var index=packet.get("number")
+		var last=h.site.parts[room].get_meta("cities").size()-1
+		if not _number(index,-1,last) or int(index)!=index:return archive.fail("Choose a city.")
+		h.facilities.set_city(room,int(index))
+		return {"ok":true,"message":"Marker cleared" if index<0 else "Marker moved on the shared table. Your briefing stays private until you file it."}
+	if op=="topic" and room in TOPICS:
+		var target=packet.get("number")
+		if not _number(target,0,2) or int(target)!=target:return archive.fail("Choose a channel.")
+		var board=h.site.parts[room].get_meta("comm_controller")
+		board.page=int(target)
+		board.refresh()
+		return {"ok":true,"message":("Link    ·    "+board.CHANNELS[board.page]) if board.international else ("Lesson    ·    "+board.CLASSES[board.page])}
 	if op in ["brighter","dim","full","low"]:
 		var value=h.site.power.get(room,1.)
 		match op:
@@ -459,18 +552,23 @@ func control(user,packet,archive):
 		if not record.ok or not record.record.can_show or int(record.record.revision)!=packet.get("revision"):return archive.fail("Choose the latest filed House or Public document.")
 		var pages=paginate(record.record.body)
 		if not pages:return archive.fail("This document has no pages.")
+		var first=packet.get("first",0)
+		if not _number(first,0,pages.size()-1) or int(first)!=first:return archive.fail("Choose an opening slide.")
 		_decks[room]={"title":record.record.title,"pages":pages}
-		_show_page(room,0)
+		_show_page(room,int(first))
 	elif op=="sample":_sample(room)
 	elif op=="clear":_publish(room,{})
+	elif op in ["prev","next","blank"] and room!="cinema" and not shows.has(room):return archive.fail("Start a presentation first.")
 	elif op=="next" or op=="prev":_advance(room,1 if op=="next" else -1)
 	elif op=="blank":
 		if not shows.has(room) and room=="cinema":cinema("cinema/blank")
 		else:
-			if not shows.has(room):_sample(room)
 			var page=shows[room].duplicate()
 			page.blank=not page.get("blank",false)
 			_publish(room,page)
+	elif room=="keynote" and op is String and op.get_slice(":",0) in ["mark","hold","resume"]:
+		if not _command(op):return archive.fail("Clear the stage to bring out the lectern.")
+		return {"ok":true,"message":"Lectern on hold" if op=="hold" else "Move queued. Step away to clear the carriage."}
 	elif room=="keynote" and op is String and op.get_slice(":",0) in ["front","curtain","focus","cue","camera"] and _command(op):pass
 	else:return archive.fail("Control unavailable here.")
 	return {"ok":true,"message":"Room updated"}

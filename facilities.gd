@@ -111,6 +111,23 @@ func _give(kind,caption):
 	control=kind
 	return caption
 
+func set_city(id:String,index:int):
+	var room=game.site.parts[id]
+	var places=room.get_meta("cities")
+	if index< -1 or index>=places.size():return ""
+	marker_at[id]=index
+	if id=="oio":exhibits.show_city(maxi(0,index))
+	var pin=room.get_meta("beacon")
+	if index<0:
+		pin.visible=false
+		return "Marker cleared"
+	if not pin.visible:
+		pin.position=room.get_meta("targets")[index]
+		pin.visible=true
+	var city=places[index]
+	return city[0].capitalize()+"     /     %.2f° %s     %.2f° %s"%[absf(city[2]),"N" if city[2]>0 else "S",absf(city[1]),"E" if city[1]>0 else "W"]
+
+
 func use():
 	if control=="" or game.where!=origin:return
 	var room=game.site.parts[origin]
@@ -132,18 +149,14 @@ func use():
 		"locker":locker=not locker
 		"record":msg=room.get_meta("staff_terminals").advance(station)
 		"forms":msg="Printed   ·   "+room.get_meta("comm_controller").forms()
-		"advance":msg=room.get_meta("comm_controller").advance()
-		"map":
-			var places=room.get_meta("cities")
-			marker=posmod(marker_at[origin]+1,places.size())
-			marker_at[origin]=marker
-			if origin=="oio":exhibits.show_city(marker)
-			var point=room.get_meta("beacon")
-			if not point.visible:
-				point.position=room.get_meta("targets")[marker]
-				point.visible=true
-			var city=places[marker]
-			msg=city[0].capitalize()+"     /     %.2f° %s     %.2f° %s"%[absf(city[2]),"N" if city[2]>0 else "S",absf(city[1]),"E" if city[1]>0 else "W"]
+		"advance","map":
+			if game.visitors.mode=="client":
+				game.visitors.send_event(1,"programme",{"id":"advance:"+origin})
+				msg="Changing room display"
+			elif control=="advance":msg=room.get_meta("comm_controller").advance()
+			else:
+				marker=posmod(marker_at[origin]+1,room.get_meta("cities").size())
+				msg=set_city(origin,marker)
 	if control=="pump":game.audio.play("open",1.46,-18.)
 	elif control=="exhibit":game.audio.play("open",.82,-15.)
 	elif control in ["partition","locker"]:game.audio.play("open",.73,-9.)

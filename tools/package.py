@@ -13,12 +13,12 @@ import zipfile
 import shutil
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT = ROOT.parent / "OAM House releases" / "Edition 05"
-WIN = ROOT / "Windows/OAM House 5.exe"
-LINUX = ROOT / "Linux/OAM House 5.x86_64"
+DEFAULT = ROOT.parent / "OAM House releases" / "Edition 06"
+WIN = ROOT / "Windows/OAM House 6.exe"
+LINUX = ROOT / "Linux/OAM House 6.x86_64"
 DOCS = {"Start here.txt": ROOT / "tools/Play.txt", "Work systems.md": ROOT / "Work systems.md",
         "Notices.txt": ROOT / "Windows/Notices.txt"}
-STAMP = 1798416000
+STAMP = 1798502400
 
 
 def sha(source):
@@ -47,7 +47,7 @@ def check(exe, header):
 def windows(target):
     with zipfile.ZipFile(target, "w") as package:
         for name, path in contents(WIN).items():
-            item = zipfile.ZipInfo(name, (2026, 12, 28, 0, 0, 0))
+            item = zipfile.ZipInfo(name, (2026, 12, 29, 0, 0, 0))
             item.compress_type = zipfile.ZIP_DEFLATED
             item.external_attr = (stat.S_IFREG | (0o755 if path == WIN else 0o644)) << 16
             with path.open("rb") as src, package.open(item, "w") as dst:
@@ -110,7 +110,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     sums = []
     for binary, build, extension in ((WIN, windows, "Windows.zip"), (LINUX, linux, "Linux.tar.gz")):
-        archive = args.out / f"OAM House 5 - {extension}"
+        archive = args.out / f"OAM House 6 - {extension}"
         if not args.check:
             stage = archive.with_suffix(archive.suffix + ".pending")
             build(stage)

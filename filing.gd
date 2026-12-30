@@ -17,6 +17,7 @@ const ROOMS={
 const BODY_LIMIT=7200
 const MAX_RECORDS=3000
 const PAGE=7
+const FILTERS=["all","drafts","showable","published","presentations","requests","enquiries","decisions","pending","returned","shared"]
 const REVISIONS=16
 const MISSING="Record unavailable here. Check your role or visit the filing department."
 const PATH="user://House records"
@@ -164,6 +165,8 @@ func _find(who,msg):
 	var q=msg.get("query","")
 	var tab=msg.get("tab","Find")
 	if not q is String or q.length()>100 or not tab in ["Inbox","Find","My work","Archive","Present","Department","Public"]:return fail("Check your search.")
+	var focus=msg.get("filter","all")
+	if not focus in FILTERS:return fail("Check your filter.")
 	q=q.strip_edges().to_lower()
 	for doc in index.values():
 		if not allowed(doc,who):continue
@@ -175,8 +178,32 @@ func _find(who,msg):
 		if tab=="Public" and not (doc.state=="Filed" and doc.access=="Public"):continue
 		if tab=="Present" and (not doc.state=="Filed" or not doc.access in ["Public","House"]):continue
 		if tab=="Department" and doc.department!=ROOMS.get(who.room,who.dept):continue
+		# Contextual filters only reduce the reader's authorised results.
+		match focus:
+			"drafts":
+				if doc.state!="Draft":continue
+			"published":
+				if doc.state!="Filed" or not doc.access in ["House","Public"]:continue
+			"showable":
+				if doc.kind!="Presentation" or doc.state!="Filed" or doc.access not in ["House","Public"]:continue
+			"presentations":
+				if doc.kind!="Presentation":continue
+			"requests":
+				if doc.kind!="Spending request":continue
+			"enquiries":
+				if doc.kind!="Enquiry":continue
+			"decisions":
+				if doc.state not in ["Approved","Declined","Returned","Resolved"]:continue
+			"pending":
+				if doc.state!="Submitted" or not reviewer(doc,who):continue
+			"returned":
+				if doc.state!="Returned":continue
+			"shared":
+				if doc.state!="Filed" or doc.access!="Department":continue
 		if q!="" and not q in (" ".join([doc.ref,doc.title,doc.kind,doc.department,doc.name,doc.body,doc.state,Time.get_date_string_from_unix_time(int(doc.changed))])).to_lower():continue
-		list.append(_summary(doc,who))
+		var item=_summary(doc,who)
+		if doc.kind=="Spending request" and reviewer(doc,who):item.sum=doc.currency+" "+doc.amount
+		list.append(item)
 	list.sort_custom(func(a,b):return a.changed>b.changed if a.changed!=b.changed else a.ref>b.ref)
 	var offset=clampi(int(msg.get("offset",0)),0,maxi(0,list.size()-1))
 	return {"ok":true,"list":list.slice(offset,offset+PAGE),"total":list.size(),"offset":offset}

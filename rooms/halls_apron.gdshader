@@ -6,7 +6,7 @@ uniform vec3 lamp_colour=vec3(1.,.867,.69);
 uniform float curtain=1.;
 uniform vec4 focus_mix=vec4(1.,0.,0.,0.);
 uniform float lift=1.;
-uniform float apron=0.;
+uniform vec2 lectern_pos=vec2(7.242,-32.96);
 uniform int staging=1;
 uniform mat4 from_world;
 varying vec3 pos;
@@ -28,7 +28,7 @@ void fragment(){
 	float spill=(1.-smoothstep(-.06,.43,abs(distance_to_rail)))*smoothstep(curtain*17.42-.054,curtain*17.42+.1,x);
 	float veil=exp(-max(0.,distance_to_rail)*.68)*smoothstep(curtain*17.42-.071,curtain*17.42+.13,x);
 	float shadow=.0;
-	vec2 lectern=vec2(7.242,-32.96+5.74*apron);
+	vec2 lectern=lectern_pos;
 	if(staging==1){
 		vec2 d=(p-lectern);
 		shadow=pool(d*vec2(1.42,2.47))+.17*pool(d*vec2(.513,1.09));

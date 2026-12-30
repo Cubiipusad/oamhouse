@@ -77,7 +77,7 @@ The first two visual scripts populate the numbered PNGs in `Current views`. The 
 
 The display check exercises publication and reset on every registered surface. The clearance check samples selected routes against static architecture. Dynamic doors and moving floors are covered separately in the interactive walkthrough and transport checks. The review and tools folders have `.gdignore` markers and are excluded from the playable build.
 
-## Packaging and testing Edition 05
+## Packaging and testing Edition 06
 
 Use Godot 4.7.2 with matching Windows and Linux export templates and Python 3.11 or newer. Both presets embed the project in the executable. No signing credentials or player records belong in the project folder. The source backup intentionally omits the exported executables.
 
@@ -90,10 +90,11 @@ From the project directory on Windows, with `GODOT_BIN` pointing to the Godot co
 .\tools\engine.ps1 --headless --fixed-fps 60 --script review/shared_motion.gd
 .\tools\engine.ps1 --headless --fixed-fps 60 --script review/desk_reach.gd
 .\tools\engine.ps1 --headless --fixed-fps 60 --script review/workstations.gd
+.\tools\engine.ps1 --headless --fixed-fps 60 --script review/station_profiles.gd
 .\tools\engine.ps1 --headless --fixed-fps 60 --script review/on_air.gd
 .\tools\engine.ps1 --headless --script tools/notices.gd
-.\tools\engine.ps1 --headless --export-release "Windows Desktop" "Windows/OAM House 5.exe"
-.\tools\engine.ps1 --headless --export-release Linux "Linux/OAM House 5.x86_64"
+.\tools\engine.ps1 --headless --export-release "Windows Desktop" "Windows/OAM House 6.exe"
+.\tools\engine.ps1 --headless --export-release Linux "Linux/OAM House 6.x86_64"
 python tools/test_visit.py
 python tools/package.py
 python tools/package.py --check
@@ -101,7 +102,7 @@ python tools/package.py --check
 
 For physical mouse and keyboard coverage run `review/interaction.gd` with a rendering driver and a fixed frame rate of 60. For screenshots run `review/workstations.gd` or `review/on_air.gd` with a rendering driver and pass an existing output directory after `--`. The multiplayer test uses two editor processes on loopback with temporary profiles. Each runs the embedded project from a different release via `--main-pack`. This exercises the exported game data on one operating system. Also launch the extracted executable on each target OS to check the native runtime.
 
-The packager writes `OAM House releases/Edition 05` beside the project by default. Set `--out` for a different folder. Each archive includes the executable, first-visit instructions, the work guide, and notices. The packager checks the headers, embedded pack, contents, hashes and Linux permissions. Pass `--verify-to` with an empty scratch directory to retain extracted copies for further checks.
+The packager writes `OAM House releases/Edition 06` beside the project by default. Set `--out` for a different folder. Each archive includes the executable, first-visit instructions, the work guide, and notices. The packager checks the headers, embedded pack, contents, hashes and Linux permissions. Pass `--verify-to` with an empty scratch directory to retain extracted copies for further checks.
 
 The optional generators in this folder are for rebuilding art. The final meshes, images and shaders are already included. The original OAM SVG and the derived bevelled relief are both in `art`. The Natural Earth source and channel layout are documented in `suites_geodata.py`.
 

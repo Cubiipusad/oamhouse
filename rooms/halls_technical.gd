@@ -55,9 +55,14 @@ var motor:=1.0
 var main_curtain_open:=true
 var main_curtain_position:=1.
 var main_motor:=1.
-var apron_forward:=false
-var apron_position:=0.
-var apron_motor:=0.
+const Track=preload("res://rooms/lectern_track.gd")
+var travel:=Track.new()
+var apron_forward:bool:
+	get:return travel.depth==2
+var apron_position:float:
+	get:return clampf((travel.point.y-Track.HOME.y)/5.74,0.,1.)
+var _remote_fly:=1.
+var _remote_traverse:=1.
 var fly:Array[MeshInstance3D]=[]
 var battens:Array[CollisionShape3D]=[]
 var splits:=Vector2.ZERO
@@ -172,21 +177,37 @@ func set_main_curtain(open:bool):
 	main_curtain_open=open
 
 func set_apron(forward:bool):
-	apron_forward=forward
+	travel.aim(travel.target_x,2 if forward else 1)
+
+func _place_cart():
+	var p:Vector2=travel.point
+	if deck:deck.set_shader_parameter("lectern_pos",p)
+	for monitor:ShaderMaterial in readouts:monitor.set_shader_parameter("lectern_pos",p)
+	if rig:rig.track_apron(p)
+	if scenery.is_empty():return
+	# The geometry, desk marker and collider share the same carriage.
+	# Turn the public face gently toward the centre of the auditorium.
+	var yaw:float=.12*(1.-p.x/Track.HOME.x)
+	var root:=Vector3(p.x,P.STAGE,p.y)
+	var swing:=Basis(Vector3.UP,yaw)
+	scenery[0].transform=Transform3D(swing,root-swing*Vector3(Track.HOME.x,0,Track.HOME.y))
+
+func follow_stage(data:PackedInt32Array,restoring:bool):
+	var first:=not travel.linked
+	travel.follow(data,restoring)
+	_remote_fly=data[19]*.0001
+	_remote_traverse=data[20]*.0001
+	if first or restoring:
+		_place_cart()
+		main_motor=_remote_fly
+		motor=_remote_traverse
+		mounted=false
+		_curtain_frame(.0)
 
 func _motion(dt:float):
-	var target:=1. if apron_forward else .0
-	if apron_motor!=target:
-		var advance:=move_toward(apron_motor,target,dt/4.64)
-		# Hold the carriage before the cloth until the hem has lifted.
-		if main_curtain_position<.153 and staging_index==1:
-			if apron_forward and apron_motor<=.38:advance=minf(advance,.38)
-			elif not apron_forward and apron_motor>=.62:advance=maxf(advance,.62)
-		apron_motor=advance
-		apron_position=smoothstep(0.,1.,advance)
-		if deck:deck.set_shader_parameter("apron",apron_position)
-		if rig:rig.track_apron(apron_position)
-		if not scenery.is_empty():scenery[0].position.z=5.74*apron_position
+	var prior:Vector2=travel.point
+	travel.advance(dt,main_curtain_position)
+	if prior!=travel.point:_place_cart()
 	if focus_time<1.:
 		focus_time=minf(1.,focus_time+dt*.651)
 		var mask:=Vector4.ZERO
@@ -196,8 +217,9 @@ func _motion(dt:float):
 
 func _fly_frame(dt:float):
 	var aim:=1. if main_curtain_open else .0
-	if staging_index==1 and apron_motor>=.378 and apron_motor<=.622:aim=maxf(aim,.259)
-	var next:=move_toward(main_motor,aim,dt/6.35)
+	if travel.linked:aim=_remote_fly
+	if staging_index==1 and travel.lift_needed():aim=maxf(aim,.259)
+	var next:=move_toward(main_motor,aim,dt*(.196 if travel.linked else 1./6.35))
 	var change:=main_motor!=next or not mounted
 	main_motor=next
 	if change:
@@ -223,7 +245,8 @@ func _curtain_frame(dt:float):
 	if drapes.is_empty():return
 	_fly_frame(dt)
 	var aim:=1.0 if curtain_open else 0.0
-	motor=move_toward(motor,aim,dt/7.0)
+	if travel.linked:aim=_remote_traverse
+	motor=move_toward(motor,aim,dt*(.184 if travel.linked else 1./7.0))
 	var at:=smoothstep(0.,1.,motor)
 	if is_equal_approx(at,curtain_position) and mounted:return
 	mounted=true
@@ -350,8 +373,13 @@ func set_scene(index:int):
 	settled=false
 
 func _process(dt:float):
-	if not is_visible_in_tree():return
+	# The host may be in a different room while a guest works the stage.
+	# Keep the carriage and the two curtains advancing even when culled.
 	_motion(dt)
+	if not is_visible_in_tree():
+		if motor!=float(curtain_open) or main_motor!=float(main_curtain_open) or travel.state!=Track.State.DOCKED:
+			_curtain_frame(dt)
+		return
 	_curtain_frame(dt)
 	_door_frame(dt)
 	var power:=float(get_parent().get_meta("lights",1.0))

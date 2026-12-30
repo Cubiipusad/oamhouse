@@ -5,6 +5,7 @@ const Carving=preload("res://rooms/goetheanum_capitals.gd")
 const Seats=preload("res://rooms/goetheanum_seats.gd")
 const Room=preload("res://rooms/goetheanum_shell.gd")
 const Stage=preload("res://rooms/goetheanum_stage.gd")
+const Sculpture=preload("res://rooms/goetheanum_group.gd")
 const Entry=preload("res://rooms/goetheanum_entry.gd")
 const Surface=preload("res://rooms/goetheanum_surface.gd")
 const Fittings=preload("res://rooms/goetheanum_fittings.gdshader")
@@ -15,11 +16,15 @@ const SMALL=11.32
 const CROSS=14.1303
 const SEVEN=[13.55,35.20,56.95,78.5,100.2,122.95,144.90]
 const TWELVE=[52.3,73.2,93.7,115.0,135.2,155.8]
-const STAIR_START=-51.40
-const STAIR_END=-53.92
-const EAST_FLOOR=-1.32
+const STAIR_END=Stage.DESK.z
+const STAIR_START=STAIR_END+2.088
+const EAST_FLOOR=Stage.DESK.y
 const SIDES=[-1,1]
-const TIMBER=["e1dfd4","f2dbb2","dbaf91","9e8877","bf957d","e3d6c1","edddc8"]
+const TIMBER=["e4dcca","f3dfb6","d7b298","ad947c","caa790","e5d9bb","e8d8be"]
+const SKY=preload("res://art/goetheanum_sky.res")
+const TOOLMARKS=preload("res://rooms/goetheanum_timber.gdshader")
+var drums:Array[ShaderMaterial]=[]
+var shafts:Array[ShaderMaterial]=[]
 const GROUND=Vector3(0,0,-27)
 const LANDING=Vector3(0,0,-2)
 const GRID=.175
@@ -55,18 +60,13 @@ static func _clear(a:Vector2i,d:Vector2i):
 ## Use the same voxelised clearances as the walking visitor, including rows of
 ## chairs, the side corridor behind the columns, and the two ways past the desk.
 static func egress(local:Vector3,entering:bool=false)->Array:
-	# The speaking platform is above the ordinary aisle grid. Descend its
-	# nearer side before planning the rest of the route across the house.
-	if not entering and absf(local.x)<1.91 and local.z< -50.441 and local.z> -51.43:
-		var side=1. if local.x>=0. else -1.
-		var steps=[]
-		var z=-50.982
-		if absf(local.x)<.621:steps.append(Vector3(side*.621,-1.577,z))
-		if absf(local.x)<1.74:steps.append(Vector3(side*1.74,foot(z),z))
-		var floor_point=Vector3(side*2.248,foot(z),z)
-		steps.append(floor_point)
-		steps.append_array(egress(floor_point))
-		return steps
+	# First clear the lectern steps or the narrow radial chair rows.
+	if not entering:
+		var steps=Stage.leave_rostrum(local)
+		if steps.is_empty():steps=Seats.passage(local)
+		if not steps.is_empty():
+			steps.append_array(egress(steps.back()))
+			return steps
 	var goal=GROUND if entering or local.z<-27. else LANDING
 	var start=_id(local.x,local.z)
 	if nav==null or not nav.is_in_boundsv(start):return [goal]
@@ -129,28 +129,45 @@ func _finish(b,tint:String,stretch:=Vector3(.93,.19,.93),gloss:=.58):
 	timber.vertex_color_is_srgb=true
 	return timber
 
+func _sky(material:ShaderMaterial,b):
+	material.set_shader_parameter("sky_room",SKY)
+	material.set_shader_parameter("site",b.position)
+
 func _materials(b):
 	for col in TIMBER:
-		wood.append(_finish(b,col))
+		var stock=_finish(b,col)
+		wood.append(stock)
+		var natural=ShaderMaterial.new()
+		natural.shader=TOOLMARKS
+		natural.set_shader_parameter("timber",stock.albedo_texture)
+		natural.set_shader_parameter("tint",Color(col))
+		natural.set_shader_parameter("seed",.713*float(drums.size())+.231)
+		_sky(natural,b)
+		drums.append(natural)
+		var smoothed=natural.duplicate()
+		smoothed.set_shader_parameter("dressed",true)
+		shafts.append(smoothed)
 	m.ash=_finish(b,"d9bf9f")
 	m.light=_finish(b,"efdfca")
 	m.dark=_finish(b,"774737")
 	m.mid=_finish(b,"caa485")
 	m.edge=_finish(b,"aa7962",Vector3(.51,.67,.51))
 	m.beech=_finish(b,"b67c67")
-	m.wall=_finish(b,"d1b294",Vector3(.91,.35,.91))
+	m.wall=ShaderMaterial.new()
+	m.wall.shader=preload("res://rooms/goetheanum_panels.gdshader")
+	m.wall.set_shader_parameter("timber",m.ash.albedo_texture)
+	m.wall.set_shader_parameter("shelter",preload("res://art/goetheanum_panelling.res"))
+	m.wall.set_shader_parameter("anchor",Vector2(b.position.x,b.position.z))
 	m.seat=_finish(b,"b39077",Vector3(.83,.5,.83),.46)
 	m.floor=_finish(b,"c0a185",Vector3(.392,.48,.49),.53)
 	m.runner=b.textile("8b4344")
-	m.drape=b.mat("fabric").duplicate()
-	m.drape.albedo_color=Color('eadfce')
+	m.drape=ShaderMaterial.new()
+	m.drape.shader=Stage.CLOTH
+	m.drape.set_shader_parameter("weave",b.mat("fabric").albedo_texture)
 	m.shadow=StandardMaterial3D.new()
 	m.shadow.albedo_texture=b.texture('res://art/contact.png')
 	m.shadow.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shadow.albedo_color=Color(1,1,1,.68)
-	m.drape.vertex_color_use_as_albedo=true
-	m.drape.vertex_color_is_srgb=true
-	m.drape.cull_mode=BaseMaterial3D.CULL_DISABLED
 	m.keys=b.mat("chrome").duplicate()
 	m.keys.roughness=.384
 	m.keys.metallic=.67
@@ -164,6 +181,11 @@ func build(b):
 	m.fittings=ShaderMaterial.new()
 	m.fittings.shader=Fittings
 	m.fittings.set_shader_parameter("stock",m.relief.albedo_texture)
+	m.chairs=ShaderMaterial.new()
+	m.chairs.shader=preload("res://rooms/goetheanum_seating.gdshader")
+	m.chairs.set_shader_parameter("stock",m.relief.albedo_texture)
+	for surface in [m.chairs,m.drape,m.fittings,m.wall,m.archwood]:
+		_sky(surface,b)
 	m.rostrum=m.fittings.duplicate()
 	m.rostrum.set_shader_parameter("layers",1.)
 	m.rostrum.set_shader_parameter("chisel",1.)
@@ -173,6 +195,7 @@ func build(b):
 		for j in 6:_east_pillar(b,side,j)
 	_seating(b)
 	Stage.new().build(b,m,EAST_FLOOR)
+	Sculpture.new().build(b,m,EAST_FLOOR)
 	_prepare_nav(b)
 
 func _slab(b,z1:float,z2:float,w:float,thick:float,finish,collision:bool):
@@ -187,34 +210,25 @@ func _slab(b,z1:float,z2:float,w:float,thick:float,finish,collision:bool):
 
 func _floor(b):
 	_slab(b,0,-12.,19.,.26,"tile",true)
-	_slab(b,-12.,-27.,38.,.26,m.floor,true)
-	_slab(b,-27.,STAIR_START,38.,.26,m.floor,true)
+	var deck=ShaderMaterial.new()
+	deck.shader=preload("res://rooms/goetheanum_boards.gdshader")
+	deck.set_shader_parameter("grain",m.floor.albedo_texture)
+	deck.set_shader_parameter("anchor",Vector2(b.position.x,b.position.z))
+	deck.set_shader_parameter("shelter",preload("res://art/goetheanum_deck.res"))
+	_slab(b,-12.,-27.,38.,.26,deck,true)
+	_slab(b,-27.,STAIR_START,38.,.26,deck,true)
 	_slab(b,STAIR_START,STAIR_END,32.,.26,null,true)
-	_slab(b,STAIR_END,-75.,32.,.26,m.floor,true)
-	# Seven visibly articulated risers over a continuous walkable collision ramp.
-	var step=(STAIR_START-STAIR_END)/7
-	for i in 7:
+	_slab(b,STAIR_END,-75.,32.,.26,deck,true)
+	# A continuous walking slope under the sawn risers. The last tread
+	# finishes flush with the stage that carries the lectern lift.
+	var risers=6
+	var step=(STAIR_START-STAIR_END)/risers
+	for i in risers:
 		var z=STAIR_START-(i+.5)*step
-		var y=foot(z)
-		b.box(Vector3(0,y-.171,z),Vector3(30,.342,step+.006),m.ash)
-		b.box(Vector3(0,y-.037,z+step*.5),Vector3(30,.059,.061),m.light,0.,false,.015)
-		b.box(Vector3(0,y-.082,z+step*.5),Vector3(30,.021,.027),m.dark)
-		for side in SIDES:
-			b.box(Vector3(side*5.7,y-.091,z+step*.5+.016),Vector3(.405,.039,.017),"goldlight")
-	var pitch=-atan(.10)
-	var z0=-28.72
-	var z1=-48.52
-	var run=(z0-z1)/cos(pitch)
-	var center=Vector3(0,foot((z0+z1)*.5)+.007,(z0+z1)*.5)
-	b.block(center,Vector3(1.96,.012,run),m.runner,Vector3(pitch,0,0))
-	for side in SIDES:
-		for x in [.844,.904]:
-			b.block(center+Vector3(x*side,.007,0),Vector3(.017,.003,run),m.ash,Vector3(pitch,0,0))
-	# Seams follow the timber strips under the chairs and across the stage.
-	for i in range(-37,38):
-		if abs(i)>2:
-			b.block(center+Vector3(i*.392,-.0061,0),Vector3(.005,.0025,run),m.edge,Vector3(pitch,0,0))
-		b.box(Vector3(i*.327,EAST_FLOOR+.0006,-64.26),Vector3(.006,.0018,20.58),m.edge)
+		var y=foot(z-step*.5)
+		b.box(Vector3(0,y-.133,z),Vector3(30.,.266,step),deck)
+		b.box(Vector3(0,y-.018,z+step*.5+.004),Vector3(30.,.037,.023),m.ash,0.,false,.005)
+		b.box(Vector3(0,y-.049,z+step*.5+.001),Vector3(30.,.024,.009),m.edge)
 
 func _pillar(b,side,i):
 	var a=deg_to_rad(SEVEN[i])*side
@@ -223,20 +237,19 @@ func _pillar(b,side,i):
 	var h=10.36+3.96*i/6.
 	var r=h/14.
 	var base=h*.151
-	var crown=h*.196
+	var crown=h*.187
 	var g=b.group(p,PI+a)
-	var material=wood[i]
-	Carving.apply(g,Vector3.DOWN*.108,Vector3(r*1.11,base+.108,r*1.11),0.,i,"foot",material)
-	Carving.apply(g,Vector3.UP*(h-crown),Vector3(r*1.124,crown,r*1.124),0.,i,"head",material)
-	_shaft(g,r,base,h-crown,material)
+	var material=drums[i]
+	Carving.apply(g,Vector3.DOWN*.108,Vector3(r*1.031,base+.108,r*1.031),0.,i,"foot",material)
+	Carving.apply(g,Vector3.UP*(h-crown),Vector3(r*1.039,crown,r*1.039),0.,i,"head",material)
+	_shaft(g,r,base,h-crown,shafts[i])
 	var solid=CollisionShape3D.new()
 	var cylinder=CylinderShape3D.new()
-	cylinder.radius=r*1.37
+	cylinder.radius=r*1.42
 	cylinder.height=h
 	solid.shape=cylinder
 	solid.transform=g.xf*Transform3D(Basis.IDENTITY,Vector3.UP*h*.5)
 	b.root.shell.add_child(solid)
-	_pool(b,p,r*3.63,-atan(.1))
 	var inside=Vector3(-sin(a),0,-cos(a))
 	var t=Vector3(cos(a),0,-sin(a))
 	var pos=p+inside*(r+1.07)
@@ -251,16 +264,19 @@ func _shaft(g,r,lo,hi,material):
 		var p=Vector3(sin(a),0,cos(a))
 		for j in [-1,1]:
 			var q=Vector3(sin(a+TAU*j/5.),0,cos(a+TAU*j/5.))
-			profile.append(p.lerp(q,.038))
+			profile.append(p.lerp(q,.012))
 	var s=Surface.new()
 	for j in 10:
 		var p=profile[j]*r
 		var q=profile[(j+1)%10]*r
-		var index=s.vertex(Vector3.UP*lo+p,.89)
-		s.vertex(Vector3.UP*lo+q,.89)
-		s.vertex(Vector3.UP*hi+q,.982)
-		s.vertex(Vector3.UP*hi+p,.982)
-		s.quad(index,index+3,index+2,index+1)
+		# Contact shadow at both joints and a light easing of the arris.
+		var levels=[lo-.006,lo+.039,lo+.173,hi-.24,hi-.053,hi+.005]
+		var tones=[.71,.834,.975,.947,.779,.641]
+		for k in levels.size():
+			var point=Vector3.UP*levels[k]
+			var i=s.vertex(point+p,tones[k])
+			s.vertex(point+q,tones[k])
+			if k:s.quad(i-2,i,i+1,i-1)
 	g._place(s.mesh(),material,Basis.IDENTITY,Vector3.ZERO)
 
 func _east_pillar(b,side,i):
@@ -270,38 +286,11 @@ func _east_pillar(b,side,i):
 	var r=.67
 	var h=10.7
 	var g=b.group(p,PI+a)
-	_shaft(g,r,[2.095,1.923,1.49,2.,1.867,1.671][i],h-1.83,wood[6-i])
-	Carving.apply(g,Vector3.UP*(h-1.83),Vector3(.827,1.83,.827),0.,i,"east",m.mid)
+	_shaft(g,r,Seats.SHAFT[i],h-1.83,shafts[6-i])
+	Carving.apply(g,Vector3.UP*(h-1.83),Vector3(.827,1.83,.827),0.,i,"east",drums[6-i])
 	g.collider(Vector3(0,1.58,0),Vector3(1.60,3.16,1.61))
-	Seats.throne(g,i,m)
-	_pool(b,p,2.71,0.)
+	Seats.throne(g,i,m,side)
 	if i%2==0:g.spot(Vector3(.754,2.715,2.214),Vector3(0,h-.58,.254),Color("ffe3c8"),3.93,h+2.,22.)
 
-func _pool(b,p,width,pitch):
-	var mat=m.shadow
-	b.quad(p+Vector3.UP*.016,width,width,mat,Vector3(-PI*.5+pitch,0,0))
-
 func _seating(b):
-	var seats=0
-	var pitch=-atan(.10)
-	for i in 17:
-		var z0=-30.2-1.101*i
-		for side in SIDES:
-			for j in 17:
-				var x=(1.374+j*.555)*side
-				var z=z0-.0207*x*x
-				if Vector2(x,z-AUDIENCE.z).length()>9.84:continue
-				var y=foot(z)
-				var pos=Vector3(x,y,z)
-				var yaw=PI+atan(.0414*x)
-				b.seat(pos,yaw)
-				b.collider(pos+Vector3(0,.456,0),Vector3(.542,.912,.413),Vector3(0,yaw,0))
-				Seats.audience(b,pos,yaw,m)
-				seats+=1
-			var span=sqrt(maxf(0.,pow(9.84,2.)-(z0-AUDIENCE.z)*(z0-AUDIENCE.z)))
-			if span>1.72:
-				var x=(span+1.2)*.5*side
-				var z=z0-.0207*x*x
-				var yaw=atan(.0414*x)
-				b.quad(Vector3(x,foot(z)+.034,z),span-.63,1.204,m.shadow,Vector3(-PI*.5+pitch,yaw,0))
-	b.root.set_meta("auditorium_chairs",seats)
+	Seats.populate(b,m)
